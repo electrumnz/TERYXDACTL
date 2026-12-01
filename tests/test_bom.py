@@ -30,8 +30,8 @@ def test_new_wiring_part_not_on_the_list_fails(data):
 
 def test_part_listed_twice_fails(data):
     bom, wiring = copy.deepcopy(data)
-    bom["owned"]["PI5"] = "a second Pi"
-    assert any("PI5" in p and "more than once" in p for p in B.check(bom, wiring))
+    bom["owned"]["PI_BUCK"] = "a second buck"
+    assert any("PI_BUCK" in p and "more than once" in p for p in B.check(bom, wiring))
 
 
 def test_unknown_via_part_fails(data):
