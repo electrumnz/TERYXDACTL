@@ -1,10 +1,4 @@
 Group,Shop,Part,SKU,Qty,Price NZ$ incl GST (each),Line total NZ$,Price source,Notes,Link
-PB Tech (buy Thursday),pbtech,Raspberry Pi 5 8GB,SEVRBP0502,1,371.39,371.39,Checked 17 Nov,"On order, ships about 30 Nov; ask in store",https://www.pbtech.co.nz/product/SEVRBP0502
-PB Tech (buy Thursday),pbtech,Pi 5 camera cable 200mm,SEVRBP0541,1,2.12,2.12,Search result 18 Nov,Video board to the Pi 5 (the Pi 5 has the small 22-pin socket; skip it if the board comes with a Pi 5 cable). Only one now: the Pi Camera Module 3 is dropped,https://www.pbtech.com/pacific/product/SEVRBP0541
-PB Tech (buy Thursday),pbtech,Raspberry Pi Pico 2 5-pack,SEVRBP0628,1,47.20,47.20,Checked 17 Nov,"Control box, RC box, CAN sniffer, steering bench test, 1 spare",https://www.pbtech.co.nz/product/SEVRBP0628
-PB Tech (buy Thursday),pbtech,Raspberry Pi 27W USB-C power supply (bench),SEVRBP0512,1,24.90,24.90,Search result 18 Nov,Bench only,https://www.pbtech.co.nz/product/SEVRBP0512
-PB Tech (buy Thursday),pbtech,Raspberry Pi micro HDMI to HDMI cable 1m,SEVRBP0207,1,11.80,11.80,Search result 18 Nov,Alt black SEVRBP0262 ~11.10,https://www.pbtech.co.nz/product/SEVRBP0207
-PB Tech (buy Thursday),pbtech,Raspberry Pi A2 SD card 128GB (OS),SEVRBP0538,1,47.32,47.32,Search result 18 Nov,"Official card, in the Pi's own slot. Not made for non-stop writes, so dashcam/Sentry recording stays off or minimal until extra storage is added",https://www.pbtech.co.nz/product/SEVRBP0538
 "AliExpress (one order, 2 to 4 weeks)",aliexpress,"CVBS (PAL) to MIPI CSI-2 board, ADV728x-M, 3-4 video inputs",,1,120.00,120.00,Estimate. AliExpress search: ADV7282 MIPI CSI (or ADV7280 CSI Raspberry Pi). No official Pi product does this,"Sam unsure if ordered: check your AliExpress orders first. Search: ADV7282 MIPI CSI Raspberry Pi (or ADV7280 CVBS to CSI2). Chip must be ADV7280-M, ADV7281-M or ADV7282-M (the -M is the ribbon output), at least 3 video inputs on plugs or pads (front, rear, trailer), 4 to add the cabin camera later. All the cameras go into this board now, so check the photos and count the inputs. Pi camera ribbon socket. Not TP28xx (no Pi driver) or HDMI-to-CSI. Bench test on the Pi 5",
 "AliExpress top-up (second order, not placed yet)",ali_topup,"Waterproof DC-DC step-down converter, 12V/24V in, 5V 10A 50W out (finned aluminium case, wire leads)",,1,22.00,22.00,"Estimate, AliExpress","Search: DC DC converter 12V 24V to 5V 10A waterproof. The finned aluminium ones with wire leads are the right kind (potted means filled with resin inside that case). Listing must say input 8-40V or wider, 10A, and no USB plug. 5V or 5.2V out are both fine for the Pi 5. Powers the Pi + 4G board",
 "AliExpress top-up (second order, not placed yet)",ali_topup,"AS5600 magnetic angle sensor board, with its round magnet",,1,6.00,6.00,"Estimate, AliExpress","Search: AS5600 magnetic encoder module. It's a small square board (about 23 x 23 mm) that reads the angle of a little round magnet spinning over its chip. The round thing in the photos is that magnet (6 mm across, 2.5 mm thick, magnetised across its face, called diametric), sometimes in a plastic holder. Get the plain board with the magnet. Skip the kits with a second board or bracket, you don't need them. If no magnet is included, add a 6x2.5mm diametric magnet. Only needed if the Aqua ECU doesn't send the angle",
@@ -64,9 +58,8 @@ Later,Newegg NZ,Noctua NF-A4x10 5V fan,,0,21.85,0.00,,Only if the Pi box runs ho
 Later,AliExpress,GameSir G8 Galileo phone gamepad,,0,78.00,0.00,,"RC mode, Sam: not now",
 Later,PB Tech,EasyCAP DC60 USB capture,,0,28.75,0.00,,Only if the rear camera turns out to be RCA,
 Later,Audio City,Carlinkit CCPA from Audio City (NZ stock),,0,180.00,0.00,,Backup if the AliExpress one is slow,
-,,TOTAL PB Tech (buy Thursday),,,,504.73,,,
 ,,"TOTAL AliExpress (one order, 2 to 4 weeks)",,,,120.00,,,
 ,,"TOTAL AliExpress top-up (second order, not placed yet)",,,,172.00,,,
 ,,"TOTAL Local: Jaycar, Narva stockist, Repco, auto electrical",,,,1613.50,,,
 ,,TOTAL Separate pickup,,,,20.00,,,
-,,TOTAL everything,,,,2430.23,,,
+,,TOTAL everything,,,,1925.50,,,
