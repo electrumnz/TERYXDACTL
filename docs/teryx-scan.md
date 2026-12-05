@@ -22,7 +22,6 @@ x forward, y up, z to the right (the driver sits on the left, z minus).
   rough, nothing under the vehicle or behind the dash was seen, and the
   front brush guard is only partly there. Tyres look about 0.60 to 0.62 m
   across because the scan rounds off the tread (they're 26 in).
-- **No motor scan** came with it. Only the Teryx was in the shared folder.
 
 ## Body (used for the virtual model)
 
@@ -70,6 +69,37 @@ down for the screen and Pi cables. The Pi box (about 210 x 113 mm outside,
 plus the heatsink) is smaller than the cubby opening, but the scan can't see
 how deep the cubby is or what's behind the fascia, so measure that before
 moving the box there.
+
+## Motor and the detail scans
+
+Sam added four more scans and about 40 photos the same evening (project
+files, `scans/2026-12-05-all/`, kept out of the repo).
+
+**Shinegle motor with its reduction box** (scanned lying on gravel, good
+quality, about +-1 cm):
+
+| What | Size |
+|---|---|
+| Motor can (finned, round) | about 210 to 220 mm across, about 330 mm long |
+| Motor and reduction box together | about 530 mm long, 320 mm wide (where the box sticks out sideways), 250 mm tall |
+| Phase and sensor wiring | comes out of the far end of the can from the box, on top as scanned |
+
+Leave at least 30 mm round that envelope for cables, movement on its mounts
+and air. The scan can't give the mounting bolt pattern or the output shaft
+spline: measure those with a tape and calipers.
+
+**Detail scans** (rear under the tray, the seat bay and floor, the front low
+down under the bonnet) only came out in patches: dark frame paint, tight
+spaces and wiring confuse the phone. They're fine for seeing how things sit,
+not for sizes. Use the photos alongside them. What they and the photos show:
+
+- The petrol engine is out. The seat bay is open, about 650 x 650 mm seen
+  from above (rough). The stock rear transaxle, its shift linkage and the front
+  prop shaft are still in.
+- The rear frame under the tray (shocks, hitch, cross members) has room
+  between the rails, but the scan is too patchy to size a box from it.
+- The front under the bonnet shows the front diff and frame through the
+  grille gap. There's no usable size for an aux box there yet.
 
 ## Redoing it with a new scan
 
