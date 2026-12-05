@@ -112,6 +112,9 @@ class WebRig:
             elif name == "battery":
                 value = max(9.0, min(14.8, float(value)))
                 s.battery(value)
+            elif name == "grade":                     # % slope, from the live 3D Teryx's course
+                value = max(-60.0, min(60.0, float(value)))
+                s.sim.vehicle.inp.grade_pct = value
             elif name == "mode":
                 s.sim.vehicle.inp.mode = value
             elif name == "ecu_silent":

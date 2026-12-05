@@ -107,6 +107,20 @@ def test_panel_is_the_drivers_hands_and_feet(rig):
 
 
 @needs_cc
+def test_the_3d_teryx_slope_slows_the_sim(rig):
+    """The live 3D Teryx (rig/view3d.js) sends the slope it's climbing; the sim's speed feels it."""
+    rig.panel({"park": False, "fnr": "forward", "throttle": 0.5})
+    for _ in range(24):
+        rig.tick(0.25)
+    flat = rig.panel_state()["speed_kmh"]
+    rig.panel({"grade": 40})
+    for _ in range(12):
+        rig.tick(0.25)
+    assert rig.panel_state()["speed_kmh"] < flat - 2
+    assert rig.inputs["grade"] == 40
+
+
+@needs_cc
 def test_pulling_the_screen_fuse_turns_the_screen_off(rig):
     p = rig.panel_state()
     assert p["screen_on"] and p["fuses"]["FB.F1"]["amps"] == 15
