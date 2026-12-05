@@ -2,6 +2,7 @@ name: Dash demo site
 
 # Puts dash/web online on GitHub Pages so the dash can be opened on a phone
 # with no Pi or laptop on. On *.github.io the dash runs its built-in demo vehicle.
+# The 3D model viewer (dash/web/model) goes up at /model/, with three.js from teryx/web/vendor.
 # The wiring drawing (docs/wiring: schematic.json made from config/wiring.yaml, drawn by sld.js) goes up at /wiring/.
 # The Android remote app (android/) goes up as /teryx-remote.apk, to download on the phone.
 on:
@@ -65,6 +66,11 @@ jobs:
           cp -r dash/web/. _site/
           mkdir -p _site/wiring
           cp -r docs/wiring/. _site/wiring/
+          # the 3D model page (model/) uses the same three.js copy as the local /virtual page,
+          # and shows the current bodywork until the parts build puts its own model in model/data/
+          mkdir -p _site/vendor
+          cp -r teryx/web/vendor/three _site/vendor/three
+          cp teryx/web/virtual/teryx.glb _site/model/teryx.glb
           # lay the wiring canvas out once here, so the page opens straight away on a phone
           node tools/wiring_sld_check.mjs --geom _site/wiring/layout.json
           cp android/app/build/outputs/apk/release/app-release.apk _site/teryx-remote.apk
