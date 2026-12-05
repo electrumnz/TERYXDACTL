@@ -590,51 +590,57 @@ build_wheel("WheelF", 0.20)
 build_wheel("WheelR", 0.25)
 
 # ------------------------------------------------------------------ bake each group into one object
-dg = bpy.context.evaluated_depsgraph_get()
-dg.update()
-OUT_OBJS = []
-for group, objs in PARTS.items():
-    mats = []
-    big = bmesh.new()
-    for ob in objs:
-        m = ob.active_material
-        if m not in mats:
-            mats.append(m)
-        idx = mats.index(m)
-        ev = ob.evaluated_get(dg)
-        me = bpy.data.meshes.new_from_object(ev)
-        tmp = bmesh.new()
-        tmp.from_mesh(me)
-        tmp.transform(ob.matrix_world)
-        for f in tmp.faces:
-            f.material_index = idx
-        tmp.to_mesh(me)
-        tmp.free()
-        big.from_mesh(me)
-        bpy.data.meshes.remove(me)
-    bmesh.ops.remove_doubles(big, verts=big.verts, dist=1e-6)
-    for f in big.faces:
-        f.smooth = True
-    for e in big.edges:
-        if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(48):
-            e.smooth = False
-    me = bpy.data.meshes.new(group)
-    big.to_mesh(me)
-    big.free()
-    for m in mats:
-        me.materials.append(m)
-    ob = bpy.data.objects.new(group, me)
-    coll.objects.link(ob)
-    if group == "Tray":   # put the origin on the hinge so the bed tips about it
-        me.transform(Matrix.Translation(-BV(*P0)))
-        ob.location = BV(*P0)
-    OUT_OBJS.append(ob)
-    print(f"{group}: {len(me.polygons)} faces, {len(mats)} materials")
+def bake_and_export(out):
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    OUT_OBJS = []
+    for group, objs in PARTS.items():
+        mats = []
+        big = bmesh.new()
+        for ob in objs:
+            m = ob.active_material
+            if m not in mats:
+                mats.append(m)
+            idx = mats.index(m)
+            ev = ob.evaluated_get(dg)
+            me = bpy.data.meshes.new_from_object(ev)
+            tmp = bmesh.new()
+            tmp.from_mesh(me)
+            tmp.transform(ob.matrix_world)
+            for f in tmp.faces:
+                f.material_index = idx
+            tmp.to_mesh(me)
+            tmp.free()
+            big.from_mesh(me)
+            bpy.data.meshes.remove(me)
+        bmesh.ops.remove_doubles(big, verts=big.verts, dist=1e-6)
+        for f in big.faces:
+            f.smooth = True
+        for e in big.edges:
+            if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(48):
+                e.smooth = False
+        me = bpy.data.meshes.new(group)
+        big.to_mesh(me)
+        big.free()
+        for m in mats:
+            me.materials.append(m)
+        ob = bpy.data.objects.new(group, me)
+        coll.objects.link(ob)
+        if group == "Tray":   # put the origin on the hinge so the bed tips about it
+            me.transform(Matrix.Translation(-BV(*P0)))
+            ob.location = BV(*P0)
+        OUT_OBJS.append(ob)
+        print(f"{group}: {len(me.polygons)} faces, {len(mats)} materials")
 
-for ob in list(coll.objects):
-    ob.select_set(ob in OUT_OBJS)
-bpy.context.view_layer.objects.active = OUT_OBJS[0]
-bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format="GLB", use_selection=True,
-                          export_apply=True, export_texcoords=False, export_normals=True,
-                          export_materials="EXPORT", export_yup=True, export_extras=False)
-print("wrote", os.path.abspath(OUT), os.path.getsize(OUT), "bytes")
+    for ob in list(coll.objects):
+        ob.select_set(ob in OUT_OBJS)
+    bpy.context.view_layer.objects.active = OUT_OBJS[0]
+    bpy.ops.export_scene.gltf(filepath=os.path.abspath(out), export_format="GLB", use_selection=True,
+                              export_apply=True, export_texcoords=False, export_normals=True,
+                              export_materials="EXPORT", export_yup=True, export_extras=False)
+    print("wrote", os.path.abspath(out), os.path.getsize(out), "bytes")
+
+
+# build_parts.py imports this file for the bodywork pieces and does its own export.
+if __name__ == "__main__":
+    bake_and_export(OUT)

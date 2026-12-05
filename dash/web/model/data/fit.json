@@ -1,0 +1,919 @@
+{
+ "frame": "metres; x forward, y up, z right; origin on the ground mid-wheelbase",
+ "motor_unit": {
+  "dir": -1,
+  "side": -1,
+  "roll": 20,
+  "x_face": -0.12,
+  "axis_y": 0.42,
+  "out_rear": [
+   -0.3,
+   0.42,
+   0.0
+  ],
+  "out_front": [
+   -0.1,
+   0.42,
+   0.0
+  ],
+  "ang_rear": 5.7,
+  "ang_front": 9.5,
+  "len_rear": 0.201,
+  "len_front": 0.122,
+  "clear": 0.011,
+  "clear_what": "gearbox to skid plate (top face)",
+  "shaft_gap": 0.017,
+  "lowest": 0.316,
+  "ok": true
+ },
+ "options": [
+  {
+   "dir": -1,
+   "side": -1,
+   "roll": 20,
+   "x_rear_face": -0.28,
+   "axis_y": 0.42,
+   "x_face": -0.12,
+   "out_rear": [
+    -0.3,
+    0.42,
+    0.0
+   ],
+   "out_front": [
+    -0.1,
+    0.42,
+    0.0
+   ],
+   "ang_rear": 5.7,
+   "ang_front": 9.5,
+   "len_rear": 0.201,
+   "len_front": 0.122,
+   "clear": 0.011,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.017,
+   "lowest": 0.316,
+   "ok": true,
+   "name": "motor towards the back, on the driver side (left), rolled up 20 deg"
+  },
+  {
+   "dir": -1,
+   "side": -1,
+   "roll": 40,
+   "x_rear_face": -0.28,
+   "axis_y": 0.42,
+   "x_face": -0.12,
+   "out_rear": [
+    -0.3,
+    0.42,
+    0.0
+   ],
+   "out_front": [
+    -0.1,
+    0.42,
+    0.0
+   ],
+   "ang_rear": 5.7,
+   "ang_front": 9.5,
+   "len_rear": 0.201,
+   "len_front": 0.122,
+   "clear": 0.011,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.023,
+   "lowest": 0.316,
+   "ok": true,
+   "name": "motor towards the back, on the driver side (left), rolled up 40 deg"
+  },
+  {
+   "dir": -1,
+   "side": 1,
+   "roll": 20,
+   "x_rear_face": -0.28,
+   "axis_y": 0.42,
+   "x_face": -0.12,
+   "out_rear": [
+    -0.3,
+    0.42,
+    0.0
+   ],
+   "out_front": [
+    -0.1,
+    0.42,
+    0.0
+   ],
+   "ang_rear": 5.7,
+   "ang_front": 9.5,
+   "len_rear": 0.201,
+   "len_front": 0.122,
+   "clear": 0.011,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.017,
+   "lowest": 0.316,
+   "ok": true,
+   "name": "motor towards the back, on the passenger side (right), rolled up 20 deg"
+  },
+  {
+   "dir": -1,
+   "side": 1,
+   "roll": 40,
+   "x_rear_face": -0.28,
+   "axis_y": 0.42,
+   "x_face": -0.12,
+   "out_rear": [
+    -0.3,
+    0.42,
+    0.0
+   ],
+   "out_front": [
+    -0.1,
+    0.42,
+    0.0
+   ],
+   "ang_rear": 5.7,
+   "ang_front": 9.5,
+   "len_rear": 0.201,
+   "len_front": 0.122,
+   "clear": 0.011,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.023,
+   "lowest": 0.316,
+   "ok": true,
+   "name": "motor towards the back, on the passenger side (right), rolled up 40 deg"
+  },
+  {
+   "dir": -1,
+   "side": -1,
+   "roll": 0,
+   "x_rear_face": -0.28,
+   "axis_y": 0.42,
+   "x_face": -0.12,
+   "out_rear": [
+    -0.3,
+    0.42,
+    0.0
+   ],
+   "out_front": [
+    -0.1,
+    0.42,
+    0.0
+   ],
+   "ang_rear": 5.7,
+   "ang_front": 9.5,
+   "len_rear": 0.201,
+   "len_front": 0.122,
+   "clear": 0.01,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.01,
+   "lowest": 0.315,
+   "ok": true,
+   "name": "motor towards the back, on the driver side (left)"
+  },
+  {
+   "dir": -1,
+   "side": 1,
+   "roll": 0,
+   "x_rear_face": -0.28,
+   "axis_y": 0.42,
+   "x_face": -0.12,
+   "out_rear": [
+    -0.3,
+    0.42,
+    0.0
+   ],
+   "out_front": [
+    -0.1,
+    0.42,
+    0.0
+   ],
+   "ang_rear": 5.7,
+   "ang_front": 9.5,
+   "len_rear": 0.201,
+   "len_front": 0.122,
+   "clear": 0.01,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.01,
+   "lowest": 0.315,
+   "ok": true,
+   "name": "motor towards the back, on the passenger side (right)"
+  },
+  {
+   "dir": 1,
+   "side": 1,
+   "roll": 40,
+   "x_rear_face": -0.32,
+   "axis_y": 0.44,
+   "x_face": -0.32,
+   "out_rear": [
+    -0.34,
+    0.44,
+    0.0
+   ],
+   "out_front": [
+    -0.14,
+    0.44,
+    0.0
+   ],
+   "ang_rear": 14.0,
+   "ang_front": 14.0,
+   "len_rear": 0.165,
+   "len_front": 0.165,
+   "clear": 0.011,
+   "clear_what": "motor can to cross member at the front of the bay",
+   "shaft_gap": 0.027,
+   "lowest": 0.336,
+   "ok": true,
+   "name": "motor towards the front, on the passenger side (right), rolled up 40 deg"
+  },
+  {
+   "dir": 1,
+   "side": -1,
+   "roll": 40,
+   "x_rear_face": -0.32,
+   "axis_y": 0.44,
+   "x_face": -0.32,
+   "out_rear": [
+    -0.34,
+    0.44,
+    0.0
+   ],
+   "out_front": [
+    -0.14,
+    0.44,
+    0.0
+   ],
+   "ang_rear": 14.0,
+   "ang_front": 14.0,
+   "len_rear": 0.165,
+   "len_front": 0.165,
+   "clear": 0.011,
+   "clear_what": "motor can to cross member at the front of the bay",
+   "shaft_gap": 0.027,
+   "lowest": 0.336,
+   "ok": true,
+   "name": "motor towards the front, on the driver side (left), rolled up 40 deg"
+  },
+  {
+   "dir": 1,
+   "side": 1,
+   "roll": 20,
+   "x_rear_face": -0.44,
+   "axis_y": 0.42,
+   "x_face": -0.44,
+   "out_rear": [
+    -0.46,
+    0.42,
+    0.0
+   ],
+   "out_front": [
+    -0.26,
+    0.42,
+    0.0
+   ],
+   "ang_rear": 26.6,
+   "ang_front": 4.1,
+   "len_rear": 0.045,
+   "len_front": 0.281,
+   "clear": 0.011,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.017,
+   "lowest": 0.316,
+   "ok": false,
+   "name": "motor towards the front, on the passenger side (right), rolled up 20 deg"
+  },
+  {
+   "dir": 1,
+   "side": -1,
+   "roll": 20,
+   "x_rear_face": -0.44,
+   "axis_y": 0.42,
+   "x_face": -0.44,
+   "out_rear": [
+    -0.46,
+    0.42,
+    0.0
+   ],
+   "out_front": [
+    -0.26,
+    0.42,
+    0.0
+   ],
+   "ang_rear": 26.6,
+   "ang_front": 4.1,
+   "len_rear": 0.045,
+   "len_front": 0.281,
+   "clear": 0.011,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.017,
+   "lowest": 0.316,
+   "ok": false,
+   "name": "motor towards the front, on the driver side (left), rolled up 20 deg"
+  },
+  {
+   "dir": 1,
+   "side": 1,
+   "roll": 0,
+   "x_rear_face": -0.44,
+   "axis_y": 0.42,
+   "x_face": -0.44,
+   "out_rear": [
+    -0.46,
+    0.42,
+    0.0
+   ],
+   "out_front": [
+    -0.26,
+    0.42,
+    0.0
+   ],
+   "ang_rear": 26.6,
+   "ang_front": 4.1,
+   "len_rear": 0.045,
+   "len_front": 0.281,
+   "clear": 0.01,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.01,
+   "lowest": 0.315,
+   "ok": false,
+   "name": "motor towards the front, on the passenger side (right)"
+  },
+  {
+   "dir": 1,
+   "side": -1,
+   "roll": 0,
+   "x_rear_face": -0.44,
+   "axis_y": 0.42,
+   "x_face": -0.44,
+   "out_rear": [
+    -0.46,
+    0.42,
+    0.0
+   ],
+   "out_front": [
+    -0.26,
+    0.42,
+    0.0
+   ],
+   "ang_rear": 26.6,
+   "ang_front": 4.1,
+   "len_rear": 0.045,
+   "len_front": 0.281,
+   "clear": 0.01,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.01,
+   "lowest": 0.315,
+   "ok": false,
+   "name": "motor towards the front, on the driver side (left)"
+  }
+ ],
+ "masses": {
+  "sprung": 612.6,
+  "unsprung_front": 24,
+  "unsprung_rear": 27,
+  "total": 714.6,
+  "cog": [
+   -0.171,
+   0.704,
+   -0.005
+  ],
+  "sprung_corner_front": 126.1,
+  "sprung_corner_rear": 180.2,
+  "front_share": 0.412
+ },
+ "springs": {
+  "front": {
+   "corner_mass": 126.1,
+   "wheel_rate_n_m": 11201,
+   "motion_ratio": 0.673,
+   "spring_rate_n_mm": 24.7,
+   "damping_n_s_m": 713,
+   "static_sag": 0.11,
+   "travel": 0.19,
+   "bump": 0.086,
+   "droop": 0.104
+  },
+  "rear": {
+   "corner_mass": 180.2,
+   "wheel_rate_n_m": 19368,
+   "motion_ratio": 0.683,
+   "spring_rate_n_mm": 41.5,
+   "damping_n_s_m": 1121,
+   "static_sag": 0.091,
+   "travel": 0.19,
+   "bump": 0.086,
+   "droop": 0.104
+  }
+ },
+ "cv": {
+  "front": {
+   "inner": 16.8,
+   "outer": 35.3
+  },
+  "rear": {
+   "inner": 16.3,
+   "outer": 16.9
+  }
+ },
+ "gearing": [
+  {
+   "ratio": 6,
+   "total": 26.25,
+   "top_kmh": 27.4,
+   "rated_kmh": 13.7,
+   "thrust_n": 8717
+  },
+  {
+   "ratio": 8,
+   "total": 35.0,
+   "top_kmh": 20.6,
+   "rated_kmh": 10.3,
+   "thrust_n": 11623
+  },
+  {
+   "ratio": 10,
+   "total": 43.75,
+   "top_kmh": 16.4,
+   "rated_kmh": 8.2,
+   "thrust_n": 14528
+  },
+  {
+   "ratio": 12,
+   "total": 52.5,
+   "top_kmh": 13.7,
+   "rated_kmh": 6.9,
+   "thrust_n": 17434
+  }
+ ],
+ "corners": {
+  "front": {
+   "sweep": [
+    {
+     "travel": -0.1045,
+     "theta": 0.34333,
+     "phi": 0.44383,
+     "wheel": [
+      0.965,
+      0.2255,
+      0.5817
+     ],
+     "shock_len": 0.6495
+    },
+    {
+     "travel": -0.095,
+     "theta": 0.30957,
+     "phi": 0.39915,
+     "wheel": [
+      0.965,
+      0.235,
+      0.5863
+     ],
+     "shock_len": 0.6431
+    },
+    {
+     "travel": -0.0855,
+     "theta": 0.27654,
+     "phi": 0.3558,
+     "wheel": [
+      0.965,
+      0.2445,
+      0.5905
+     ],
+     "shock_len": 0.6367
+    },
+    {
+     "travel": -0.076,
+     "theta": 0.24414,
+     "phi": 0.31356,
+     "wheel": [
+      0.965,
+      0.254,
+      0.5941
+     ],
+     "shock_len": 0.6303
+    },
+    {
+     "travel": -0.0665,
+     "theta": 0.21229,
+     "phi": 0.27225,
+     "wheel": [
+      0.965,
+      0.2635,
+      0.5974
+     ],
+     "shock_len": 0.6239
+    },
+    {
+     "travel": -0.057,
+     "theta": 0.18092,
+     "phi": 0.23175,
+     "wheel": [
+      0.965,
+      0.273,
+      0.6003
+     ],
+     "shock_len": 0.6175
+    },
+    {
+     "travel": -0.0475,
+     "theta": 0.14998,
+     "phi": 0.19194,
+     "wheel": [
+      0.965,
+      0.2825,
+      0.6027
+     ],
+     "shock_len": 0.6111
+    },
+    {
+     "travel": -0.038,
+     "theta": 0.11941,
+     "phi": 0.1527,
+     "wheel": [
+      0.965,
+      0.292,
+      0.6049
+     ],
+     "shock_len": 0.6048
+    },
+    {
+     "travel": -0.0285,
+     "theta": 0.08916,
+     "phi": 0.11397,
+     "wheel": [
+      0.965,
+      0.3015,
+      0.6066
+     ],
+     "shock_len": 0.5984
+    },
+    {
+     "travel": -0.019,
+     "theta": 0.0592,
+     "phi": 0.07565,
+     "wheel": [
+      0.965,
+      0.311,
+      0.6081
+     ],
+     "shock_len": 0.592
+    },
+    {
+     "travel": -0.0095,
+     "theta": 0.02949,
+     "phi": 0.03768,
+     "wheel": [
+      0.965,
+      0.3205,
+      0.6092
+     ],
+     "shock_len": 0.5856
+    },
+    {
+     "travel": -0.0,
+     "theta": 0.0,
+     "phi": 0.0,
+     "wheel": [
+      0.965,
+      0.33,
+      0.61
+     ],
+     "shock_len": 0.5792
+    },
+    {
+     "travel": 0.0095,
+     "theta": -0.0293,
+     "phi": -0.03745,
+     "wheel": [
+      0.965,
+      0.3395,
+      0.6105
+     ],
+     "shock_len": 0.5729
+    },
+    {
+     "travel": 0.019,
+     "theta": -0.05845,
+     "phi": -0.07473,
+     "wheel": [
+      0.965,
+      0.349,
+      0.6107
+     ],
+     "shock_len": 0.5664
+    },
+    {
+     "travel": 0.0285,
+     "theta": -0.08746,
+     "phi": -0.11188,
+     "wheel": [
+      0.965,
+      0.3585,
+      0.6105
+     ],
+     "shock_len": 0.56
+    },
+    {
+     "travel": 0.038,
+     "theta": -0.11637,
+     "phi": -0.14895,
+     "wheel": [
+      0.9649,
+      0.368,
+      0.6101
+     ],
+     "shock_len": 0.5536
+    },
+    {
+     "travel": 0.0475,
+     "theta": -0.14519,
+     "phi": -0.18599,
+     "wheel": [
+      0.9649,
+      0.3775,
+      0.6094
+     ],
+     "shock_len": 0.5471
+    },
+    {
+     "travel": 0.057,
+     "theta": -0.17395,
+     "phi": -0.22304,
+     "wheel": [
+      0.9649,
+      0.387,
+      0.6084
+     ],
+     "shock_len": 0.5407
+    },
+    {
+     "travel": 0.0665,
+     "theta": -0.20267,
+     "phi": -0.26015,
+     "wheel": [
+      0.9649,
+      0.3965,
+      0.6071
+     ],
+     "shock_len": 0.5342
+    },
+    {
+     "travel": 0.076,
+     "theta": -0.23137,
+     "phi": -0.29737,
+     "wheel": [
+      0.9648,
+      0.406,
+      0.6054
+     ],
+     "shock_len": 0.5277
+    },
+    {
+     "travel": 0.0855,
+     "theta": -0.26008,
+     "phi": -0.33473,
+     "wheel": [
+      0.9648,
+      0.4155,
+      0.6035
+     ],
+     "shock_len": 0.5212
+    }
+   ],
+   "steer_max": 0.576
+  },
+  "rear": {
+   "sweep": [
+    {
+     "travel": -0.1045,
+     "theta": 0.3482,
+     "phi": 0.45409,
+     "wheel": [
+      -0.9651,
+      0.2255,
+      0.5898
+     ],
+     "shock_len": 0.6686
+    },
+    {
+     "travel": -0.095,
+     "theta": 0.31365,
+     "phi": 0.40758,
+     "wheel": [
+      -0.965,
+      0.235,
+      0.5947
+     ],
+     "shock_len": 0.662
+    },
+    {
+     "travel": -0.0855,
+     "theta": 0.27995,
+     "phi": 0.3627,
+     "wheel": [
+      -0.965,
+      0.2445,
+      0.5991
+     ],
+     "shock_len": 0.6553
+    },
+    {
+     "travel": -0.076,
+     "theta": 0.24697,
+     "phi": 0.31918,
+     "wheel": [
+      -0.965,
+      0.254,
+      0.603
+     ],
+     "shock_len": 0.6488
+    },
+    {
+     "travel": -0.0665,
+     "theta": 0.21462,
+     "phi": 0.27678,
+     "wheel": [
+      -0.965,
+      0.2635,
+      0.6065
+     ],
+     "shock_len": 0.6422
+    },
+    {
+     "travel": -0.057,
+     "theta": 0.18281,
+     "phi": 0.23534,
+     "wheel": [
+      -0.965,
+      0.273,
+      0.6095
+     ],
+     "shock_len": 0.6357
+    },
+    {
+     "travel": -0.0475,
+     "theta": 0.15147,
+     "phi": 0.1947,
+     "wheel": [
+      -0.965,
+      0.2825,
+      0.6122
+     ],
+     "shock_len": 0.6292
+    },
+    {
+     "travel": -0.038,
+     "theta": 0.12054,
+     "phi": 0.15476,
+     "wheel": [
+      -0.965,
+      0.292,
+      0.6144
+     ],
+     "shock_len": 0.6227
+    },
+    {
+     "travel": -0.0285,
+     "theta": 0.08997,
+     "phi": 0.1154,
+     "wheel": [
+      -0.965,
+      0.3015,
+      0.6163
+     ],
+     "shock_len": 0.6162
+    },
+    {
+     "travel": -0.019,
+     "theta": 0.05971,
+     "phi": 0.07654,
+     "wheel": [
+      -0.965,
+      0.311,
+      0.6179
+     ],
+     "shock_len": 0.6097
+    },
+    {
+     "travel": -0.0095,
+     "theta": 0.02974,
+     "phi": 0.0381,
+     "wheel": [
+      -0.965,
+      0.3205,
+      0.6191
+     ],
+     "shock_len": 0.6032
+    },
+    {
+     "travel": -0.0,
+     "theta": 0.0,
+     "phi": 0.0,
+     "wheel": [
+      -0.965,
+      0.33,
+      0.62
+     ],
+     "shock_len": 0.5967
+    },
+    {
+     "travel": 0.0095,
+     "theta": -0.02953,
+     "phi": -0.03782,
+     "wheel": [
+      -0.965,
+      0.3395,
+      0.6206
+     ],
+     "shock_len": 0.5902
+    },
+    {
+     "travel": 0.019,
+     "theta": -0.05889,
+     "phi": -0.07541,
+     "wheel": [
+      -0.965,
+      0.349,
+      0.6208
+     ],
+     "shock_len": 0.5837
+    },
+    {
+     "travel": 0.0285,
+     "theta": -0.08809,
+     "phi": -0.11283,
+     "wheel": [
+      -0.965,
+      0.3585,
+      0.6208
+     ],
+     "shock_len": 0.5772
+    },
+    {
+     "travel": 0.038,
+     "theta": -0.11718,
+     "phi": -0.15014,
+     "wheel": [
+      -0.965,
+      0.368,
+      0.6205
+     ],
+     "shock_len": 0.5707
+    },
+    {
+     "travel": 0.0475,
+     "theta": -0.14617,
+     "phi": -0.18737,
+     "wheel": [
+      -0.9651,
+      0.3775,
+      0.6198
+     ],
+     "shock_len": 0.5642
+    },
+    {
+     "travel": 0.057,
+     "theta": -0.17508,
+     "phi": -0.22459,
+     "wheel": [
+      -0.9651,
+      0.387,
+      0.6189
+     ],
+     "shock_len": 0.5577
+    },
+    {
+     "travel": 0.0665,
+     "theta": -0.20395,
+     "phi": -0.26182,
+     "wheel": [
+      -0.9651,
+      0.3965,
+      0.6176
+     ],
+     "shock_len": 0.5511
+    },
+    {
+     "travel": 0.076,
+     "theta": -0.23278,
+     "phi": -0.29913,
+     "wheel": [
+      -0.9651,
+      0.406,
+      0.6161
+     ],
+     "shock_len": 0.5446
+    },
+    {
+     "travel": 0.0855,
+     "theta": -0.26161,
+     "phi": -0.33655,
+     "wheel": [
+      -0.9652,
+      0.4155,
+      0.6142
+     ],
+     "shock_len": 0.538
+    }
+   ],
+   "steer_max": 0.0
+  }
+ }
+}
