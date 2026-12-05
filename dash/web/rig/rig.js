@@ -35,11 +35,13 @@
         toDash({ type: "state", state: m.dash });
         for (const r of m.replies || []) toDash(r);
         show(m);
+        window.dispatchEvent(new CustomEvent("teryx-rig-state", { detail: m }));
       }
     };
   }
   const send = (type, body) => worker && worker.postMessage({ type, ...body });
   const panel = (cmd) => send("panel", { cmd });
+  window.teryxRigPanel = panel;       // the live 3D Teryx (view3d.js) sends the slope it's on
 
   // ---------------------------------------------------------------- the dash screen
   dash.src = "../index.html?rig=1" + (ver ? `&v=${ver}` : "");

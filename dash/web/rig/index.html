@@ -7,6 +7,9 @@
   <meta name="theme-color" content="#0c0a07">
   <title>Teryx Simulator</title>
   <link rel="stylesheet" href="rig.css">
+  <script type="importmap">
+  { "imports": { "three": "../vendor/three/three.module.min.js" } }
+  </script>
 </head>
 <body>
   <header class="top">
@@ -29,6 +32,18 @@
         </div>
       </div>
       <div class="strip" id="strip"></div>
+      <div class="view3d" id="view3d" hidden>
+        <div class="v3-bar">
+          <b>The Teryx, live in 3D</b>
+          <select id="v3-course" aria-label="Test course"></select>
+          <button class="plain" id="v3-cam" title="Camera follows from behind">Follow</button>
+          <button class="plain" id="v3-reset">Start the course again</button>
+        </div>
+        <div class="v3-canvas" id="v3-canvas"><div class="v3-hud" id="v3-hud"></div></div>
+        <p class="v3-note">Driven by the sim: the Shinegle's throttle after the control box's interlocks, your brake,
+          the steering column, and the 4WD, diff and tray actuators. The suspension, wheel spin and slip are
+          our own physics on guessed numbers (springs, tyres, motor). Drag to look around.</p>
+      </div>
     </section>
 
     <section class="panel" id="panel">
@@ -137,6 +152,7 @@
     <iframe id="wiring-frame" title="Live wiring drawing"></iframe>
   </div>
   <script src="rig.js"></script>
+  <script type="module" src="view3d.js"></script>
   <script src="../js/site-nav.js" defer></script>
 </body>
 </html>

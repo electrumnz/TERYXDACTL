@@ -228,9 +228,20 @@ def cmd_rig_web(args) -> None:
     root = Path(__file__).resolve().parent.parent
     runpy.run_path(str(root / "tools" / "build_rig_web.py"), run_name="teryx_rig_bundle")["bundle"]()
     web = root / "dash" / "web"
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(web))
-    handler.func.extensions_map = {**handler.func.extensions_map, ".wasm": "application/wasm",
-                                   ".js": "text/javascript", ".mjs": "text/javascript"}
+    vendor = root / "teryx" / "web" / "vendor"
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm",
+                          ".js": "text/javascript", ".mjs": "text/javascript"}
+
+        def translate_path(self, path):
+            # three.js for the live 3D Teryx: the Pages build copies it to /vendor/, here we point at it
+            if path.split("?")[0].startswith("/vendor/"):
+                target = (vendor / path.split("?")[0][len("/vendor/"):]).resolve()
+                return str(target) if target.is_relative_to(vendor) else str(vendor / "missing")
+            return super().translate_path(path)
+
+    handler = functools.partial(Handler, directory=str(web))
     srv = http.server.ThreadingHTTPServer((args.host, args.port), handler)
     print(f"Teryx simulator: http://localhost:{args.port}/rig/  (Ctrl+C to stop)")
     print("It needs the internet the first time, to fetch Python for the browser (Pyodide).")
