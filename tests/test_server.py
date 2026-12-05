@@ -63,3 +63,18 @@ def test_fake_sensors_follow_the_sim():
     assert f.state()["pi.imu.roll"] == 31
     f.enabled["gps"] = False
     assert "pi.gps.lat" not in f.state()
+
+
+async def test_model_page_served_with_the_full_dash_ui(aiohttp_client, bus_spec):
+    from pathlib import Path
+    gw = Gateway(bus_spec).start()
+    try:
+        ui = Path(__file__).resolve().parents[1] / "dash" / "web"
+        client = await aiohttp_client(build_app(gw, None, ui_dir=ui))
+        assert (await client.get("/model/")).status == 200
+        assert (await client.get("/model/model.js")).status == 200
+        assert (await client.get("/vendor/three/three.module.min.js")).status == 200
+        glb = await client.get("/model/teryx.glb")
+        assert glb.status == 200 and (await glb.read())[:4] == b"glTF"
+    finally:
+        gw.stop()
