@@ -1,0 +1,99 @@
+{
+ "title": "Teryx parts model",
+ "glb": "teryx-parts.glb",
+ "note": "Every part separate. Motor placed by the fit check (docs/motor-fit.md). Guesses are marked there.",
+ "layers": [
+  {
+   "id": "body",
+   "label": "Body",
+   "on": true
+  },
+  {
+   "id": "chassis",
+   "label": "Chassis",
+   "on": true
+  },
+  {
+   "id": "suspension",
+   "label": "Suspension",
+   "on": true
+  },
+  {
+   "id": "wheels",
+   "label": "Wheels",
+   "on": true
+  },
+  {
+   "id": "drivetrain",
+   "label": "Drivetrain",
+   "on": true
+  },
+  {
+   "id": "motor",
+   "label": "Motor",
+   "on": true
+  },
+  {
+   "id": "added",
+   "label": "Our parts",
+   "on": true
+  },
+  {
+   "id": "lights",
+   "label": "Lights",
+   "on": true
+  },
+  {
+   "id": "bay",
+   "label": "Bay limits",
+   "on": false
+  }
+ ],
+ "fit": {
+  "focus": "Motor",
+  "items": [
+   {
+    "label": "Motor unit clearance to the bay",
+    "value": "11 mm (gearbox to skid plate (top face))",
+    "ok": true,
+    "focus": "Motor"
+   },
+   {
+    "label": "Prop shaft gap to the motor can",
+    "value": "17 mm",
+    "ok": true,
+    "focus": "Motor"
+   },
+   {
+    "label": "Rear shaft angle off the output",
+    "value": "5.7 deg",
+    "ok": true,
+    "focus": "PropRear"
+   },
+   {
+    "label": "Front shaft angle off the output",
+    "value": "9.5 deg",
+    "ok": false,
+    "focus": "PropFront"
+   },
+   {
+    "label": "Lowest point of the motor unit",
+    "value": "316 mm off the ground",
+    "ok": true,
+    "focus": "Motor"
+   },
+   {
+    "label": "Front CV angles (inner / outer), full travel + lock",
+    "value": "16.8 / 35.3 deg",
+    "ok": true,
+    "focus": "HalfShaftFR"
+   },
+   {
+    "label": "Rear CV angles (inner / outer), full travel",
+    "value": "16.3 / 16.9 deg",
+    "ok": true,
+    "focus": "HalfShaftRR"
+   }
+  ]
+ }
+}

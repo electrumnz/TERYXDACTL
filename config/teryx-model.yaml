@@ -1,0 +1,181 @@
+# The Teryx as separate parts: where each one sits, how big and heavy it is,
+# and how the moving ones move. One file feeds everything:
+#
+#     python -m teryx model             check this file, run the motor fit check, write
+#                                       docs/motor-fit.md and dash/web/model/data/*.json
+#     python teryx/web/virtual/blender/build_parts.py
+#                                       the Blender model (.blend + teryx-parts.glb), every part
+#                                       its own object, suspension and steering animated
+#
+# Frame (same as the sim and docs/teryx-scan.md): metres, origin on the ground
+# half way between the axles, x forward, y up, z to the right (driver on -z).
+# Left/right pairs are written for the right side (+z) and mirrored.
+#
+# `src` says where a number came from:
+#   spec    Kawasaki spec sheet or service manual (sources in docs/motor-fit.md)
+#   scan    measured off Sam's 3D scans (5 Dec 2026), good to about +-2 cm
+#   photo   read off Sam's photos, rough
+#   seller  Shinegle listing
+#   guess   our guess: measure it on the vehicle and put the real number here
+# Anything without `src` is a guess.
+
+vehicle:
+  wheelbase: {v: 1.93, src: spec}
+  track_f: {v: 1.22, src: spec}
+  track_r: {v: 1.24, src: spec}
+  ground_clearance: {v: 0.295, src: spec, note: "under the skid plate"}
+  tyre_f: {r: 0.33, w: 0.20, src: spec, note: "26x8-12"}
+  tyre_r: {r: 0.33, w: 0.25, src: spec, note: "26x10-12"}
+  rolling_r: {v: 0.318, src: guess, note: "loaded radius, a 26 in tyre squats about 12 mm"}
+  people: {mass: 170, pos: [-0.12, 0.85, 0], src: guess, note: "two adults in the seats"}
+
+# Suspension: double wishbones all round (Kawasaki: double A-arms front and
+# rear). Hard points are for the right side at ride height. Wheel travel 7.5 in
+# (190 mm) is the spec figure for the two seater; the arm points are guesses
+# drawn to match the scan's wheel and body positions.
+suspension:
+  front:
+    x: 0.965
+    travel: {v: 0.19, src: spec}
+    bump_share: 0.45          # of the travel above ride height (rest is droop)
+    lower_in_f: [1.13, 0.255, 0.19]
+    lower_in_r: [0.83, 0.255, 0.19]
+    lower_out: [0.965, 0.225, 0.505]
+    upper_in_f: [1.09, 0.455, 0.235]
+    upper_in_r: [0.86, 0.455, 0.235]
+    upper_out: [0.955, 0.445, 0.48]
+    shock_top: [0.94, 0.80, 0.30]
+    shock_arm: 0.72           # how far out the lower arm the shock sits (0 inner, 1 ball joint)
+    ride_freq_hz: 1.5
+    damping_ratio: 0.30
+    steer_max_deg: {v: 33, src: guess}
+  rear:
+    x: -0.965
+    travel: {v: 0.19, src: spec}
+    bump_share: 0.45
+    lower_in_f: [-0.80, 0.255, 0.19]
+    lower_in_r: [-1.12, 0.255, 0.19]
+    lower_out: [-0.965, 0.225, 0.505]
+    upper_in_f: [-0.84, 0.46, 0.235]
+    upper_in_r: [-1.08, 0.46, 0.235]
+    upper_out: [-0.975, 0.445, 0.48]
+    shock_top: [-0.94, 0.82, 0.31]
+    shock_arm: 0.72
+    ride_freq_hz: 1.65
+    damping_ratio: 0.30
+
+# Drivetrain. The petrol engine and its gearbox are out (seat bay open, about
+# 650 x 650 from above, scan). The front and rear final gear cases (diffs) are
+# still in, bolted to the frame, with a short U-joint shaft from the rear one
+# pointing forward into the bay (photo) and the front prop shaft still in (scan).
+drivetrain:
+  front_final:
+    pos: [0.965, 0.33, 0.0]
+    input: [0.84, 0.36, 0.0]      # where the front prop shaft goes in (guess)
+    ratio: {v: 4.375, src: spec}
+    lock: variable                # Sam: variable front diff lock, 2WD/4WD actuator on this case
+  rear_final:
+    pos: [-0.965, 0.33, 0.0]
+    input: [-0.84, 0.37, 0.0]
+    ratio: {v: 4.375, src: spec}
+    lock: none                    # stock rear is a straight final drive (no diff to lock): guess, check
+  rear_stub:                      # short U-joint shaft off the rear final, front yoke
+    end: [-0.50, 0.40, 0.0]
+    joint_r: 0.040                # U-joint swing radius
+    tube_r: 0.022
+    src: photo
+  front_prop:                     # stock front prop shaft, rear end (was in the engine)
+    end: [0.02, 0.40, 0.0]
+    joint_r: 0.040
+    tube_r: 0.022
+    src: guess
+  cv_limit_inner_deg: 25          # plunging inner CV joints bind past about this
+  cv_limit_outer_deg: 45          # fixed outer CV joints (steering) take about this
+  ujoint_good_deg: 6              # U-joints run smooth under about 6 degrees
+  ujoint_max_deg: 15
+
+# The Shinegle motor with its reduction box, measured off scan 5 (5 Dec 2026).
+# Local frame of the unit: x along the output shaft, origin on the output axis
+# at the gearbox face AWAY from the motor; y up as it sits on its feet; z across.
+motor_unit:
+  mass: {v: 40, src: seller}
+  can: {r: 0.103, len: 0.31, x0: 0.16, z: 0.152, src: scan, note: "finned can, 205-210 mm across"}
+  end_cap: {r: 0.05, len: 0.02, src: scan}
+  gearbox:
+    x0: 0.0
+    x1: 0.16                       # gearbox 160 mm thick
+    lobes:                         # round lobes making up the case outline (z, y, r)
+      - [0.0, 0.0, 0.105]          # around the output shaft
+      - [0.152, 0.0, 0.088]        # around the motor shaft
+      - [0.20, 0.0, 0.055]         # tail past the motor
+    src: scan
+  outputs: {faces: both, src: photo}   # splined bores on BOTH faces of the gearbox, same axis
+  output_boss: {r: 0.042, len: 0.02}
+  spline_bore_r: {v: 0.0125, src: guess, note: "no spline or bolt pattern in the scan: count and measure it"}
+  feet_y: -0.123                   # bottom of the case below the output axis (scan)
+  terminals: {pos: [0.30, 0.05, 0.255], src: photo, note: "U V W studs on the can, near the far end"}
+  ratio: {v: 10.0, src: guess, note: "Shinegle sells 6:1 to 12:1. Turn the output once and count motor turns"}
+  motor:
+    rated_kw: {v: 7.5, src: seller}
+    peak_torque_nm: {v: 120, src: seller}
+    rated_rpm: {v: 3000, src: seller}
+    max_rpm: {v: 6000, src: seller}
+
+# The seat bay where the engine was, as obstacles the motor unit must clear.
+# Boxes: centre, size (x, y, z). Sizes of the rails are guesses until measured.
+bay:
+  open: {centre: [-0.27, 0.55, 0.0], size: [0.65, 0.50, 0.65], src: scan}
+  obstacles:
+    - {id: rail_l, centre: [-0.27, 0.34, -0.36], size: [1.6, 0.06, 0.05], what: "lower frame rail (left)"}
+    - {id: rail_r, centre: [-0.27, 0.34, 0.36], size: [1.6, 0.06, 0.05], what: "lower frame rail (right)"}
+    - {id: skid, centre: [-0.27, 0.30, 0.0], size: [1.2, 0.01, 0.62], what: "skid plate (top face)"}
+    - {id: cross_rear, centre: [-0.63, 0.47, 0.0], size: [0.05, 0.05, 0.75], what: "cross member behind the seats"}
+    - {id: cross_front, centre: [0.07, 0.40, 0.0], size: [0.05, 0.05, 0.75], what: "cross member at the front of the bay"}
+    - {id: seat_l, centre: [-0.18, 0.75, -0.30], size: [0.48, 0.08, 0.44], what: "driver seat base"}
+    - {id: seat_r, centre: [-0.18, 0.75, 0.30], size: [0.48, 0.08, 0.44], what: "passenger seat base"}
+    - {id: console, centre: [-0.12, 0.66, 0.0], size: [0.50, 0.04, 0.14], what: "centre console floor"}
+
+# Mounts for the motor unit (planned, not on the vehicle yet).
+mounts:
+  plate: {thick: 0.006, note: "6 mm steel plate cradle bolted to the lower rails, rubber bushes"}
+  bush_h: 0.025
+
+# Everything else, one entry per part. shape: box (size x y z), cyl (r, len,
+# axis), tube (from, to, r). `layer` groups parts in the viewer. `wiring`
+# names the device in config/wiring.yaml so the two files stay tied.
+parts:
+  # --- our added parts
+  - {id: battery_pack, layer: added, shape: box, size: [0.56, 0.24, 0.80], pos: [-1.0, 0.64, 0], mass: 70, wiring: PACK, note: "7.5 kWh 72 V pack under the bed (size and mass guessed from 7.5 kWh LiFePO4)"}
+  - {id: controller, layer: added, shape: box, size: [0.26, 0.09, 0.18], pos: [0.12, 0.52, 0.32], mass: 3.5, wiring: SG1202, src: seller, note: "Shinegle SG1202 72 V, 3.5 kg"}
+  - {id: dcdc, layer: added, shape: box, size: [0.16, 0.07, 0.12], pos: [0.12, 0.52, -0.32], mass: 1.2, wiring: DCDC}
+  - {id: battery_12v, layer: added, shape: box, size: [0.18, 0.17, 0.13], pos: [1.18, 0.55, 0.30], mass: 6, wiring: BAT12, note: "kept for the winch"}
+  - {id: contactor, layer: added, shape: box, size: [0.08, 0.10, 0.08], pos: [-0.70, 0.62, -0.30], mass: 0.6, wiring: CONTACTOR}
+  - {id: screen, layer: added, shape: box, size: [0.041, 0.192, 0.273], pos: [0.47, 1.07, 0.04], mass: 2.8, wiring: SCREEN, src: scan, note: "10.1 in screen over the stock gauge, slid 20 mm right for key room"}
+  - {id: pi_box, layer: added, shape: box, size: [0.12, 0.08, 0.21], pos: [0.55, 0.92, 0.04], mass: 0.9, wiring: PI5, note: "sealed Pi box with heatsink lid, room for the AI HAT+ 2; spot is a guess (centre cubby is the likely way down)"}
+  - {id: control_box, layer: added, shape: box, size: [0.16, 0.07, 0.22], pos: [0.62, 0.78, -0.40], mass: 1.0, wiring: PICO, note: "Pico 2 control box behind the dash, driver side"}
+  - {id: aux_box, layer: added, shape: box, size: [0.20, 0.09, 0.28], pos: [-0.75, 0.70, 0.30], mass: 2.0, wiring: RELAYS, note: "relays and BTS7960 drivers"}
+  - {id: winch, layer: added, shape: cyl, r: 0.06, len: 0.48, axis: z, pos: [1.40, 0.48, 0], mass: 18, wiring: WINCH_MOTOR, note: "XBull 5000 lb"}
+  - {id: eps_column, layer: added, shape: tube, from: [0.62, 0.78, -0.30], to: [0.30, 1.02, -0.30], r: 0.045, mass: 9, wiring: EPS_COL, src: guess, note: "Toyota Aqua EPS column, motor on top"}
+  - {id: eps_motor, layer: added, shape: cyl, r: 0.045, len: 0.13, axis: z, pos: [0.52, 0.87, -0.36], mass: 2.5, wiring: EPS_COL}
+  - {id: act_tray, layer: added, shape: tube, from: [-0.72, 0.38, 0.42], to: [-0.85, 0.67, 0.42], r: 0.025, mass: 3, wiring: ACT_TRAY, note: "400 mm tray actuator"}
+  - {id: act_4wd, layer: added, shape: cyl, r: 0.025, len: 0.18, axis: x, pos: [0.78, 0.50, 0.12], mass: 0.8, wiring: ACT_4WD}
+  - {id: act_diff, layer: added, shape: cyl, r: 0.022, len: 0.16, axis: x, pos: [0.70, 0.50, -0.12], mass: 0.8, wiring: ACT_DIFF}
+  - {id: light_bar_1, layer: lights, shape: box, size: [0.05, 0.04, 0.56], pos: [1.345, 0.835, 0], mass: 1.0, wiring: LB1}
+  - {id: light_bar_2, layer: lights, shape: box, size: [0.05, 0.04, 0.56], pos: [1.345, 0.785, 0], mass: 1.0, wiring: LB2}
+  - {id: light_bar_3, layer: lights, shape: box, size: [0.05, 0.04, 0.56], pos: [1.345, 0.735, 0], mass: 1.0, wiring: LB3}
+  - {id: light_bar_4, layer: lights, shape: box, size: [0.05, 0.04, 0.56], pos: [1.345, 0.685, 0], mass: 1.0, wiring: LB4}
+  - {id: flood_l, layer: lights, shape: box, size: [0.07, 0.10, 0.10], pos: [-0.61, 0.71, -0.77], mass: 0.6, wiring: FLOOD_L}
+  - {id: flood_r, layer: lights, shape: box, size: [0.07, 0.10, 0.10], pos: [-0.61, 0.71, 0.77], mass: 0.6, wiring: FLOOD_R}
+  - {id: light_interior, layer: lights, shape: box, size: [0.04, 0.03, 0.18], pos: [-0.15, 1.85, 0], mass: 0.3, wiring: LB_INT}
+  # --- stock parts that stay
+  - {id: frame, layer: chassis, mass: 95, pos: [0.0, 0.42, 0], note: "frame, floor and skid plate (drawn by the Blender script)"}
+  - {id: body, layer: body, mass: 110, pos: [0.0, 0.95, 0], note: "plastics, bonnet, dash, seats, cage, roof, glass"}
+  - {id: tray, layer: body, mass: 35, pos: [-1.05, 0.85, 0], note: "cargo bed, hinged at the back"}
+  - {id: final_front, layer: drivetrain, mass: 9, pos: [0.965, 0.33, 0]}
+  - {id: final_rear, layer: drivetrain, mass: 14, pos: [-0.965, 0.33, 0], note: "with the wet brake"}
+  - {id: shafts, layer: drivetrain, mass: 12, pos: [0.0, 0.36, 0], note: "prop shafts and half shafts"}
+
+# Unsprung mass per corner (wheel, tyre, hub, brake, half the arms and shock).
+unsprung:
+  front: {v: 24, src: guess}
+  rear: {v: 27, src: guess}

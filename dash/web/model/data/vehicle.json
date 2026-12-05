@@ -1,0 +1,83 @@
+{
+ "sprung_mass": 612.6,
+ "cog": [
+  -0.171,
+  0.704,
+  -0.005
+ ],
+ "inertia": [
+  46.1,
+  229.5,
+  260.4
+ ],
+ "wheels": [
+  {
+   "name": "front_l",
+   "end": "front",
+   "x": 0.965,
+   "z": -0.61,
+   "r": 0.33,
+   "w": 0.2,
+   "steer": true,
+   "k": 11201,
+   "c": 713,
+   "bump": 0.086,
+   "droop": 0.104,
+   "unsprung": 24
+  },
+  {
+   "name": "front_r",
+   "end": "front",
+   "x": 0.965,
+   "z": 0.61,
+   "r": 0.33,
+   "w": 0.2,
+   "steer": true,
+   "k": 11201,
+   "c": 713,
+   "bump": 0.086,
+   "droop": 0.104,
+   "unsprung": 24
+  },
+  {
+   "name": "rear_l",
+   "end": "rear",
+   "x": -0.965,
+   "z": -0.62,
+   "r": 0.33,
+   "w": 0.25,
+   "steer": false,
+   "k": 19368,
+   "c": 1121,
+   "bump": 0.086,
+   "droop": 0.104,
+   "unsprung": 27
+  },
+  {
+   "name": "rear_r",
+   "end": "rear",
+   "x": -0.965,
+   "z": 0.62,
+   "r": 0.33,
+   "w": 0.25,
+   "steer": false,
+   "k": 19368,
+   "c": 1121,
+   "bump": 0.086,
+   "droop": 0.104,
+   "unsprung": 27
+  }
+ ],
+ "ride_y": 0.33,
+ "motor": {
+  "peak_nm": 120,
+  "rated_kw": 7.5,
+  "max_rpm": 6000,
+  "rated_rpm": 3000,
+  "box_ratio": 10.0
+ },
+ "final_ratio": 4.375,
+ "steer_max": 0.5759586531581288,
+ "rolling_r": 0.318,
+ "note": "made by python -m teryx model from config/teryx-model.yaml; guesses are listed in docs/motor-fit.md"
+}
