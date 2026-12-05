@@ -314,22 +314,14 @@ frame()
 
 # ------------------------------------------------------------------ suspension, wheels, half shafts (animated)
 CORNERS = R["corners"]
-MIRROR = Matrix.Diagonal((1, 1, -1, 1))
 
 
 def ms(p, s):
     return [p[0], p[1], p[2] * s]
 
 
-def q_axis(axis_sim, ang, s):
-    """rotation about a sim axis; on the left (s=-1) the mirror image"""
-    ax = Vector(BV(*ms(axis_sim, s))).normalized()
-    return Quaternion(ax, ang * s)
-
-
 def build_corner(end, s):
     c = CORNERS[end]
-    cfg = c.cfg
     tag = ("F" if end == "front" else "R") + ("L" if s < 0 else "R")
     lir, lif, lo = ms(c.lir, s), ms(c.lif, s), ms(c.lo0, s)
     uir, uif, uo = ms(c.uir, s), ms(c.uif, s), ms(c.uo0, s)
@@ -387,47 +379,17 @@ def lerp3(a, b, t):
     return [a[i] + (b[i] - a[i]) * t for i in range(3)]
 
 
-def aim_quat(direction_sim, base=(0, 1, 0)):
-    return Vector(BV(*base)).rotation_difference(Vector(BV(*direction_sim)).normalized())
-
-
 def pose_corner(k, theta, steer=0.0):
-    """put one corner's objects where model3d says, for lower-arm angle theta (right-side sense)"""
-    c, s = k["c"], k["s"]
-    p = c.pose(theta, steer * s)
-    k["low"].rotation_mode = "QUATERNION"
-    k["low"].rotation_quaternion = q_axis(c.l_axis, theta, s)
-    k["up"].rotation_mode = "QUATERNION"
-    k["up"].rotation_quaternion = q_axis(c.u_axis, p["phi"], s)
-    # knuckle: shortest arc from the static kingpin to the new one, then steer about it
-    kp0 = M3.sub(c.uo0, c.lo0)
-    kp = M3.sub(p["upper_out"], p["lower_out"])
-    ax1, an1 = M3.quat_from_to(kp0, kp)
-    q1 = q_axis(ax1, an1, s)
-    q = q_axis(kp, steer * s, s) @ q1 if steer else q1
-    k["kn"].rotation_mode = "QUATERNION"
-    k["kn"].location = BV(*ms(p["lower_out"], s))
-    k["kn"].rotation_quaternion = q
-    top, slow = ms(c.shock_top, s), ms(p["shock_low"], s)
-    d = M3.sub(slow, top)                       # top mount -> lower mount
-    # shock body and spring hang from the top (their local -y points down the shock),
-    # the rod sits on the arm (its local +y points up at the top mount)
-    for ob, at, q in ((k["shock"], top, aim_quat(d, (0, -1, 0))), (k["spring"], top, aim_quat(d, (0, -1, 0))),
-                      (k["rod"], slow, aim_quat(M3.mul(d, -1)))):
+    """put one corner's objects where model3d.corner_nodes says (the web uses the same numbers)"""
+    nodes = M3.corner_nodes(MODEL, k["c"], k["s"], theta, steer)
+    objs = {"LowerArm": k["low"], "UpperArm": k["up"], "Knuckle": k["kn"], "Shock": k["shock"],
+            "Spring": k["spring"], "ShockRod": k["rod"], "HalfShaft": k["half"]}
+    for name, ob in objs.items():
+        pos, q, sc = nodes[name]
         ob.rotation_mode = "QUATERNION"
-        ob.location = BV(*at)
-        ob.rotation_quaternion = q
-    k["spring"].scale = (1, 1, M3.norm(d) / k["L0"])     # sim y is Blender z
-    w = ms(p["wheel"], s)
-    spin = ms(p["spin"], s)
-    outer = M3.sub(w, M3.mul(spin, 0.10 * s))
-    hs = k["half"]
-    hs.rotation_mode = "QUATERNION"
-    hs.location = BV(*k["inner"])
-    v = M3.sub(outer, k["inner"])
-    hs.rotation_quaternion = aim_quat(v)
-    hs.scale = (1, 1, M3.norm(v))
-    return p
+        ob.location = BV(*pos)
+        ob.rotation_quaternion = Quaternion((q[3], *BV(q[0], q[1], q[2])))
+        ob.scale = (sc[0], sc[2], sc[1])          # sim (x, y, z) -> Blender (x, z, y) for scale
 
 
 corner_rigs = [build_corner(end, s) for end in ("front", "rear") for s in (-1, 1)]

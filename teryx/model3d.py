@@ -182,6 +182,88 @@ def corners(m: dict) -> dict:
     }
 
 
+# ------------------------------------------------------------------ node transforms (glTF frame = sim frame)
+def q_axis_angle(axis, ang):
+    """quaternion [x, y, z, w] for a turn of ang about axis"""
+    k = unit(axis)
+    h = ang / 2
+    sh = math.sin(h)
+    return [k[0] * sh, k[1] * sh, k[2] * sh, math.cos(h)]
+
+
+def q_mul(a, b):
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
+    return [aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx,
+            aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz]
+
+
+def q_from_to(a, b):
+    ax, an = quat_from_to(a, b)
+    if an == 0.0:
+        # opposite directions: any perpendicular axis
+        if dot(unit(a), unit(b)) < 0:
+            perp = cross(unit(a), [1, 0, 0]) if abs(unit(a)[0]) < 0.9 else cross(unit(a), [0, 1, 0])
+            return q_axis_angle(perp, math.pi)
+        return [0.0, 0.0, 0.0, 1.0]
+    return q_axis_angle(ax, an)
+
+
+CORNER_TAGS = (("front", -1, "FL"), ("front", 1, "FR"), ("rear", -1, "RL"), ("rear", 1, "RR"))
+
+
+def corner_nodes(m: dict, c: Corner, s: int, theta: float, steer: float = 0.0) -> dict:
+    """Where each moving node of one corner sits, as {name: (pos, quat[x,y,z,w], scale)} in the sim
+    (= glTF) frame. s = -1 left / +1 right. steer: + turns the Teryx left (both sides)."""
+    p = c.pose(theta, steer * s)
+    ms_ = lambda q: [q[0], q[1], q[2] * s]     # noqa: E731  mirror a point to this side
+    # a mirror flips handedness: a turn about axis a becomes a turn about mirror(a) the other way
+    qa = lambda axis, ang: q_axis_angle(ms_(axis), ang * s)  # noqa: E731
+    out = {}
+    out["LowerArm"] = (ms_(c.lir), qa(c.l_axis, theta), [1, 1, 1])
+    out["UpperArm"] = (ms_(c.uir), qa(c.u_axis, p["phi"]), [1, 1, 1])
+    kp0, kp = sub(c.uo0, c.lo0), sub(p["upper_out"], p["lower_out"])
+    ax1, an1 = quat_from_to(kp0, kp)
+    q = qa(ax1, an1)
+    if steer:
+        q = q_mul(qa(kp, steer * s), q)
+    out["Knuckle"] = (ms_(p["lower_out"]), q, [1, 1, 1])
+    top, slow = ms_(c.shock_top), ms_(p["shock_low"])
+    d = sub(slow, top)
+    L0 = norm(sub(c.shock_top, c.shock_low0))
+    out["Shock"] = (top, q_from_to([0, -1, 0], d), [1, 1, 1])
+    out["Spring"] = (top, q_from_to([0, -1, 0], d), [1, norm(d) / L0, 1])
+    out["ShockRod"] = (slow, q_from_to([0, 1, 0], mul(d, -1)), [1, 1, 1])
+    fin = m["drivetrain"]["front_final" if c.end == "front" else "rear_final"]["pos"]
+    inner = [fin[0], fin[1], 0.13 * s]
+    w, spin = ms_(p["wheel"]), ms_(p["spin"])
+    outer = sub(w, mul(spin, 0.10 * s))
+    hv = sub(outer, inner)
+    out["HalfShaft"] = (inner, q_from_to([0, 1, 0], hv), [1, norm(hv), 1])
+    out["_wheel"] = (w, None, None)
+    return out
+
+
+def corner_table(m: dict, cs: dict, n_travel: int = 13, n_steer: int = 9) -> dict:
+    """node transforms over travel (and steer at the front), for the web to look up and blend"""
+    out = {}
+    for end, s, tag in CORNER_TAGS:
+        c = cs[end]
+        travels = [-c.droop + c.travel * i / (n_travel - 1) for i in range(n_travel)]
+        steers = [-c.steer_max + 2 * c.steer_max * j / (n_steer - 1) for j in range(n_steer)] if c.steer_max else [0.0]
+        rows = []
+        for t in travels:
+            th = c.theta_for_travel(t)
+            row = []
+            for st in steers:
+                nodes = corner_nodes(m, c, s, th, st)
+                row.append({k + tag: [round(x, 4) for x in (v[0] + v[1] + v[2])]
+                            for k, v in nodes.items() if not k.startswith("_")})
+            rows.append(row)
+        out[tag] = {"travel": [round(t, 4) for t in travels], "steer": [round(x, 4) for x in steers], "nodes": rows}
+    return out
+
+
 # ------------------------------------------------------------------ motor unit geometry
 def unit_frame(dir_: int, side: int, roll_deg: float, x_face: float, axis_y: float):
     """Map motor-unit local coords to the vehicle. dir_ +1 = motor toward the front.
@@ -387,7 +469,6 @@ def gearing(m: dict) -> list[dict]:
     r = v(veh["rolling_r"])
     mot = mu["motor"]
     rows = []
-    mass = None
     for ratio in (6, 8, 10, 12):
         tot = ratio * final
         top = v(mot["max_rpm"]) / tot * 2 * math.pi * r / 60 * 3.6
@@ -467,6 +548,8 @@ def physics_json(r: dict) -> dict:
                   "box_ratio": v(mu["ratio"])},
         "final_ratio": v(dt["rear_final"]["ratio"]), "steer_max": r["corners"]["front"].steer_max,
         "rolling_r": v(veh["rolling_r"]),
+        "rear_locked": m["drivetrain"]["rear_final"].get("lock", "none") == "none",
+        "corners": corner_table(m, r["corners"]),
         "note": "made by python -m teryx model from config/teryx-model.yaml; guesses are listed in docs/motor-fit.md",
     }
 
@@ -661,7 +744,7 @@ def outputs(r: dict | None = None) -> dict[Path, str]:
     return {
         DOC: doc(r),
         DATA / "fit.json": dump(fit_json(r)),
-        DATA / "vehicle.json": dump(physics_json(r)),
+        DATA / "vehicle.json": json.dumps(physics_json(r), separators=(",", ":")) + "\n",
         DATA / "manifest.json": dump(manifest(r)),
     }
 
