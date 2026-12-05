@@ -17,10 +17,12 @@ export const DIMS = {
 };
 const { WHEELBASE, TRACK_F, TRACK_R, WHEEL_R, FX, RX } = DIMS;
 
+// First is the default: the real Teryx is red (colour sampled off its 3D scan,
+// docs/teryx-scan.md).
 export const PAINTS = [
+  { name: "Red", color: 0xa01e26 },
   { name: "Green", color: 0x3b5e2b },
   { name: "Black", color: 0x17191b },
-  { name: "Red", color: 0x8e1a17 },
   { name: "Sand", color: 0x9a8762 },
   { name: "Lime", color: 0x5fae2e },
 ];
@@ -466,7 +468,7 @@ export function buildTeryx() {
   }
 
   // ---------------- cargo bed (dumps about its rear edge)
-  const trayPivot = new THREE.Group(); trayPivot.position.set(-1.47, 0.84, 0); ute.add(trayPivot);
+  const trayPivot = new THREE.Group(); trayPivot.position.set(-1.47, 0.69, 0); ute.add(trayPivot);
   const T = new Batch();
   const BL = 0.86, BW = 1.2, BH = 0.3;
   T.add(rbox(BL, 0.04, BW, 0.03, 0.012), M.bed, { p: [BL / 2, 0, 0] });                     // floor
@@ -491,7 +493,7 @@ export function buildTeryx() {
   // tray actuator: barrel on the frame, rod to the bed floor (updated each frame)
   const actBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 12), M.plastic); ute.add(actBarrel);
   const actRod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 8), M.chrome); ute.add(actRod);
-  const tray = { pivot: trayPivot, actBarrel, actRod, base: V(-0.72, 0.5, 0.42), tipLocal: V(0.62, -0.02, 0.42) };
+  const tray = { pivot: trayPivot, actBarrel, actRod, base: V(-0.72, 0.38, 0.42), tipLocal: V(0.62, -0.02, 0.42) };
 
   // ---------------- winch (drum spins, cable pays out)
   const drum = new THREE.Group(); drum.position.set(1.36, 0.46, 0); ute.add(drum);

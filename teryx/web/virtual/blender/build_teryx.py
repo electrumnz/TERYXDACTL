@@ -68,7 +68,8 @@ def mat(name, rgb, metal=0.0, rough=0.5):
 
 
 # Names matter: teryx-model.js swaps these for its own materials.
-mat("Paint", (0.10, 0.2, 0.07), 0.35, 0.3)
+# Paint: red, sampled off the 3D scan of the real Teryx (docs/teryx-scan.md)
+mat("Paint", (0.351, 0.013, 0.019), 0.35, 0.3)
 mat("Plastic", (0.02, 0.02, 0.022), 0, 0.75)
 mat("PlasticGrey", (0.06, 0.065, 0.07), 0, 0.7)
 mat("Cage", (0.012, 0.013, 0.014), 0.55, 0.4)
@@ -439,7 +440,8 @@ for s in (-1, 1):
     tube(f"cageSide{s}", [(0.55, 1.1, s * 0.66), (0.1, 1.88, s * 0.63), (-0.55, 1.89, s * 0.63),
                           (-0.6, 1.76, s * 0.64), (-0.6, 0.62, s * 0.66)], C, bend=0.13)
     tube(f"hipBar{s}", [(0.5, 0.95, s * 0.665), (0.3, 1.0, s * 0.7), (-0.1, 1.0, s * 0.71), (-0.58, 0.98, s * 0.67)], 0.016, bend=0.12)
-    tube(f"brace{s}", [(-0.58, 1.6, s * 0.64), (-0.66, 1.2, s * 0.6), (-0.64, 0.66, s * 0.42)], 0.018, bend=0.2)
+    # X brace behind the seats, as on the 3D scan: corner to corner, crossing in the middle
+    tube(f"brace{s}", [(-0.6, 1.58, s * 0.6), (-0.62, 1.16, 0.0), (-0.62, 1.02, -s * 0.3)], 0.018, bend=0.15)
     add_box(f"cageFoot{s}", 0.08, 0.04, 0.08, "Frame", (-0.6, 0.61, s * 0.66), r=0.008)
     add_box(f"aFoot{s}", 0.07, 0.04, 0.07, "Frame", (0.55, 1.09, s * 0.66), r=0.008)
 rod("roofFront", (0.1, 1.88, -0.63), (0.1, 1.88, 0.63), C)
@@ -452,7 +454,7 @@ for i in range(-3, 4):
 
 # ------------------------------------------------------------------ rear fenders, rear panel, bumper
 for s in (-1, 1):
-    arch_liner(RX, f"linerR{s}", s * 0.5, s * 0.72, r=0.55, a0=0.75)
+    arch_liner(RX, f"linerR{s}", s * 0.5, s * 0.72, r=0.45, a0=0.75)
 # black "Kawasaki" panel across the back, between the tail light pods
 add_box("rearPanel", 0.06, 0.2, 0.9, "Plastic", (-1.47, 0.66, 0), r=0.02)
 tube("rearBumper", [(-1.3, 0.42, -0.5), (-1.53, 0.42, -0.5), (-1.53, 0.42, 0.5), (-1.3, 0.42, 0.5)], 0.022, bend=0.08)
@@ -460,7 +462,11 @@ for s in (-1, 1):
     rod(f"rbUp{s}", (-1.52, 0.42, s * 0.3), (-1.45, 0.62, s * 0.3), 0.016)
 
 # ------------------------------------------------------------------ cargo bed (Tray group, pivot at its back edge)
-P0 = (-1.47, 0.84, 0)
+# The 3D scan of the real Teryx (docs/teryx-scan.md) puts the bed's top rail at
+# about 0.99 m, so the floor (and the hinge) sit at 0.69 m. The tail lights and
+# tailgate keep their real heights; TD shifts the parts that hang off the bed.
+P0 = (-1.47, 0.69, 0)
+TD = 0.15
 
 
 def tb(name, w, h, d, material, x, y, z, rot=(0, 0, 0), r=0.015, seg=3):
@@ -478,17 +484,18 @@ for s in (-1, 1):
         tb(f"tie{s}{x:.2f}", 0.05, 0.03, 0.05, "PlasticGrey", x, BH + 0.035, s * 0.6, r=0.008)
     # Rear, checked against a straight-on photo: body-colour pods wrap the back
     # corners and carry round tail lights, low down beside the black panel.
-    tb(f"tailPod{s}", 0.08, 0.46, 0.2, "Paint", -0.03, -0.07, s * 0.61, r=0.03)
-    tb(f"tailBezel{s}", 0.02, 0.15, 0.15, "Plastic", -0.072, -0.16, s * 0.58, r=0.07, seg=4)
-    tb(f"tailLens{s}", 0.02, 0.12, 0.12, "TailLens", -0.08, -0.16, s * 0.58, r=0.055, seg=4)
+    tb(f"tailPod{s}", 0.08, 0.44, 0.2, "Paint", -0.03, -0.08 + TD, s * 0.61, r=0.03)
+    tb(f"tailBezel{s}", 0.02, 0.15, 0.15, "Plastic", -0.072, -0.16 + TD, s * 0.58, r=0.07, seg=4)
+    tb(f"tailLens{s}", 0.02, 0.12, 0.12, "TailLens", -0.08, -0.16 + TD, s * 0.58, r=0.055, seg=4)
 
 
 def bed_skin(z0, z1, name):
     """one side of the bed: top rail down to a skirt, the rear guard arch cut in"""
-    cx, cy, r = RX, 0.33, 0.55
-    yb = 0.74
+    # scan: top rail at 0.99, skirt down to 0.58, arch tight over the tyre
+    cx, cy, r = RX, 0.33, 0.43
+    yb = 0.58
     a = math.asin((yb - cy) / r)
-    pts = [(-0.57, 1.14), (-1.5, 1.14), (-1.52, 0.8), (-1.48, yb)]
+    pts = [(-0.57, 0.99), (-1.5, 0.99), (-1.53, 0.7), (-1.5, yb)]
     xr = cx - math.cos(a) * r
     pts.append((xr, yb))
     n = 22
@@ -501,15 +508,15 @@ def bed_skin(z0, z1, name):
 
 for s in (-1, 1):
     bed_skin(s * 0.585, s * 0.715, f"bedSkin{s}")
-    flare(RX, s * 0.705, f"flareR{s}", r=0.55, a0=0.75, width=0.04, thick=0.018, group="Tray", material="Paint")
-tb("tailSkin", 0.04, 0.08, 1.18, "Paint", -0.04, 0.27, 0, r=0.02)
-# the tailgate's outer face is ribbed black plastic
-tb("tailFace", 0.03, 0.26, 1.0, "Plastic", -0.05, 0.1, 0, r=0.012)
-for i in range(13):
-    tb(f"tailRib{i}", 0.012, 0.22, 0.02, "Plastic", -0.068, 0.1, -0.45 + i * 0.075, r=0.004, seg=1)
+    flare(RX, s * 0.705, f"flareR{s}", r=0.43, a0=0.62, width=0.04, thick=0.018, group="Tray", material="Paint")
+tb("tailSkin", 0.04, 0.06, 1.18, "Paint", -0.04, 0.28, 0, r=0.02)
+# the tailgate's outer face is body colour with "Kawasaki" pressed in (scan)
+tb("tailFace", 0.03, 0.36, 1.0, "Paint", -0.05, 0.12, 0, r=0.02)
+tb("tailLip", 0.035, 0.03, 0.96, "Paint", -0.06, -0.04, 0, r=0.012)
 tb("bedFront", 0.05, BH + 0.04, BW, "Bed", BL - 0.025, BH / 2 + 0.015, 0)
 tb("tailgate", 0.05, BH - 0.02, BW - 0.14, "Bed", 0.03, BH / 2, 0)
-tb("tailgateHandle", 0.025, 0.045, 0.24, "Plastic", -0.07, BH - 0.08, 0, r=0.01)
+for s in (-1, 1):   # two black latches near the top corners (scan)
+    tb(f"tailgateLatch{s}", 0.025, 0.04, 0.12, "Plastic", -0.07, BH - 0.06, s * 0.36, r=0.01)
 for s in (-1, 1):
     tb(f"bedHinge{s}", 0.06, 0.05, 0.08, "Frame", 0.0, -0.03, s * 0.4, r=0.008)
 

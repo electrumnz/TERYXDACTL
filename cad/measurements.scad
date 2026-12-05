@@ -88,6 +88,11 @@ bp_split_x = 60;        // cut line if too big; kept away from the frame cut so
 // How the back plate fixes to the Teryx. Measure the stock gauge cluster's
 // bolt holes (or wherever you will bolt it) relative to where you want the
 // centre of the new screen. List as many as you like.
+// From the 3D scan (docs/teryx-scan.md, about +-1 cm): the stock gauge is about
+// 135 x 100 mm, 20 mm right of the dash centre. The ignition key is only about
+// 40 mm past the left edge of a screen centred on the gauge, so think about
+// sliding the screen 20 to 25 mm right. The centre cubby (about 260 x 135 mm)
+// is straight under it. Bolt holes still need measuring on the vehicle.
 dash_holes   = [[-128, -80], [128, -80], [-128, 80], [128, 80]];  // GUESS
 // Keep these outside the screen's body (about +-110 x +-68) so the nuts can go
 // on the front of the back plate before the panel goes on.
