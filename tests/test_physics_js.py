@@ -25,10 +25,12 @@ def test_live_3d_teryx_names_real_glb_nodes():
     glb = (ROOT / "dash" / "web" / "model" / "data" / "teryx-parts.glb").read_bytes()
     n = struct.unpack("<I", glb[12:16])[0]
     names = {nd.get("name") for nd in json.loads(glb[20:20 + n])["nodes"]}
-    js = (ROOT / "dash" / "web" / "rig" / "view3d.js").read_text()
-    used = set(re.findall(r'"((?:LightBar|Light|Flood|Body_|Tray|BayLimits)[A-Za-z0-9_]*)"', js))
+    js = (ROOT / "dash" / "web" / "rig" / "view3d.js").read_text() + (ROOT / "dash" / "web" / "js" / "vehicle3d" / "live.js").read_text()
+    used = set(re.findall(r'"((?:LightBar|Light|Flood|Body_|Tray|BayLimits|Final|Prop|Coupler|HalfShaft)[A-Za-z0-9_]*)"', js))
     assert used and used <= names, sorted(used - names)
     for tag in ("FL", "FR", "RL", "RR"):
         assert f"Wheel{tag}_0" in names and f"Knuckle{tag}" in names
     page = (ROOT / "dash" / "web" / "rig" / "index.html").read_text()
     assert 'src="view3d.js"' in page and "../vendor/three/three.module.min.js" in page
+    dash = (ROOT / "dash" / "web" / "index.html").read_text()
+    assert "./vendor/three/three.module.min.js" in dash      # importmap for live.js on the dash

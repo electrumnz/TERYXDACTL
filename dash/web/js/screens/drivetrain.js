@@ -3,6 +3,7 @@
 // and changes once the speed is right, or gives up after shift_wait_ms (docs/drive-changes.md).
 import { el, $, Slider, toast } from "../ui/controls.js";
 import { vehicleDiagram } from "../ui/vehicle.js";
+import { liveTeryx } from "../vehicle3d/live.js";
 import { waitHint } from "../ui/shift.js";
 
 const SPIN = `<span class="spin" aria-hidden="true"></span>`;
@@ -49,7 +50,10 @@ export class DrivetrainScreen {
         </div>
       </div>`;
     this.root = root;
-    this.veh = vehicleDiagram(); this.veh.root.classList.add("small"); $(root, "#t-veh").appendChild(this.veh.root);
+    this.veh = vehicleDiagram(); this.veh.root.classList.add("small");
+    // the live 3D Teryx (driveline lights up in 4WD, diff glows with lock); the drawing until it loads
+    if (this.live) this.live.dispose();
+    this.live = liveTeryx($(root, "#t-veh"), { fallback: this.veh.root, view: "drivetrain" });
     root.querySelectorAll("#t-seg button").forEach((b) => (b.onclick = () => this.ask4wd(+b.dataset.v)));
     this.slider = new Slider({ label: "TARGET", fmt: (v) => `${v}%`, step: 5, onChange: (v, final) => { if (final) this.askDiff(v); } });
     // Over the limit the box will wait, so the slider stays usable. It's only locked while
@@ -137,6 +141,7 @@ export class DrivetrainScreen {
     q("#t-arc").setAttribute("d", arc(Math.max(pos, 0.1)));
     q("#t-arc").style.opacity = pos > 0.5 ? 1 : 0;
     this.veh.update(st);
+    this.live.update(st);
     q("#t-pct").textContent = `${Math.round(pos)}%`;
     q("#t-tgt").textContent = Math.abs(tgt - pos) > 1 ? `moving to ${Math.round(tgt)}%` : `${st.get("an.diff_current", 0) > 0.2 ? "holding" : "set"}`;
     this.slider.set(Math.round(tgt / 5) * 5);
