@@ -32,7 +32,8 @@ html, body { background: var(--bg); }
 #bg .bg-offroad { background-image: radial-gradient(ellipse at 60% 40%, rgba(0,0,0,0) 0, rgba(0,0,0,.45) 75%), url("../img/dino/stone.webp"); }
 #bg .bg-night { background-image: linear-gradient(rgba(3,2,1,.72), rgba(3,2,1,.82)), url("../img/dino/hide-night.webp"); }
 body.look-offroad.theme-night #bg .bg-offroad { filter: brightness(.6); }
-body.look-std #bg .bg-std, body.look-offroad #bg .bg-offroad, body.look-night #bg .bg-night { opacity: 1; }
+#bg .bg-live { background: radial-gradient(ellipse at 62% 46%, #2a2622 0, #121110 55%, #070707 100%); }
+body.look-std #bg .bg-std, body.look-offroad #bg .bg-offroad, body.look-night #bg .bg-night, body.look-live #bg .bg-live { opacity: 1; }
 /* Plates and keys fade between looks too, so a mode change feels like one smooth move. */
 .panel, .btn, .seg button, .nav-btn, .hold-btn, .light-tile, #topbar, #nav { transition: color .8s, background-color .8s, border-color .8s; }
 

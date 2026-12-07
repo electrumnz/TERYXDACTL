@@ -9,6 +9,10 @@
 //                         at the top, tall claw power meter on the left, one big tooth for the battery
 //                         on the right, and a readout by each wheel.
 //
+//   Live 3D    (live)     Sam's pick on 7 Dec 2026, Tesla style: the live 3D Teryx fills the middle
+//                         (js/vehicle3d/live.js), speed, gear, power and battery down the left,
+//                         drive state under the car. Only when picked in Settings, never by Auto.
+//
 // Auto picks one of the three (look.js). The layout is rebuilt when the look changes.
 // The warning lights and the "what's on" shortcut buttons show in every look.
 import { $ } from "../ui/controls.js";
@@ -17,6 +21,7 @@ import { featureOn } from "../features.js";
 import { icon } from "../ui/icons.js";
 import { TellTales } from "../telltales.js";
 import { regenOn } from "../regen.js";
+import { liveTeryx } from "../vehicle3d/live.js";
 
 export function socFromVolts(v, cells) {
   // Rough lithium curve per cell. Only used if the Shinegle doesn't send a state of charge.
@@ -195,6 +200,26 @@ function nightHTML() {
   </div>`;
 }
 
+function liveHTML() {
+  const tag = (id, lbl) => `<div class="lv-tag" id="lv-${id}"><span class="lbl">${lbl}</span><span class="val num" id="lv-${id}-v">--</span></div>`;
+  return `
+  <div class="dv lv">
+    <div class="lv-left">
+      <div class="lv-gear" id="lv-gear"><span data-g="reverse">R</span><span data-g="neutral">N</span><span data-g="forward">F</span></div>
+      <div class="lv-spd"><span class="speed num" id="d-speed">0</span><span class="speed-unit" id="d-unit">km/h</span></div>
+      <div class="lv-bar lv-power"><span class="lbl">POWER</span><div class="track"><i id="lv-pfill"></i></div><span class="val num" id="d-kw">0.0 kW</span></div>
+      <div class="lv-bar lv-batt" data-batt role="button" aria-label="Battery: tap to swap % and km">
+        <span class="lbl">BATTERY</span><div class="track"><i id="lv-bfill"></i></div>
+        <div class="bnum"><span class="num" id="d-bmain">--</span><span class="num sub" id="d-bsub">--</span></div>
+      </div>
+    </div>
+    <div class="lv-car" id="lv-car"></div>
+    <div class="lv-tags">${tag("drive", "DRIVE")}${tag("diff", "DIFF LOCK")}${tag("motor", "MOTOR")}${tag("tilt", "TILT")}</div>
+    ${TELLS}${CHIPS}
+    ${HIDDEN}
+  </div>`;
+}
+
 export class DriveScreen {
   constructor(ctx) { this.ctx = ctx; this.id = "drive"; this.label = "Drive"; this.icon = "drive"; }
 
@@ -206,14 +231,21 @@ export class DriveScreen {
 
   currentLook() {
     const c = document.body.classList;
-    return c.contains("look-offroad") ? "offroad" : c.contains("look-night") ? "night" : "std";
+    return c.contains("look-offroad") ? "offroad" : c.contains("look-night") ? "night" : c.contains("look-live") ? "live" : "std";
   }
 
   build(look) {
     const set = this.ctx.settings, mph = set.get("units") === "mph";
     this.look = look; this.mph = mph;
+    if (this.car) { this.car.dispose(); this.car = null; }
     this.root.innerHTML = look === "offroad" ? fossilHTML(mph ? 50 : 80, mph ? "mph" : "km/h")
-      : look === "night" ? nightHTML() : predatorHTML();
+      : look === "night" ? nightHTML() : look === "live" ? liveHTML() : predatorHTML();
+    if (look === "live") {
+      // a flat side-on picture until the 3D model is in (or for good, with no WebGL / ?nomodel)
+      const pic = document.createElement("img");
+      pic.className = "lv-flat"; pic.alt = ""; pic.src = "img/dino/buggy-side.webp";
+      this.car = liveTeryx(this.root.querySelector("#lv-car"), { fallback: pic, view: "drive" });
+    }
     this._lamps = this._chips = null;
     this.jaws = [...this.root.querySelectorAll(".rex img")];
     this.root.querySelectorAll("[data-batt]").forEach((b) => b.onclick = () => {
@@ -282,6 +314,7 @@ export class DriveScreen {
 
     if (look === "std") this.updPredator(m, q);
     else if (look === "offroad") this.updFossil(m, q);
+    else if (look === "live") this.updLive(m, q, st);
     else this.updNight(m, q);
 
     // Warning lights: lamps from the same alert list the banner uses.
@@ -325,6 +358,26 @@ export class DriveScreen {
     q("#fv-buggy").style.transform = `rotate(${(11.4 - pitch).toFixed(1)}deg)`;
   }
 
+  updLive(m, q, st) {
+    this.car.update(st);
+    const dir = st.get("mc.direction", "neutral");
+    q("#lv-gear").querySelectorAll("span").forEach((g) => g.classList.toggle("on", g.dataset.g === dir));
+    const pf = q("#lv-pfill");
+    pf.style.width = `${(m.regen ? 100 : m.p * 100).toFixed(1)}%`;
+    pf.classList.toggle("regen", m.regen);
+    const bf = q("#lv-bfill");
+    bf.style.width = `${(m.mcOn ? m.soc : 0).toFixed(1)}%`;
+    bf.className = m.regen ? "regen" : m.socCls;
+    const four = m.fw === "4wd" || m.fw === "to_4wd";
+    const set = (id, txt, cls = "") => { const e = q(`#lv-${id}-v`); e.textContent = txt; e.className = `val num ${cls}`; };
+    set("drive", m.w4 ? "WAIT" : m.fw === "4wd" ? "4WD" : m.fw === "to_4wd" ? "→ 4WD" : m.fw === "to_2wd" ? "→ 2WD" : m.fw === "fault" ? "FAULT" : "2WD",
+      m.fw === "fault" ? "bad" : four ? "acc" : "");
+    set("diff", `${Math.max(0, m.diff)}%`, m.diff > 2 ? "acc" : "");
+    set("motor", `${Math.round(m.mt)}°C`, tempClass(m.mt, 100, 120));
+    set("tilt", m.pitch == null ? "--" : `${Math.round(Math.abs(m.pitch))}° / ${Math.round(Math.abs(m.roll || 0))}°`,
+      m.pitch != null && Math.max(Math.abs(m.pitch), Math.abs(m.roll || 0)) > 25 ? "warn" : "");
+  }
+
   updNight(m, q) {
     q("#nv-prect").setAttribute("y", (420 * (1 - (m.regen ? 0 : m.p))).toFixed(1));
     q("#nv-prect").setAttribute("height", (420 * (m.regen ? 0 : m.p)).toFixed(1));
@@ -353,7 +406,7 @@ export class DriveScreen {
     const chip = (screen, cls, ic, txt) => chips.push(`<button class="act-chip ${cls}" data-go="${screen || ""}">${ic ? icon(ic) : ""}<span>${txt}</span></button>`);
     // Ready, handbrake, limp etc are warning lights (telltales.js), so no chips for them.
     // Fossil shows 4WD and the diff on its own card, so no chips for those there.
-    if (this.look !== "offroad") {
+    if (this.look !== "offroad" && this.look !== "live") {
       const { fw, w4 } = m;
       if (fw !== "2wd" || w4) chip("drivetrain", fw === "4wd" && !w4 ? "on" : fw === "fault" ? "alert" : "busy", "fourwd", w4 ? (fw === "4wd" ? "2WD when stopped" : "4WD when stopped") : fw === "4wd" ? "4WD" : fw === "to_4wd" ? "→ 4WD" : fw === "to_2wd" ? "→ 2WD" : "4WD fault");
       if (m.diff > 2 && this.look !== "night") chip("drivetrain", "on", "lock", `Diff ${m.diff}%`);

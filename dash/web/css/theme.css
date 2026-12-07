@@ -5,6 +5,7 @@
      .look-std       Predator    everyday driving: dark T. rex hide, lava orange
      .look-offroad   Fossil      4WD or diff lock on: fossil in rock, stone plates, amber
      .look-night     Night Hunt  light bars on or after dark: almost black, dim ember orange
+     .look-live      Live 3D     only when picked: plain graphite round the live 3D Teryx
    plus .theme-night when it's dark out, which gives Fossil darker colours. */
 
 @font-face { font-family: "Inter"; font-weight: 400; font-display: block; src: url("../fonts/inter-latin-400-normal.woff2") format("woff2"); }
@@ -109,6 +110,24 @@ body.look-offroad.theme-night {
   --key-edge: #57412d;
   --art-dim: .6;
 }
+
+/* ---- Live 3D: clean graphite, soft white text, the same orange for anything lit ---- */
+body.look-live {
+  --bg: #0b0b0b;
+  --panel: #161514;
+  --panel-2: #22201e;
+  --line: #34312d;
+  --text: #f2efea;
+  --muted: #a39e96;
+  --dim: #625e58;
+  --plate: linear-gradient(170deg, rgba(30,29,27,.82), rgba(14,13,12,.86));
+  --plate-edge: linear-gradient(160deg, #3d3a35, #22201d 50%, #35322d);
+  --key: linear-gradient(175deg, #272522, #181715);
+  --key-edge: #3c3934;
+  --bolt: #4a4640;
+  --hero-glow: rgba(255,122,26,.18);
+}
+body.look-live.theme-night { --text: #e4e0d9; --muted: #8f8a82; }
 
 /* ---- Night Hunt: nearly black, dim ember orange, nothing bright ---- */
 body.look-night {

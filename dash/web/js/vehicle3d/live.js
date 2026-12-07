@@ -18,7 +18,7 @@ const VIEWS = {
   // camera spot and the point it looks at, Teryx frame (x forward, y up, z right)
   drivetrain: { pos: [3.9, 2.5, 3.3], at: [0, 0.55, 0], fov: 30 },
   tray: { pos: [-4.6, 1.9, 2.6], at: [-0.6, 0.7, 0], fov: 32 },
-  drive: { pos: [-5.2, 2.6, 0.0001], at: [0.4, 0.6, 0], fov: 30 },
+  drive: { pos: [-6.4, 2.9, 3.4], at: [0.1, 0.5, 0], fov: 27 },
 };
 
 let shared = null;          // three.js + the model, loaded once for every screen that wants it
@@ -47,7 +47,7 @@ export function webglOk() {
   } catch { return false; }
 }
 
-export function liveTeryx(holder, { fallback = null, view = "drivetrain", base = "" } = {}) {
+export function liveTeryx(holder, { fallback = null, view = "drivetrain", base = "", wheelGlow = view !== "drive" } = {}) {
   const off = new URLSearchParams(location.search).has("nomodel");
   const api = { ready: false, update() {}, dispose() {} };
   if (fallback && !fallback.parentNode) holder.appendChild(fallback);
@@ -85,6 +85,17 @@ export function liveTeryx(holder, { fallback = null, view = "drivetrain", base =
     for (const o of Object.values(nodes)) if (HIDE.test(o.name)) o.visible = false;
     const tilt = new THREE.Group();
     tilt.add(root);
+    // a soft shadow under it (a picture, not real shadows: cheap on the Pi)
+    const sc = document.createElement("canvas");
+    sc.width = sc.height = 128;
+    const sg = sc.getContext("2d"), grad = sg.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, "rgba(0,0,0,.75)"); grad.addColorStop(.6, "rgba(0,0,0,.35)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+    sg.fillStyle = grad; sg.fillRect(0, 0, 128, 128);
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.2),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.005;
+    scene.add(shadow);
     scene.add(tilt);
     const wheelBase = {};
     for (const o of Object.values(nodes)) if (/^Wheel(FL|FR|RL|RR)_\d+$/.test(o.name)) wheelBase[o.name] = o.quaternion.clone();
@@ -174,11 +185,13 @@ export function liveTeryx(holder, { fallback = null, view = "drivetrain", base =
       set(glow.flood, g("light.rear") ? 3 : 0);
       set(glow.head, g("light.head") ? 3 : 0);
       set(glow.tail, brake ? 3 : g("light.tail") ? 1 : 0);
-      set(glow.rear, 0.5);
-      set(glow.front, four ? 0.5 : 0);
+      set(glow.rear, wheelGlow ? 0.5 : 0);
+      set(glow.front, four && wheelGlow ? 0.5 : 0);
       set(glow.diff, four ? 0.25 + 0.75 * diff : 0);
-      set(glow.wheelsRear, 0.18);                       // driven wheels glow, like the flat drawing
-      set(glow.wheelsFront, four ? 0.18 : 0);
+      if (wheelGlow) {                                  // driven wheels glow, like the flat drawing
+        set(glow.wheelsRear, 0.1);
+        set(glow.wheelsFront, four ? 0.1 : 0);
+      }
       tilt.rotation.set(THREE.MathUtils.degToRad(-(+g("pi.imu.roll", 0) || 0)), 0, THREE.MathUtils.degToRad(+g("pi.imu.pitch", 0) || 0));
       return true;
     }

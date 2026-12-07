@@ -77,7 +77,7 @@ export class SettingsScreen {
       now.textContent = `Now: ${LOOKS[i.look]}${i.dark ? ", night colours" : ""} (${i.why})`;
     };
     const lookRow = row("Look", "Auto picks it for you: Fossil when 4WD or the diff lock is on, Night Hunt when the light bars are on or after sunset, Predator the rest of the time. Off-road wins at night, with darker colours. Or lock one here.",
-      seg([["auto", "Auto"], ["std", "Predator"], ["offroad", "Fossil"], ["night", "Night Hunt"]], s.get("look") || "auto", (v) => { s.set("look", v); this.ctx.looks.refresh(); this.ctx.applyTheme(); showNow(); }));
+      seg([["auto", "Auto"], ["std", "Predator"], ["offroad", "Fossil"], ["night", "Night Hunt"], ["live", "Live 3D"]], s.get("look") || "auto", (v) => { s.set("look", v); this.ctx.looks.refresh(); this.ctx.applyTheme(); showNow(); }));
     lookRow.querySelector(".desc").appendChild(el(`<div style="margin-top:6px"></div>`)).appendChild(now);
     body.appendChild(lookRow);
     const reg = el(`<select class="big">${Object.entries(REGIONS).map(([k, r]) => `<option value="${k}" ${k === s.get("themeRegion") ? "selected" : ""}>${r.name}</option>`).join("")}</select>`);

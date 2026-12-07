@@ -226,3 +226,32 @@ body.look-night .nav-btn {
 body.look-night .nav-btn svg { color: var(--accent); filter: drop-shadow(0 0 5px rgba(255,95,20,.7)); }
 body.look-night .nav-btn.active { box-shadow: inset 0 0 0 3px var(--accent), inset 0 0 26px rgba(255,95,20,.45), 0 0 16px rgba(255,95,20,.45); }
 body.look-night .nav-btn.active::before { display: none; }
+
+/* =====================================================================
+   Live 3D: the live 3D Teryx fills the middle; speed, gear, power and battery down the left
+   ===================================================================== */
+.lv-left { position: absolute; left: 24px; top: 16px; bottom: 16px; width: 330px; display: flex; flex-direction: column; gap: 14px; z-index: 2; }
+.lv-gear { display: flex; gap: 18px; font: 800 34px/1 var(--display); color: var(--dim); padding-left: 4px; }
+.lv-gear span.on { color: var(--text); text-shadow: 0 0 14px var(--hero-glow); }
+.lv-spd { display: flex; align-items: baseline; gap: 10px; flex: 1; }
+.lv-spd .speed { font: 800 170px/.85 var(--display); letter-spacing: -.03em; color: var(--text); }
+.lv-spd .speed-unit { font: 700 34px/1 var(--display); color: var(--muted); }
+.lv-bar { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "lbl val" "track track"; gap: 8px 10px; align-items: end; }
+.lv-bar .lbl { grid-area: lbl; font-size: 17px; }
+.lv-bar .val, .lv-bar .bnum { grid-area: val; font: 700 30px/1 var(--display); color: var(--text); text-align: right; white-space: nowrap; }
+.lv-bar .bnum .sub { font-size: 20px; color: var(--muted); margin-left: 8px; }
+.lv-bar .track { grid-area: track; height: 12px; border-radius: 6px; background: var(--panel-2); overflow: hidden; }
+.lv-bar .track i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--accent); transition: width .4s; }
+.lv-bar .track i.regen { background: var(--regen); }
+.lv-bar .track i.warn { background: var(--warn); }
+.lv-bar .track i.bad { background: var(--bad); }
+.lv-batt { cursor: pointer; }
+.lv-car { position: absolute; left: 340px; right: 0; top: 0; bottom: 96px; display: flex; align-items: center; justify-content: center; }
+.lv-car .lv-flat { max-width: 80%; max-height: 80%; object-fit: contain; opacity: .85; }
+.lv-tags { position: absolute; left: 380px; right: 30px; bottom: 76px; display: flex; justify-content: center; gap: 14px; z-index: 2; }
+.lv-tag { min-width: 150px; padding: 10px 16px; border-radius: 12px; background: rgba(10,10,10,.55); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.lv-tag .lbl { font-size: 14px; }
+.lv-tag .val { font: 700 30px/1 var(--display); color: var(--text); }
+.lv-tag .val.acc { color: var(--accent); }
+.lv .d-tells { top: 14px; right: 20px; width: 360px; }
+.lv .d-chips { left: 380px; right: 20px; bottom: 12px; justify-content: center; }
