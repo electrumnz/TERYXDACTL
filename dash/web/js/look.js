@@ -8,7 +8,9 @@
 // Settings > Display can lock one look instead of Auto.
 import { autoTheme } from "./theme.js";
 
-export const LOOKS = { std: "Predator", offroad: "Fossil", night: "Night Hunt" };
+// Live 3D (live) is a fourth look built around the live 3D Teryx (Sam, 7 Dec 2026). Auto never
+// picks it: lock it in Settings > Display (or the sim page's look buttons).
+export const LOOKS = { std: "Predator", offroad: "Fossil", night: "Night Hunt", live: "Live 3D" };
 
 // Stay in Fossil this long after 4WD and the diff lock both come off, so a quick
 // 2WD/4WD flick doesn't make the whole screen flash back and forth.
