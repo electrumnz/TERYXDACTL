@@ -1,0 +1,93 @@
+"""Shaded renders of the Teryx model (Cycles), for checking how it looks.
+
+    python tools/model/beauty.py model.glb out_dir [--views front34,rear34,side,front] [--samples 48]
+
+Studio light, a grey floor that takes the shadow, orthographic side/front and two 3/4 views.
+"""
+import argparse
+import math
+import os
+import sys
+
+import bpy  # noqa: I001
+from mathutils import Vector
+
+ap = argparse.ArgumentParser()
+ap.add_argument("glb")
+ap.add_argument("out")
+ap.add_argument("--views", default="front34,rear34,side,front")
+ap.add_argument("--samples", type=int, default=48)
+ap.add_argument("--size", default="1400x900")
+ap.add_argument("--hide", default="BayLimits,Motor,MotorMount")
+a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=os.path.abspath(a.glb))
+for o in list(bpy.context.scene.objects):
+    if any(o.name.startswith(h) for h in a.hide.split(",") if h):
+        o.hide_render = True
+sc = bpy.context.scene
+sc.render.engine = "CYCLES"
+sc.cycles.samples = a.samples
+sc.cycles.use_denoising = True
+w, h = map(int, a.size.split("x"))
+sc.render.resolution_x, sc.render.resolution_y = w, h
+sc.view_settings.view_transform = "AgX"
+sc.view_settings.look = "AgX - Medium High Contrast"
+# world: soft sky
+world = bpy.data.worlds.new("W")
+sc.world = world
+world.use_nodes = True
+bg = world.node_tree.nodes["Background"]
+sky = world.node_tree.nodes.new("ShaderNodeTexSky")
+try:
+    sky.sky_type = "HOSEK_WILKIE"
+except Exception:
+    pass
+world.node_tree.links.new(sky.outputs[0], bg.inputs[0])
+bg.inputs[1].default_value = 0.6
+# key and fill lights
+for name, loc, energy, size in (("Key", (4, -5, 7), 900, 4), ("Fill", (-5, 4, 4), 350, 6), ("Rim", (-6, -2, 3), 250, 3)):
+    ld = bpy.data.lights.new(name, "AREA")
+    ld.energy, ld.size = energy, size
+    lo = bpy.data.objects.new(name, ld)
+    lo.location = loc
+    lo.rotation_euler = (Vector((0, 0, 0.6)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    sc.collection.objects.link(lo)
+# floor
+bpy.ops.mesh.primitive_plane_add(size=40)
+floor = bpy.context.object
+fm = bpy.data.materials.new("Floor")
+fm.use_nodes = True
+p = fm.node_tree.nodes["Principled BSDF"]
+p.inputs["Base Color"].default_value = (0.32, 0.31, 0.3, 1)
+p.inputs["Roughness"].default_value = 0.8
+floor.data.materials.append(fm)
+
+cam_d = bpy.data.cameras.new("Cam")
+cam = bpy.data.objects.new("Cam", cam_d)
+sc.collection.objects.link(cam)
+sc.camera = cam
+VIEWS = {   # Blender frame: x forward, y left, z up
+    "front34": ((5.2, -4.4, 2.2), (0.0, 0, 0.8), 34),
+    "rear34": ((-5.4, -4.2, 2.6), (-0.1, 0, 0.8), 34),
+    "front34l": ((5.0, 4.6, 1.8), (0.0, 0, 0.8), 34),
+    "side": ((0, -9, 1.0), (0, 0, 1.0), None),
+    "front": ((9, 0, 1.0), (0, 0, 1.0), None),
+    "rear": ((-9, 0, 1.0), (0, 0, 1.0), None),
+    "top": ((0, 0, 9), (0, 0, 0), None),
+}
+os.makedirs(a.out, exist_ok=True)
+for v in a.views.split(","):
+    loc, at, fov = VIEWS[v]
+    cam.location = loc
+    cam.rotation_euler = (Vector(at) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    if fov:
+        cam_d.type = "PERSP"
+        cam_d.angle = math.radians(fov)
+    else:
+        cam_d.type = "ORTHO"
+        cam_d.ortho_scale = 3.6 if v == "side" else 2.4 if v in ("front", "rear") else 3.6
+    sc.render.filepath = os.path.join(a.out, f"{v}.png")
+    bpy.ops.render.render(write_still=True)
+    print("wrote", sc.render.filepath)
