@@ -7,7 +7,9 @@ Or from a normal Blender install:
     blender --background --python teryx/web/virtual/blender/build_teryx.py
 
 Rebuilt from scratch on 7 Dec 2026 as smooth lofted panels, shaped against Sam's 3D scan and
-photos of his own Teryx (used only as a reference, never copied in). It models a 2013 Teryx 750 two seater to the spec-sheet sizes
+photos of his own Teryx (used only as a reference, never copied in). Second pass 8 Dec 2026:
+the red front is one moulding checked side by side with the photos, moulded seats, real side steps.
+It models a 2013 Teryx 750 two seater to the spec-sheet sizes
 (length 2954, width 1486, height 1925, wheelbase 1930 mm; 26x8-12 front and
 26x10-12 rear tyres; bed 1123 x 831 x 282 mm). Everything is drawn here from
 scratch, no third-party meshes, so it's MIT like the rest of the repo.
@@ -295,6 +297,29 @@ def extrude_profile(name, pts, z0, z1, material, bevel=0.02, group="Body"):
     return link(name, bm, material, group)
 
 
+def loft_closed(sections, sub=2, name="loft", material="Seat"):
+    """quads between closed rings (lists of sim points), the two ends pulled in and capped"""
+    def shrink(ring, k):
+        c = [sum(p[i] for p in ring) / len(ring) for i in range(3)]
+        return [tuple(c[i] + (p[i] - c[i]) * k for i in range(3)) for p in ring]
+    rings = [shrink(sections[0], 0.55)] + sections + [shrink(sections[-1], 0.55)]
+    bm = bmesh.new()
+    vr = [[bm.verts.new(BV(*p)) for p in r] for r in rings]
+    n = len(vr[0])
+    for a_, b_ in zip(vr, vr[1:]):
+        for i in range(n):
+            bm.faces.new((a_[i], a_[(i + 1) % n], b_[(i + 1) % n], b_[i]))
+    bm.faces.new(list(reversed(vr[0])))
+    bm.faces.new(vr[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return link(name, bm, material, subsurf=sub)
+
+
+def mirror_loop(half):
+    """half loop from the bottom/back centre round the right side to the top/front centre -> full ring"""
+    return half + [(-z, y) for z, y in reversed(half[1:-1])]
+
+
 # ------------------------------------------------------------------ front body: bonnet, guards, headlights, bumper
 # Rebuilt 7 Dec 2026 from scratch, shaped against Sam's 3D scan and photos of his own Teryx
 # (kept out of the repo). Every panel is a smooth surface lofted through cross-sections and then
@@ -347,98 +372,173 @@ def arch_bottom(x, cx, floor_back, floor_front, r=ARCH_FR, cy=ARCH_FC):
     return max(base, cy + math.sqrt(r * r - dx * dx))
 
 
-# ---- bonnet: a wide crowned panel with two raised ribs that spread apart toward the nose
-BON = [  # x, centre height, rib z, edge z
-    (0.56, 1.112, 0.110, 0.400),
-    (0.66, 1.104, 0.122, 0.402),
-    (0.78, 1.088, 0.138, 0.402),
-    (0.90, 1.064, 0.154, 0.398),
-    (1.02, 1.030, 0.172, 0.390),
-    (1.12, 0.992, 0.188, 0.378),
-    (1.20, 0.950, 0.200, 0.362),
-    (1.255, 0.905, 0.208, 0.344),
-]
+# ---- the red front clip: bonnet and both guards are ONE moulding on the real Teryx (photos), so it
+# is built here as one surface. Rebuilt 8 Dec 2026 against Sam's photos (the scan has big holes on
+# the shiny red, so it only gives the centre line: 1.07 m at the cowl, ~0.86 m at the nose).
+#   top:   a raised centre spine between two crisp ridges that close in toward the nose, shallow
+#          valleys either side, then the guard tops sloping gently down to a crisp outer shoulder
+#   front: the top rolls over into a front face; in the middle it stops short (the big grille
+#          opening), either side it comes down to the bumper as "fangs" carrying the headlights
+#   sides: tall flat walls down to the wheel arch
+X0, XF = 0.56, 1.28                    # cowl edge, front edge of the top
+W = 0.735                              # half width at the shoulder
+NOTCH = 0.29                           # half width of the grille opening
+FACE_BOT = 0.595                       # bottom of the front face / fangs, sits on the bumper top
+ARCH_FLOOR_F = 0.70                     # ahead of the wheel the guard's lower edge runs level
+CLIP_AR = 0.46                         # arch radius: top of the opening ~0.79 m (scan side view)
 
 
-def bonnet_half(hc, zr, ze, rib=0.022, drop=0.0, notch=0.0):
-    he = hc - 0.05
-    pts = [(0.0, hc), (zr - 0.075, hc - 0.006), (zr - 0.035, hc - 0.008), (zr - 0.012, hc + rib * 0.8),
-           (zr + 0.012, hc + rib), (zr + 0.04, hc - 0.004), (zr + 0.09, hc - 0.016), (ze - 0.09, he + 0.012),
-           (ze - 0.03, he), (ze - 0.004, he - 0.022), (ze, he - 0.06)]
-    out = []
-    for z, y in pts:
-        # the nose: the lip curls down; across the middle it stops short (the notch over the grille)
-        d = drop * (1 - notch * (1 - smooth((z - 0.2) / 0.06)))
-        out.append((z, y - d))
-    return out
+def clip_tc(x):
+    return max(0.0, min(1.0, (x - X0) / (XF - X0)))
 
 
-rows = []
-for x, hc, zr, ze in BON + [(1.285, 0.875, 0.21, 0.335), (1.305, 0.85, 0.21, 0.33), (1.312, 0.85, 0.21, 0.33)]:
-    i = len(rows)
-    drop = {8: 0.02, 9: 0.08, 10: 0.13}.get(i, 0.0)
-    rib = 0.022 * (1 - smooth((x - 1.15) / 0.15))
-    hp = bonnet_half(hc, zr, ze, rib, drop, notch=1.0 if i >= 9 else 0.0)
-    rows.append([(x, y, -z) for z, y in reversed(hp[1:])] + [(x, y, z) for z, y in hp])
-shell("bonnet", grid(rows), "Paint", 0.012)
-
-# ---- front guards: wide, wrap down over the wheel, front corner folds in to the headlight
-W = 0.742
-
-
-def guard_section(x, s, closing=0.0):
-    """one cross-section of the right (s=1) or left (s=-1) guard, inside edge to the skirt"""
-    k = min(range(len(BON)), key=lambda i: abs(BON[i][0] - x))
-    hc, ze = BON[k][1], BON[k][3]
-    if x > BON[-1][0]:
-        hc, ze = BON[-1][1] - (x - BON[-1][0]) * 1.4, BON[-1][3]
-    top = hc - 0.04                                  # guard top sits a touch under the bonnet edge
-    yb = arch_bottom(x, FX, 0.50, 0.62)
-    w = lerp(W, ze + 0.12, closing)                  # the nose pulls in toward the headlight
-    zin = ze - 0.012
-    pts = [(zin, top - 0.06), (ze + 0.02, top), (lerp(ze + 0.1, w - 0.08, 0.5), top + 0.012), (w - 0.07, top),
-           (w - 0.02, top - 0.035), (w, top - 0.1), (w + 0.004, lerp(top - 0.1, yb, 0.5)), (w - 0.008, yb + 0.03),
-           (w - 0.03, yb)]
-    return [(x, y, s * z) for z, y in pts]
+def clip_half(x):
+    """the right half of the cross-section at x: (z, y) from the centre line out and down the side"""
+    t = clip_tc(x)
+    yc = 1.075 - 0.215 * t ** 1.7                 # centre line height (scan)
+    zr = lerp(0.09, 0.17, t)                      # the two bonnet ribs spread apart toward the nose
+    w = W - 0.06 * smooth((x - 0.95) / 0.33)      # front corners round off in plan view
+    fall = lerp(0.09, 0.11, t)                   # guard tops fall away outward, more at the front
+    top = [(0.0, 0.004), (zr * 0.5, 0.004), (zr - 0.022, 0.006), (zr, 0.026), (zr + 0.022, 0.004),
+           (0.215, 0.0), (0.24, 0.0), (0.265, 0.0), (0.29, 0.0), (0.315, 0.0), (0.37, 0.004), (0.45, 0.01),
+           (0.53, 0.012), (0.61, 0.01), (0.67, 0.0), (w - 0.03, -0.014), (w - 0.008, -0.03), (w, -0.055)]
+    pts = []
+    for z, dy in top:
+        if z > 0.2:                                # stretch the outer columns to the rounded width
+            z = 0.2 + (z - 0.2) * (w - 0.2) / (W - 0.2)
+        pts.append((z, yc + dy - fall * (z / W) ** 2.2))
+    ys = pts[-1][1]
+    yb = arch_bottom(x, FX, 0.45, ARCH_FLOOR_F, r=CLIP_AR)   # behind the wheel the red comes right down
+    side = [(w + 0.004, ys - 0.05), (w + 0.007, lerp(ys - 0.05, yb, 0.5)), (w + 0.004, yb)]
+    return pts + side
 
 
-GX = [0.50, 0.56, 0.64, 0.74, 0.84, 0.94, 1.04, 1.13, 1.20, 1.26, 1.30, 1.325]
+CLIP_X = [0.50, 0.56, 0.62, 0.70, 0.79, 0.88, 0.97, 1.06, 1.14, 1.21, 1.255, XF]
+FACE = [(0.016, 0.10), (0.022, 0.32), (0.014, 0.62), (0.0, 0.86), (-0.012, 1.0)]   # (x step, how far down)
+RIDGE_COL, SHOULDER_COL = 3, 17
+NTOP, NBOT = 0.215, 0.315              # the grille opening is a trapezoid: narrow at the top
+
+
+def corner_pull(x, z):
+    """how far the outer front corner is pulled back (plan view rounding), metres"""
+    return 0.11 * max(0.0, (z - 0.42) / (W - 0.42)) ** 2 * smooth((x - 0.98) / 0.3)
+
+
+def face_bottom(z, y_top):
+    lip = y_top - 0.045                           # a short lip over the grille opening
+    if z <= NTOP:
+        return lip
+    if z < NBOT:                                  # slanted inner edge of the fang
+        return min(lip, lerp(y_top, FACE_BOT, (z - NTOP) / (NBOT - NTOP)))
+    return min(lerp(FACE_BOT, ARCH_FLOOR_F, smooth((z - 0.5) / 0.12)), y_top)   # fang inboard, level corner outboard
+
+
+SIDE_PULL = [0.45, 0.7, 0.9]    # last four columns (the side wall, bottom up): round the top corner only
+
+
+def clip_rows(s):
+    rows = []
+    for x in CLIP_X:
+        half = clip_half(x)
+        n = len(half)
+        rows.append([(x - corner_pull(x, z) * (SIDE_PULL[n - 1 - k] if k >= n - 3 else 1.0), y, s * z)
+                     for k, (z, y) in enumerate(half)])
+    top = clip_half(XF)
+    n = len(top)
+    for dx, f in FACE:
+        row = []
+        for k, (z, y) in enumerate(top):
+            yb = face_bottom(z, y) if y > ARCH_FLOOR_F or z < NBOT else y
+            pull = corner_pull(XF, z) * (1 + 0.25 * f) * (SIDE_PULL[n - 1 - k] if k >= n - 3 else 1.0)
+            row.append((XF + dx - pull, lerp(y, yb, f), s * z))
+        rows.append(row)
+    return rows
+
+
+def clip_point(z, f):
+    """a point on the right fang's front face: z across, f = how far down the face (0 top .. 1 bottom)"""
+    top = clip_half(XF)[:18]
+    zs = [p[0] for p in top]
+    i = max(0, min(len(zs) - 2, next((k for k in range(len(zs) - 1) if zs[k + 1] >= z), len(zs) - 2)))
+    y = lerp(top[i][1], top[i + 1][1], (z - zs[i]) / (zs[i + 1] - zs[i]))
+    fs = [0.0] + [d for _, d in FACE]
+    xs = [0.0] + [d for d, _ in FACE]
+    j = next((k for k in range(len(fs) - 1) if fs[k + 1] >= f), len(fs) - 2)
+    u = (f - fs[j]) / (fs[j + 1] - fs[j])
+    return (XF + lerp(xs[j], xs[j + 1], u) - corner_pull(XF, z) * (1 + 0.25 * f), lerp(y, face_bottom(z, y), f), z)
+
+
+# one surface, left edge to right edge: mirror the right half across the centre line
+L, R = clip_rows(-1), clip_rows(1)
+rows = [list(reversed(lr[1:])) + rr for lr, rr in zip(L, R)]
+bm = grid(rows)
+ncol = len(rows[0])
+mid = len(L[0]) - 1
+crease = bm.edges.layers.float.get("crease_edge") or bm.edges.layers.float.new("crease_edge")
+creased = {mid - RIDGE_COL, mid + RIDGE_COL, mid - SHOULDER_COL, mid + SHOULDER_COL}
+bm.verts.ensure_lookup_table()
+for e in bm.edges:
+    i0, i1 = e.verts[0].index, e.verts[1].index
+    r0, c0, r1, c1 = i0 // ncol, i0 % ncol, i1 // ncol, i1 % ncol
+    if c0 == c1 and c0 in creased and max(r0, r1) <= len(CLIP_X) - 1:
+        e[crease] = 0.75                          # the spine ridges and the shoulders stay crisp
+    if r0 == r1 == len(CLIP_X) - 1 and abs(c0 - mid) >= 0:
+        e[crease] = 0.45                          # the roll from the top into the front face
+clip_ob = shell("frontClip", bm, "Paint", 0.012)
+
+# ---- headlights: a long dark slot wrapped round each front corner, seen from the side and the front
+# (photos), with the round projector at its front end. Drawn on a flat sketch, then dropped onto the
+# finished panel along a slanted line of sight so it hugs the curves.
+from mathutils.bvhtree import BVHTree
+_dg = bpy.context.evaluated_depsgraph_get()
+_dg.update()
+CLIP_BVH = BVHTree.FromObject(clip_ob, _dg)
+
+
+def on_clip(x, y, s, lift=0.003, dx=-0.2):
+    """drop sketch point (x, y) onto the right/left side of the front clip; returns sim point and normal"""
+    d = Vector((dx, 0.0, -s * 0.83)).normalized()            # sim frame: looking in from the front corner
+    o = Vector((x, y, s * 1.2)) - d * 0.2
+    hit, n, _, _ = CLIP_BVH.ray_cast(BV(*o), BV(*d))
+    if hit is None:
+        return None, None
+    p, nn = Vector((hit.x, hit.z, -hit.y)), Vector((n.x, n.z, -n.y))
+    return p + nn * lift, nn
+
+
 for s in (-1, 1):
-    rws = [guard_section(x, s, closing=smooth((x - 1.18) / 0.16)) for x in GX]
+    rows = []
+    for j in range(15):                      # front of the slot (j=0) to its tail
+        u = j / 14
+        x = lerp(1.34, 1.0, u)
+        y0, y1 = lerp(0.70, 0.86, u ** 0.8), lerp(0.875, 0.885, u)        # deep at the front, a sliver at the back
+        row = []
+        for k in range(7):
+            p, _ = on_clip(x, lerp(y0, y1, k / 6), s)
+            row.append(tuple(p) if p else None)
+        rows.append(row)
+    rows = [r for r in rows if all(r)]
     if s < 0:
-        rws = [list(reversed(r)) for r in rws]
-    g = shell(f"guard{s}", grid(rws, cap_end=True), "Paint", 0.012)
-    # three swept grooves pressed into the front corner (photos)
-    for i in range(3):
-        x0, y0 = 1.06 + i * 0.07, 0.96 - i * 0.025
-        tube(f"groove{s}{i}", [(x0, y0, s * 0.58), (x0 + 0.1, y0 - 0.09, s * 0.70)], 0.007, "Paint", bend=0)
+        rows = [list(reversed(r)) for r in rows]
+    shell(f"headEye{s}", grid(rows), "Plastic", 0.006, sub=1)
+    p, nn = on_clip(1.315, 0.81, s, lift=0.008)
+    q = nn.to_track_quat("Z", "Y").to_matrix().to_4x4()        # lens axis along the panel normal (sim frame)
+    for name, prof, mat_name in (("headLens", [(0.0, 0.02), (0.034, 0.016), (0.04, 0.006), (0.043, 0.0)], "HeadLens"),
+                                 ("headRing", [(0.043, -0.002), (0.048, 0.006), (0.052, 0.0)], "Chrome")):
+        bm = lathe(prof, 28)                  # built about sim +z: stand it on the panel normal
+        bm.transform(SIM_TO_BL() @ Matrix.Translation(p) @ q)
+        link(f"{name}{s}", bm, mat_name)
     # inner wheel-well liner, black, follows the arch
     n = 26
     a0, a1 = 0.98, math.pi - 0.95
-    ring_o = [(FX + math.cos(a0 + (a1 - a0) * j / n) * (ARCH_FR - 0.005), ARCH_FC + math.sin(a0 + (a1 - a0) * j / n) * (ARCH_FR - 0.005)) for j in range(n + 1)]
-    lb = grid([[(px, py, s * 0.40) for px, py in ring_o], [(px, py, s * (W - 0.02)) for px, py in ring_o]])
+    ring_o = [(FX + math.cos(a0 + (a1 - a0) * j / n) * (CLIP_AR - 0.005), ARCH_FC + math.sin(a0 + (a1 - a0) * j / n) * (CLIP_AR - 0.005)) for j in range(n + 1)]
+    lb = grid([[(px, py, s * 0.40) for px, py in ring_o], [(px, py, s * (W - 0.08)) for px, py in ring_o]])
     link(f"linerF{s}", lb, "Plastic")
-    # black arch trim along the guard's lower edge over the wheel
-    flare(FX, s * (W + 0.004), f"flareF{s}", r=ARCH_FR - 0.01, a0=0.98, a1=0.95, width=0.035, thick=0.016, cy=ARCH_FC)
-
-# ---- headlights: a black pod in the gap between bonnet and guard, round projector, chrome ring
-for s in (-1, 1):
-    pod = rbox(0.12, 0.13, 0.13, 0.035, 3)
-    bm_xform(pod, (1.24, 0.875, s * 0.392), (0, -s * 0.5, 0.1), order="YXZ")
-    link(f"headPod{s}", pod, "Plastic", subsurf=1)
-    bm = lathe([(0.0, 0.028), (0.04, 0.024), (0.046, 0.012), (0.05, 0.0)], 28)    # lens, faces +z
-    bm.transform(Matrix.Rotation(math.pi / 2, 4, "Y"))
-    bm_xform(bm, (1.285, 0.885, s * 0.40), (0, -s * 0.45, 0.1), order="YXZ")
-    link(f"headLens{s}", bm, "HeadLens")
-    bm = lathe([(0.05, -0.004), (0.056, 0.008), (0.06, 0.0)], 28)
-    bm.transform(Matrix.Rotation(math.pi / 2, 4, "Y"))
-    bm_xform(bm, (1.285, 0.885, s * 0.40), (0, -s * 0.45, 0.1), order="YXZ")
-    link(f"headRing{s}", bm, "Chrome")
 
 # ---- grille behind the notch in the bonnet nose: black mesh with slats (Sam's light bars sit in the gaps)
-add_box("grilleBlock", 0.1, 0.2, 0.62, "Plastic", (1.255, 0.755, 0), r=0.025)
+add_box("grilleBlock", 0.08, 0.26, 2 * NOTCH + 0.02, "Plastic", (1.225, 0.70, 0), r=0.02)
 for i in range(4):
-    add_box(f"slat{i}", 0.03, 0.012, 0.58, "PlasticGrey", (1.31, 0.68 + i * 0.05, 0), r=0.005, seg=1)
+    add_box(f"slat{i}", 0.03, 0.012, 2 * NOTCH - 0.03, "PlasticGrey", (1.27, 0.625 + i * 0.05, 0), r=0.005, seg=1)
 
 # ---- the big black front bumper: one rounded moulding that wraps the nose, with a recess and a skid lip
 bump_rows = []
@@ -446,24 +546,24 @@ for z in (-0.56, -0.53, -0.46, -0.3, 0.0, 0.3, 0.46, 0.53, 0.56):
     t = abs(z) / 0.56
     back = 1.14
     front = 1.41 - 0.07 * smooth((t - 0.6) / 0.4)
-    top, bot = 0.665 - 0.02 * t, 0.36 + 0.03 * smooth((t - 0.5) / 0.5)
+    top, bot = 0.60 - 0.02 * t, 0.34 + 0.03 * smooth((t - 0.5) / 0.5)
     ring = [(back, top), (front - 0.06, top + 0.004), (front - 0.01, top - 0.03), (front, top - 0.11),
             (front - 0.03, bot + 0.07), (front - 0.08, bot), (back + 0.02, bot)]
     bump_rows.append([(px, py, z) for px, py in ring])
 bb = grid(bump_rows, cap_end=True, cap_start=True)
 bump = link("bumper", bb, "Plastic", subsurf=2)
-add_box("bumperRecess", 0.03, 0.08, 0.6, "PlasticGrey", (1.39, 0.5, 0), r=0.025)
+add_box("bumperRecess", 0.03, 0.07, 0.6, "PlasticGrey", (1.39, 0.47, 0), r=0.025)
 add_box("bumperSkid", 0.2, 0.04, 0.72, "PlasticGrey", (1.3, 0.37, 0), rot=(0, 0, 0.2), r=0.015)
 for s in (-1, 1):   # the tube ends of the bumper that poke out past the nose (photos)
-    tube(f"bumperBar{s}", [(1.33, 0.6, s * 0.5), (1.33, 0.62, s * 0.66), (1.12, 0.64, s * 0.72)], 0.028, "Plastic", bend=0.1)
+    tube(f"bumperBar{s}", [(1.33, 0.55, s * 0.5), (1.33, 0.57, s * 0.66), (1.12, 0.6, s * 0.72)], 0.028, "Plastic", bend=0.1)
 
 # ---- black side cowl between the front guard and the cab (vent in it)
 for s in (-1, 1):
     extrude_profile(f"cowl{s}", [(0.42, 0.42), (0.58, 0.42), (0.62, 0.62), (0.6, 0.98), (0.5, 1.06), (0.44, 1.0)],
                     s * 0.62, s * 0.705, "Plastic", 0.025)
-    add_box(f"cowlVent{s}", 0.1, 0.16, 0.012, "PlasticGrey", (0.53, 0.78, s * 0.708), r=0.006)
+    add_box(f"cowlVent{s}", 0.06, 0.16, 0.012, "PlasticGrey", (0.465, 0.86, s * 0.708), r=0.006)
     for i in range(4):
-        add_box(f"cowlSlat{s}{i}", 0.1, 0.008, 0.008, "Plastic", (0.53, 0.72 + i * 0.04, s * 0.715), r=0.002, seg=1)
+        add_box(f"cowlSlat{s}{i}", 0.06, 0.008, 0.008, "Plastic", (0.465, 0.80 + i * 0.04, s * 0.715), r=0.002, seg=1)
 
 # ---- under the windscreen: the black scuttle across the front of the cab
 extrude_profile("scuttle", [(0.5, 1.06), (0.6, 1.1), (0.62, 1.13), (0.52, 1.14), (0.44, 1.1)], -0.64, 0.64, "Plastic", 0.015)
@@ -476,10 +576,26 @@ for i in range(8):
         add_box(f"floorRib{i}{s}", 0.42, 0.012, 0.02, "PlasticGrey", (0.22, 0.468, s * (0.18 + i * 0.035)), r=0.004, seg=1)
 
 
+# Side steps (rebuilt 8 Dec 2026 from Sam's side photos): a low rounded rocker you step over, running from
+# the kick panel behind the front wheel back to the seat base; the seat base side is a tall black moulding
+# with a raked front edge, three raised ribs along it and a round drain/cup hole low at the front.
 for s in (-1, 1):
-    # tall black lower side panel with a step up under the seat (from the side photo)
-    extrude_profile(f"sill{s}", [(-0.6, 0.32), (0.48, 0.32), (0.55, 0.4), (0.54, 0.62), (0.3, 0.64), (0.06, 0.62),
-                                 (-0.12, 0.72), (-0.6, 0.73)], s * 0.575, s * 0.665, "Plastic", 0.02)
+    # the rocker: a soft rounded beam, its top 0.42 m up, the outer face leaning in a little
+    rings = []
+    for x in (0.5, 0.44, 0.3, 0.1, -0.05, -0.12):
+        half = [(0.0, 0.31), (0.035, 0.31), (0.045, 0.33), (0.04, 0.405), (0.028, 0.42), (0.0, 0.422)]
+        ring = [(zz, yy) for zz, yy in half] + [(-zz, yy) for zz, yy in reversed(half[1:-1])]
+        rings.append([(x, yy, s * (0.625 + zz)) for zz, yy in ring])
+    loft_closed(rings, sub=2, name=f"rocker{s}", material="Plastic")
+    # seat base side moulding, raked front edge
+    extrude_profile(f"sill{s}", [(-0.62, 0.31), (-0.08, 0.31), (0.0, 0.40), (-0.05, 0.5), (-0.12, 0.70), (-0.2, 0.725),
+                                 (-0.62, 0.735)], s * 0.585, s * 0.668, "Plastic", 0.025)
+    for i, y in enumerate((0.47, 0.54, 0.61)):         # three raised ribs along it
+        xf = -0.07 - (y - 0.45) * 0.42
+        tube(f"sillRib{s}{i}", [(xf, y, s * 0.671), (-0.56, y + 0.004, s * 0.671)], 0.009, "Plastic", bend=0)
+    bm = cyl(0.03, 0.012, 20)                          # round hole low at the front (dark insert)
+    bm_xform(bm, (-0.1, 0.37, s * 0.668), (math.pi / 2, 0, 0))
+    link(f"sillHole{s}", bm, "PlasticGrey")
 extrude_profile("dash", [(0.3, 0.95), (0.36, 1.12), (0.46, 1.19), (0.56, 1.17), (0.6, 1.1), (0.56, 0.46),
                          (0.5, 0.46), (0.42, 0.8)], -0.63, 0.63, "Plastic", 0.03)
 add_box("dashTop", 0.12, 0.025, 1.18, "PlasticGrey", (0.47, 1.19, 0), rot=(0, 0, -0.1), r=0.01)
@@ -510,20 +626,61 @@ for z, w in ((-0.36, 0.06), (-0.24, 0.09)):
     add_box(f"pedal{z}", 0.02, 0.1, w, "DarkAlloy", (0.47, 0.56, z), rot=(0, 0, 0.5), r=0.006)
 
 # ------------------------------------------------------------------ seats
+# Moulded bucket seats (rebuilt 8 Dec 2026). Sam's seats are out of the bay right now, so these follow
+# the stock Teryx 750 two-seater buckets: a dished cushion with side bolsters and a rolled front edge,
+# a high back with side wings, and a headrest moulded into the top. Each piece is a closed loft that is
+# subdivided, so it comes out soft and rounded like foam under vinyl.
+
+
+def seat_xf(pts, origin, tilt):
+    """local (x fore-aft, y up, z across) -> sim, tilted back by `tilt` about the seat's own z axis"""
+    ox, oy, oz = origin
+    c, sn = math.cos(tilt), math.sin(tilt)
+    return [(ox + x * c - y * sn, oy + x * sn + y * c, oz + z) for x, y, z in pts]
+
+
+def cushion_ring(x, front):
+    """cross-section of the cushion at depth x (local); front 0..1 rolls the front edge down"""
+    hb = lerp(0.125, 0.10, front)                   # bolsters ease off toward the front
+    k = 1 - 0.22 * front ** 3                       # waterfall front
+    half = [(0.0, 0.0), (0.2, 0.0), (0.236, 0.02), (0.242, 0.07), (0.228, hb), (0.192, hb + 0.012),
+            (0.152, 0.098), (0.1, 0.087), (0.0, 0.084)]
+    return [(x, y * k, z) for z, y in mirror_loop(half)]
+
+
+def back_ring(h):
+    """cross-section of the backrest at height h (local), as (forward d, h, z)"""
+    w = 0.232 if h < 0.44 else lerp(0.232, 0.15, smooth((h - 0.44) / 0.06)) if h < 0.53 else 0.15
+    wing = 0.12 * (1 - smooth((h - 0.36) / 0.1)) * smooth((h + 0.02) / 0.12)   # side wings, mid height
+    core = 0.085 if h < 0.53 else 0.075
+    half = [(0.0, 0.0), (w - 0.03, 0.0), (w, 0.03), (w + 0.004, max(core, wing)), (w - 0.03, max(core, wing) + 0.008),
+            (w - 0.07, core + 0.01), (w - 0.1, core), (0.0, core - 0.006)]
+    return [(d, h, z) for z, d in mirror_loop(half)]
+
+
 for z in (-0.3, 0.3):
     t = f"{z:+.1f}"
     add_box("seatBox" + t, 0.36, 0.26, 0.42, "Plastic", (-0.18, 0.59, z), r=0.02)
-    seat = add_box("cushion" + t, 0.48, 0.1, 0.46, "Seat", (-0.16, 0.775, z), rot=(0, 0, 0.05), r=0.045, seg=4)
-    add_box("cushionPanel" + t, 0.36, 0.03, 0.25, "SeatPanel", (-0.14, 0.83, z), rot=(0, 0, 0.05), r=0.012)
-    for s in (-1, 1):
-        add_box(f"bolster{t}{s}", 0.44, 0.09, 0.075, "Seat", (-0.16, 0.835, z + s * 0.2), rot=(s * 0.12, 0, 0.05), r=0.035, seg=4)
-    add_box("back" + t, 0.1, 0.56, 0.46, "Seat", (-0.42, 1.08, z), rot=(0, 0, 0.16), r=0.045, seg=4)
-    add_box("backPanel" + t, 0.03, 0.4, 0.25, "SeatPanel", (-0.368, 1.04, z), rot=(0, 0, 0.16), r=0.012)
-    for s in (-1, 1):
-        add_box(f"wing{t}{s}", 0.14, 0.44, 0.075, "Seat", (-0.385, 1.0, z + s * 0.205), rot=(-s * 0.18, 0, 0.16), r=0.035, seg=4)
-    add_box("headrest" + t, 0.1, 0.18, 0.3, "Seat", (-0.49, 1.43, z), rot=(0, 0, 0.16), r=0.045, seg=4)
-    # seat belt buckle and strap
-    add_box("belt" + t, 0.01, 0.5, 0.05, "Plastic", (-0.36, 1.05, z - 0.17 if z < 0 else z + 0.17), rot=(0.5 if z < 0 else -0.5, 0, 0.16), r=0.003, seg=1)
+    # cushion: back edge at local x -0.24, front at +0.24; sits on the seat box, tipped back a touch
+    stations = [(-0.24, 0.0), (-0.2, 0.0), (-0.1, 0.0), (0.0, 0.1), (0.1, 0.35), (0.18, 0.7), (0.23, 1.0)]
+    rings = [seat_xf(cushion_ring(x, f), (-0.16, 0.725, z), 0.06) for x, f in stations]
+    loft_closed(rings, name="cushion" + t)
+    # a cloth insert down the middle of the cushion
+    ins = [seat_xf([(x, y + 0.004, zz) for x, y, zz in
+                    [(x, yy, zz) for zz, yy in mirror_loop([(0.0, 0.07), (0.1, 0.07), (0.13, 0.078), (0.13, 0.088), (0.1, 0.092), (0.0, 0.09)])]],
+                   (-0.16, 0.725, z), 0.06) for x in (-0.18, -0.1, 0.0, 0.1, 0.16)]
+    loft_closed(ins, sub=1, name="cushionPanel" + t, material="SeatPanel")
+    # backrest with the headrest moulded in, leaning back 0.2 rad from its bottom at the cushion's back
+    hs = [0.0, 0.04, 0.12, 0.24, 0.36, 0.44, 0.49, 0.53, 0.6, 0.66, 0.69]
+    rings = [[(-0.445 + d * math.cos(0.2) - hh * math.sin(0.2), 0.76 + d * math.sin(0.2) + hh * math.cos(0.2), z + zz)
+              for d, hh, zz in back_ring(h)] for h in hs]
+    loft_closed(rings, name="back" + t)
+    rings = [[(-0.445 + (d + 0.004) * math.cos(0.2) - hh * math.sin(0.2), 0.76 + (d + 0.004) * math.sin(0.2) + hh * math.cos(0.2), z + zz)
+              for d, hh, zz in [(dd, h, zz) for zz, dd in mirror_loop([(0.0, 0.07), (0.1, 0.07), (0.12, 0.08), (0.12, 0.088), (0.1, 0.09), (0.0, 0.086)])]]
+             for h in (0.08, 0.18, 0.3, 0.38)]
+    loft_closed(rings, sub=1, name="backPanel" + t, material="SeatPanel")
+    # seat belt strap from the B-pillar across the seat back
+    add_box("belt" + t, 0.01, 0.5, 0.05, "Plastic", (-0.40, 1.05, z - 0.19 if z < 0 else z + 0.19), rot=(0.5 if z < 0 else -0.5, 0, 0.2), r=0.003, seg=1)
 add_box("console", 0.5, 0.2, 0.12, "PlasticGrey", (-0.12, 0.62, 0), r=0.03)
 
 # ------------------------------------------------------------------ roll cage, roof, windscreen, mirrors

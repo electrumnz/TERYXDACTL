@@ -27,6 +27,16 @@ for o in list(bpy.context.scene.objects):
     if any(o.name.startswith(h) for h in a.hide.split(",") if h):
         o.hide_render = True
 sc = bpy.context.scene
+# teryx.glb keeps one wheel of each kind at the origin (the sim places them): put four on the ground
+for nm, x, tr in (("WheelF", 0.965, 1.22), ("WheelR", -0.965, 1.24)):
+    wo = bpy.data.objects.get(nm)
+    if wo and wo.location.length < 1e-3 and not wo.parent:
+        for side in (1, -1):
+            o = wo if side == 1 else wo.copy()
+            if side == -1:
+                sc.collection.objects.link(o)
+                o.scale = (1, -1, 1)
+            o.location = (x, -side * tr / 2, 0.33)
 sc.render.engine = "CYCLES"
 sc.cycles.samples = a.samples
 sc.cycles.use_denoising = True
@@ -76,6 +86,13 @@ VIEWS = {   # Blender frame: x forward, y left, z up
     "front": ((9, 0, 1.0), (0, 0, 1.0), None),
     "rear": ((-9, 0, 1.0), (0, 0, 1.0), None),
     "top": ((0, 0, 9), (0, 0, 0), None),
+    # roughly where Sam stood for his photos (phone held high), to compare like for like
+    "photofront": ((3.6, 0, 1.85), (0.9, 0, 0.75), 46),
+    "photo34": ((1.9, -3.3, 1.15), (0.45, 0, 0.62), 55),
+    # close-ups for checking panel work
+    "guard": ((2.7, -2.1, 1.6), (1.0, -0.45, 0.75), 30),
+    "seats": ((0.1, -2.7, 2.5), (-0.2, 0, 0.85), 38),
+    "step": ((0.6, -3.1, 1.0), (-0.05, -0.6, 0.55), 38),
 }
 os.makedirs(a.out, exist_ok=True)
 for v in a.views.split(","):
