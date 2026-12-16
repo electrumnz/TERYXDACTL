@@ -9,6 +9,8 @@ Or from a normal Blender install:
 Rebuilt from scratch on 7 Dec 2026 as smooth lofted panels, shaped against Sam's 3D scan and
 photos of his own Teryx (used only as a reference, never copied in). Second pass 8 Dec 2026:
 the red front is one moulding checked side by side with the photos, moulded seats, real side steps.
+Fourth pass 16 Dec 2026: the red front is rebuilt to sizes MEASURED off the scan, with the photos
+filling in what the scan can't show, and checked by laying it over each photo from that photo's camera.
 It models a 2013 Teryx 750 two seater to the spec-sheet sizes
 (length 2954, width 1486, height 1925, wheelbase 1930 mm; 26x8-12 front and
 26x10-12 rear tyres; bed 1123 x 831 x 282 mm). Everything is drawn here from
@@ -373,234 +375,239 @@ def arch_bottom(x, cx, floor_back, floor_front, r=ARCH_FR, cy=ARCH_FC):
     return max(base, cy + math.sqrt(r * r - dx * dx))
 
 
-# ---- the red front clip: bonnet and both guards are ONE moulding on the real Teryx (photos), so it
-# is built here as one surface. Third pass 9 Dec 2026 after an audit against the scan and photos:
-#   top:   TWO LEVELS. A raised bonnet plateau (with a chamfered centre spine whose edges close in
-#          toward the nose) stands about 0.1 m above wide, lower guard decks; between them a steep
-#          wall carries the headlight pocket. Scan: plateau 0.98 m out to |z| 0.42 at x = 1.0, deck
-#          0.87-0.90; plateau 0.94 out to |z| 0.35 at x = 1.15, deck 0.82-0.85.
-#   front: the top rolls over into a front face; in the middle it stops short (the grille opening,
-#          a trapezoid), either side it comes down onto the bumper as "fangs"
-#   sides: tall flat walls with a near-straight lower edge well above the tyre, and a red leg down
-#          behind the wheel
-X0, XF = 0.56, 1.28                    # cowl edge, front edge of the top
-W = 0.735                              # half width at the shoulder
-FACE_BOT = 0.70                        # bottom of the fangs: sits on the bumper top
-EDGE_F = 0.76                          # guard lower edge at the nose
+# ---- the red front clip: bonnet and both guards are ONE moulding on the real Teryx. Fourth pass
+# 16 Dec 2026: Sam wanted the scan AND the photos used together. So every size and curve here is
+# MEASURED off his scan (smoothed and averaged left/right, see tools/model/scan_fit.py): the centre
+# line, where the bonnet steps down to the guard decks, the deck heights, the plan outline of the
+# guards (their front corners sweep well back: 1.25 m at the middle, 1.04 m at |z| 0.6), the fangs
+# that lean forward down to the bumper, and the bumper itself. What the scan can't show (crisp edges,
+# the two bonnet ribs, the strakes, black headlight pockets, the open grille) comes from the photos.
+# Checked by laying the model over each photo from the camera spot solved for that photo.
+
+def spline(xs, ys):
+    """smooth curve through measured points (Catmull-Rom), flat past the ends"""
+    def f(x):
+        if x <= xs[0]:
+            return ys[0]
+        if x >= xs[-1]:
+            return ys[-1]
+        i = max(k for k in range(len(xs) - 1) if xs[k] <= x)
+        t = (x - xs[i]) / (xs[i + 1] - xs[i])
+        y0, y1, y2, y3 = ys[max(i - 1, 0)], ys[i], ys[i + 1], ys[min(i + 2, len(ys) - 1)]
+        return 0.5 * ((2 * y1) + (-y0 + y2) * t + (2 * y0 - 5 * y1 + 4 * y2 - y3) * t * t
+                      + (-y0 + 3 * y1 - 3 * y2 + y3) * t ** 3)
+    return f
 
 
-def clip_tc(x):
-    return max(0.0, min(1.0, (x - X0) / (XF - X0)))
+X0 = 0.56                                   # cowl edge (foot of the windscreen)
+# scan: height of the bonnet's centre line
+CLIP_YC = spline([0.56, 0.60, 0.70, 0.80, 0.90, 1.00, 1.10, 1.15, 1.20, 1.25],
+                 [1.115, 1.107, 1.087, 1.063, 1.033, 0.993, 0.958, 0.939, 0.918, 0.900])
+# scan: half width of the raised bonnet, to the middle of the step down to the guard deck
+PLAT_W = spline([0.56, 0.60, 0.70, 0.80, 0.90, 1.00, 1.10, 1.15, 1.20, 1.26],
+                [0.56, 0.55, 0.51, 0.49, 0.45, 0.41, 0.385, 0.365, 0.30, 0.25])
+RAMP = 0.05                                 # half width of the step (scan: ~0.1 m from top to deck)
+# scan: guard deck height just outside the step
+DECK = spline([0.56, 0.65, 0.75, 0.85, 0.95, 1.05, 1.12, 1.18, 1.26],
+              [0.99, 0.958, 0.935, 0.898, 0.878, 0.857, 0.835, 0.805, 0.78])
+# scan: plan outline. Front edge x for each |z| (where the top rolls into the face) ...
+FRONT_EDGE = spline([0.0, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65],
+                    [1.245, 1.245, 1.24, 1.23, 1.215, 1.20, 1.19, 1.18, 1.165, 1.15, 1.14, 1.125, 1.10])
+# ... and the side edge |z| for each x, back from the front corner (1.04, 0.60)
+# The scan loses the shiny outer edges of the guards, so out there the outline comes from the photos
+# instead (front and side photos, corner found from both: about 1.16, 0.80, 0.62 at the bottom)
+SIDE_EDGE = spline([X0, 0.70, 0.80, 0.90, 1.00, 1.06, 1.10], [0.715, 0.73, 0.735, 0.735, 0.72, 0.69, 0.65])
+CORNER_X, CORNER_Z = 1.10, 0.65
+NU, NV = 30, 24                              # grid steps along (cowl to nose) and across (centre to side)
 
 
-def guard_edge(x):
-    """lower edge of the red side wall: down to 0.45 behind the wheel, a ramp up, then near level"""
-    if x < 0.62:
-        return 0.45
-    if x < 0.72:
-        return lerp(0.45, 0.82, smooth((x - 0.62) / 0.1))
-    return lerp(0.82, EDGE_F, smooth((x - 1.1) / 0.18))
+def rib(x, z):
+    """the two low ribs on the bonnet (photos): they close in toward the nose and fade before it"""
+    t = max(0.0, min(1.0, (x - X0) / (1.2 - X0)))
+    zr = lerp(0.21, 0.11, t)
+    h = 0.012 * (1 - smooth((t - 0.75) / 0.25))
+    return h * (1 - smooth((z - zr) / 0.025))
 
 
-def plateau_w(t):
-    return lerp(0.52, 0.32, t ** 1.3)
+def clip_h(x, z):
+    """height of the top surface at (x, |z|): raised bonnet, a step, the guard deck with its outer bead"""
+    z = abs(z)
+    pw = PLAT_W(x)
+    top = CLIP_YC(x) - 0.012 * (min(z, pw) / pw) ** 2 + rib(x, z)
+    deck = DECK(x) + 0.02 * smooth((z - 0.5) / 0.1)
+    return lerp(top, deck, smooth((z - (pw - RAMP)) / (2 * RAMP)))
 
 
-def wall_drop(t):
-    return lerp(0.09, 0.13, t)                     # scan: about 0.09 at x = 1.0, 0.11 at x = 1.15
+def clip_plan(u, v):
+    """plan position (x, z>=0) for grid point (u, v): a Coons patch between the centre line, the cowl
+    edge, the measured front edge and the measured side edge"""
+    def front(v):                      # u = 1
+        z = v * CORNER_Z
+        return FRONT_EDGE(z), z
+
+    def side(u):                       # v = 1
+        x = lerp(X0, CORNER_X, u)
+        return x, SIDE_EDGE(x)
+
+    def centre(u):                     # v = 0
+        return lerp(X0, FRONT_EDGE(0.0), u), 0.0
+
+    def cowl(v):                       # u = 0
+        return X0, v * SIDE_EDGE(X0)
+    p00, p10, p01, p11 = centre(0), centre(1), side(0), side(1)
+    out = []
+    for k in range(2):
+        out.append((1 - v) * centre(u)[k] + v * side(u)[k] + (1 - u) * cowl(v)[k] + u * front(v)[k]
+                   - ((1 - u) * (1 - v) * p00[k] + u * (1 - v) * p10[k] + (1 - u) * v * p01[k] + u * v * p11[k]))
+    return out
 
 
-def clip_yc(x):
-    return 1.075 - 0.215 * clip_tc(x) ** 1.7       # centre line height (scan)
+def skirt_bottom(x, z, on_front):
+    """where the panel's edge ends, measured off the scan's front and side views: a short lip over the
+    grille opening in the middle, fangs that lean forward onto the bumper either side, a short skirt
+    over the wheel and a leg down to the floor behind it"""
+    if on_front:
+        az = abs(z)
+        if az < 0.16:
+            return x + 0.012, 0.82
+        if az < 0.24:
+            t = smooth((az - 0.16) / 0.08)
+            return lerp(x + 0.012, 1.30, t), lerp(0.82, 0.71, t)
+        zs = [0.24, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65]
+        return (spline(zs, [1.30, 1.31, 1.30, 1.26, 1.235, 1.20, 1.18, 1.165, 1.14])(az),
+                spline(zs, [0.71, 0.70, 0.70, 0.73, 0.75, 0.77, 0.78, 0.795, 0.80])(az))
+    yb = 0.45 if x < 0.62 else lerp(0.45, 0.85, smooth((x - 0.62) / 0.07))
+    return x, lerp(yb, 0.80, smooth((x - 1.0) / 0.1))
 
 
-def clip_half(x):
-    """the right half of the cross-section at x: (z, y) from the centre line out and down the side"""
-    t = clip_tc(x)
-    yc = clip_yc(x)
-    zr = lerp(0.17, 0.08, t)                      # spine edges close in toward the nose
-    rib = 0.015 * (1 - smooth((t - 0.8) / 0.2))   # and fade out just before it
-    zp = plateau_w(t)
-    d = wall_drop(t)
-    w = W - 0.04 * smooth((x - 0.95) / 0.33)      # front corners round off in plan view
-    zd = zp + 0.03                                # foot of the wall
-    top = [(0.0, rib), (zr * 0.5, rib), (zr - 0.005, rib), (zr + 0.035, 0.0), (lerp(zr + 0.035, zp - 0.03, 0.5), -0.002),
-           (zp - 0.03, -0.006), (zp - 0.008, -0.012), (zp + 0.012, -d + 0.012), (zd, -d),
-           (lerp(zd, w, 0.35), -d - 0.006), (lerp(zd, w, 0.7), -d - 0.016), (w - 0.03, -d - 0.026),
-           (w - 0.008, -d - 0.038), (w, -d - 0.06)]
-    pts = [(z, yc + dy) for z, dy in top]
-    ys = pts[-1][1]
-    yb = min(guard_edge(x), ys - 0.06)
-    side = [(w + 0.004, ys - 0.05), (w + 0.007, lerp(ys - 0.05, yb, 0.5)), (w + 0.004, yb)]
-    return pts + side
+def build_clip():
+    bm = bmesh.new()
+    V = {}
+    for i in range(NU + 1):
+        u = i / NU
+        for j in range(-NV, NV + 1):
+            v = abs(j) / NV
+            x, z = clip_plan(u, v)
+            z = math.copysign(z, j) if j else 0.0
+            V[i, j] = bm.verts.new(BV(x, clip_h(x, z), z))
+    for i in range(NU):
+        for j in range(-NV, NV):
+            bm.faces.new((V[i, j], V[i, j + 1], V[i + 1, j + 1], V[i + 1, j]))
+    # the edge all round (left side, front, right side) gets a rolled skirt down to the measured edge
+    loop = [(i, -NV) for i in range(NU + 1)] + [(NU, j) for j in range(-NV + 1, NV + 1)] + [(i, NV) for i in range(NU - 1, -1, -1)]
+    rings = [[], [], []]
+    for k, key in enumerate(loop):
+        p = V[key].co
+        sx, sy, sz = p.x, p.z, -p.y                         # back to sim
+        a, b = V[loop[max(k - 1, 0)]].co, V[loop[min(k + 1, len(loop) - 1)]].co
+        tx, tz = b.x - a.x, -(b.y - a.y)
+        n = math.hypot(tx, tz) or 1.0
+        ox, oz = tz / n, -tx / n                            # outward in plan
+        if ox * (sx - 0.8) + oz * sz < 0:
+            ox, oz = -ox, -oz
+        on_front = key[0] == NU and abs(key[1]) < NV
+        bx, by = skirt_bottom(sx, sz, on_front)
+        bz = sz + oz * 0.01 if not on_front else sz
+        if not on_front:
+            bx = sx + ox * 0.01
+        r1 = (sx + ox * 0.008, sy - 0.018, sz + oz * 0.008)
+        r3 = (bx, by, bz)
+        r2 = (lerp(r1[0], r3[0], 0.5) + ox * 0.006, lerp(r1[1], r3[1], 0.5), lerp(r1[2], r3[2], 0.5) + oz * 0.006)
+        for r, q in zip(rings, (r1, r2, r3)):
+            r.append(bm.verts.new(BV(*q)))
+    edge = [V[k] for k in loop]
+    for a, b in zip([edge] + rings[:-1], rings):
+        for k in range(len(loop) - 1):
+            bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # crisp: the top edge all round, and the line where the fangs leave the lip
+    crease = bm.edges.layers.float.get("crease_edge") or bm.edges.layers.float.new("crease_edge")
+    for k in range(len(loop) - 1):
+        e = bm.edges.get((edge[k], edge[k + 1]))
+        if e:
+            e[crease] = 0.55
+    return bm
 
 
-CLIP_X = [0.50, 0.56, 0.62, 0.67, 0.72, 0.79, 0.88, 0.97, 1.06, 1.14, 1.21, 1.255, XF]
-FACE = [(0.016, 0.10), (0.022, 0.32), (0.014, 0.62), (0.0, 0.86), (-0.012, 1.0)]   # (x step, how far down)
-SPINE_COL, WALL_TOP, WALL_FOOT, SHOULDER_COL = 2, 6, 8, 13
-NTOP, NBOT = 0.33, 0.42                # the grille opening is a trapezoid: narrow at the top
-
-
-def corner_pull(x, z):
-    """how far the outer front corner is pulled back (plan view rounding), metres"""
-    return 0.09 * max(0.0, (z - 0.5) / (W - 0.5)) ** 2 * smooth((x - 0.98) / 0.3)
-
-
-def face_bottom(z, y_top):
-    lip = y_top - 0.05                            # a short lip over the grille opening
-    if z <= NTOP:
-        return lip
-    if z < NBOT:                                  # slanted inner edge of the fang
-        return min(lip, lerp(y_top, FACE_BOT, (z - NTOP) / (NBOT - NTOP)))
-    return min(lerp(FACE_BOT, EDGE_F, smooth((z - 0.55) / 0.12)), y_top)
-
-
-SIDE_PULL = [0.45, 0.7, 0.9]           # last three columns (the side wall, bottom up)
-
-
-def clip_rows(s):
-    rows = []
-    for x in CLIP_X:
-        half = clip_half(x)
-        n = len(half)
-        rows.append([(x - corner_pull(x, z) * (SIDE_PULL[n - 1 - k] if k >= n - 3 else 1.0), y, s * z)
-                     for k, (z, y) in enumerate(half)])
-    top = clip_half(XF)
-    n = len(top)
-    for dx, f in FACE:
-        row = []
-        for k, (z, y) in enumerate(top):
-            yb = face_bottom(z, y) if y > EDGE_F or z < NBOT else y
-            pull = corner_pull(XF, z) * (1 + 0.25 * f) * (SIDE_PULL[n - 1 - k] if k >= n - 3 else 1.0)
-            row.append((XF + dx - pull, lerp(y, yb, f), s * z))
-        rows.append(row)
-    return rows
-
-
-# one surface, left edge to right edge: mirror the right half across the centre line
-L, R = clip_rows(-1), clip_rows(1)
-rows = [list(reversed(lr[1:])) + rr for lr, rr in zip(L, R)]
-bm = grid(rows)
-ncol = len(rows[0])
-mid = len(L[0]) - 1
-crease = bm.edges.layers.float.get("crease_edge") or bm.edges.layers.float.new("crease_edge")
-CREASE = {SPINE_COL: 0.6, WALL_TOP: 0.9, WALL_FOOT: 0.9, SHOULDER_COL: 0.75}
-bm.verts.ensure_lookup_table()
-for e in bm.edges:
-    i0, i1 = e.verts[0].index, e.verts[1].index
-    r0, c0, r1, c1 = i0 // ncol, i0 % ncol, i1 // ncol, i1 % ncol
-    if c0 == c1 and abs(c0 - mid) in CREASE and max(r0, r1) <= len(CLIP_X) - 1:
-        e[crease] = CREASE[abs(c0 - mid)]         # spine edges, the step wall and the shoulders stay crisp
-    if r0 == r1 == len(CLIP_X) - 1 and abs(c0 - mid) < SHOULDER_COL - 2:
-        e[crease] = 0.45                          # the roll from the top into the front face
-clip_ob = shell("frontClip", bm, "Paint", 0.012)
-
-# diagonal fins pressed into the outer guard decks (photos: four short strakes on each corner)
-for s in (-1, 1):
-    for i in range(4):
-        x = 0.80 + i * 0.1
-        half = clip_half(x)[:14]
-        z = 0.63
-        k = next(i for i in range(len(half) - 1) if half[i + 1][0] >= z)
-        y = lerp(half[k][1], half[k + 1][1], (z - half[k][0]) / (half[k + 1][0] - half[k][0]))
-        add_box(f"fin{s}{i}", 0.13, 0.008, 0.016, "Paint", (x, y + 0.002, s * z), rot=(0, s * 0.6, 0), r=0.004, seg=2)
-
-# ---- headlights: a black pocket filling the front of the step wall between plateau and deck (big
-# parallelogram from the side, a tall triangle from the front), with the round lamp sunk in it.
-# Drawn on a flat sketch, then dropped onto the finished panel by ray casting so it hugs the wall.
+clip_ob = shell("frontClip", build_clip(), "Paint", 0.012, sub=1)
 from mathutils.bvhtree import BVHTree
 _dg = bpy.context.evaluated_depsgraph_get()
 _dg.update()
 CLIP_BVH = BVHTree.FromObject(clip_ob, _dg)
 
 
-def on_clip(x, y, s, lift=0.003, d=(-0.12, 0.0, -1.0)):
-    """drop sketch point (x, y) onto the clip, looking in from outside; returns sim point and normal"""
-    dv = Vector((d[0], d[1], s * d[2])).normalized()
-    o = Vector((x, y, s * 1.2)) - dv * 0.2
-    hit, n, _, _ = CLIP_BVH.ray_cast(BV(*o), BV(*dv))
+def drop_front(z, y, lift=0.004):
+    """a sketch point (z, y) seen from straight in front, dropped onto the clip; sim point or None"""
+    hit, n, _, _ = CLIP_BVH.ray_cast(BV(1.8, y, z), BV(-1.0, 0.0, 0.0))
     if hit is None:
-        return None, None
-    p, nn = Vector((hit.x, hit.z, -hit.y)), Vector((n.x, n.z, -n.y))
-    return p + nn * lift, nn
+        return None
+    return (hit.x + n.x * lift, hit.z + n.z * lift, -hit.y - n.y * lift)
 
 
-def on_wall(x, y, s, lift=0.003):
-    """straight in from the side onto the step wall; hits on the deck in front of it don't count"""
-    p, nn = on_clip(x, y, s, lift, d=(0.0, 0.0, -1.0))
-    if p is None or abs(p.z) > plateau_w(clip_tc(p.x)) + 0.06:
-        return None, None
-    return p, nn
+def drop_top(x, z, lift=0.004):
+    hit, n, _, _ = CLIP_BVH.ray_cast(BV(x, 2.0, z), BV(0.0, -1.0, 0.0))
+    if hit is None:
+        return None
+    return (hit.x + n.x * lift, hit.z + n.z * lift, -hit.y - n.y * lift)
 
 
+# diagonal strakes on each outer guard deck (photos: four short ribs on each corner)
+for s in (-1, 1):
+    for i in range(4):
+        x = 0.74 + i * 0.075
+        z = SIDE_EDGE(x) - 0.075
+        y = clip_h(x, z)
+        add_box(f"fin{s}{i}", 0.11, 0.008, 0.014, "Paint", (x, y + 0.003, s * z), rot=(0, s * 0.65, 0), r=0.004, seg=2)
+
+# ---- headlights: a long black pocket runs down the step between the bonnet and each guard deck,
+# full height at the back and tapering to a point at the nose, with the round lamp in its back end.
+# Placed from three photos and the scan (lamp at about 0.88, 0.94, |z| 0.46; pocket 0.71 to 1.21)
 for s in (-1, 1):
     rows = []
-    for j in range(13):                      # front of the pocket (j=0) back to its tail
-        u = j / 12
-        x = lerp(1.24, 0.82, u)
-        t = clip_tc(x)
-        lo, hi = clip_yc(x) - wall_drop(t) + 0.022, clip_yc(x) - 0.02
-        y0 = lerp(lo, hi, 0.7 * u ** 1.5)     # full height at the front, a sliver at the tail
-        row = []
-        for k in range(6):
-            p, _ = on_wall(x, lerp(y0, hi, k / 5), s)
-            row.append(tuple(p) if p else None)
+    for a in range(15):
+        x = lerp(0.71, 1.21, a / 14)
+        taper = 1.0 - smooth((x - 0.92) / 0.29) * 0.92
+        pw = PLAT_W(x)
+        row = [drop_top(x, s * (pw + RAMP * lerp(-1.0, 1.05, b / 5) * taper)) for b in range(6)]
         rows.append(row)
     rows = [r for r in rows if all(r)]
     if s < 0:
         rows = [list(reversed(r)) for r in rows]
     shell(f"headPocket{s}", grid(rows), "Plastic", 0.006, sub=1)
-    # and its front: a dark triangle on the fang face between the bonnet and the guard deck
-    rows = []
-    for j in range(6):
-        u = j / 5
-        z = lerp(NTOP + 0.005, NBOT + 0.05, u)
-        top = lerp(clip_yc(XF) - 0.03, FACE_BOT + 0.03, u ** 0.9)
-        row = []
-        for k in range(5):
-            hit, _, _, _ = CLIP_BVH.ray_cast(BV(1.7, lerp(FACE_BOT + 0.012, top, k / 4), s * z), BV(-1.0, 0.0, 0.0))
-            row.append((hit.x + 0.004, hit.z, -hit.y) if hit else None)
-        rows.append(row)
-    rows = [r for r in rows if all(r)]
-    if len(rows) > 1:
-        if s < 0:
-            rows = [list(reversed(r)) for r in rows]
-        shell(f"headPocketF{s}", grid(rows), "Plastic", 0.006, sub=1)
-    x = 1.2
-    p, nn = on_wall(x, clip_yc(x) - wall_drop(clip_tc(x)) * 0.55, s, lift=-0.004)
-    axis = (nn + Vector((1.6, 0.0, 0.0))).normalized()          # mostly forward, a little out
-    q = axis.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    for name, prof, mat_name in (("headLens", [(0.0, 0.02), (0.04, 0.016), (0.046, 0.006), (0.05, 0.0)], "HeadLens"),
-                                 ("headRing", [(0.05, -0.004), (0.055, 0.006), (0.06, 0.0)], "Chrome")):
-        bm = lathe(prof, 28)                  # built about sim +z: stand it on the lamp axis
-        bm.transform(SIM_TO_BL() @ Matrix.Translation(p) @ q)
-        link(f"{name}{s}", bm, mat_name)
-    # inner wheel-well liner, black, under the guard's lower edge and down behind the wheel
-    xs = [0.6 + i * 0.05 for i in range(12)]
-    edge = [(x, min(guard_edge(x) + 0.01, clip_yc(x) - wall_drop(clip_tc(x)) - 0.08)) for x in xs]
-    lb = grid([[(px, py, s * 0.40) for px, py in edge], [(px, py, s * (W - 0.03)) for px, py in edge]])
+    c = drop_top(0.88, s * PLAT_W(0.88), lift=0.012)
+    if c:
+        axis = Vector((1.0, 0.0, s * 0.5)).normalized()           # faces forward and a little out
+        q = axis.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        for name, prof, mat_name in (("headLens", [(0.0, 0.018), (0.036, 0.014), (0.042, 0.005), (0.045, 0.0)], "HeadLens"),
+                                     ("headRing", [(0.045, -0.004), (0.05, 0.005), (0.055, 0.0)], "Chrome")):
+            bm = lathe(prof, 28)
+            bm.transform(SIM_TO_BL() @ Matrix.Translation(Vector(c)) @ q)
+            link(f"{name}{s}", bm, mat_name)
+    # black wheel-well liner just under the guard deck, from the step out to the edge
+    xs = [0.64 + i * 0.04 for i in range(11)]
+    lb = grid([[(px, 0.83, s * 0.42) for px in xs], [(px, 0.84, s * (SIDE_EDGE(px) - 0.015)) for px in xs]])
     link(f"linerF{s}", lb, "Plastic")
 
-# ---- the grille opening: open on the real one (the frame shows through), so a dark box set well back
-add_box("grilleBlock", 0.06, 0.14, 2 * NTOP - 0.04, "Rubber", (1.2, 0.76, 0), r=0.02)
+# ---- the grille opening: open on the real one (you see the frame through it), so a dark box set back
+add_box("grilleBlock", 0.05, 0.13, 0.44, "Rubber", (1.0, 0.755, 0), r=0.02)
 
-# ---- the big black front bumper: one tall rounded moulding that wraps the nose (scan: about
-# 0.37-0.72 m high): a plain band on top, a big dark opening in the middle, a skid lip underneath
+# ---- the black front bumper (scan: top 0.68 m, front face 1.36 m, ends round off at |z| 0.42,
+# uprights either side of a low middle opening, a lower bar under it) and its tube arms
+BUMP_HW = 0.42
 bump_rows = []
-for z in (-0.56, -0.53, -0.46, -0.3, 0.0, 0.3, 0.46, 0.53, 0.56):
-    t = abs(z) / 0.56
-    back = 1.14
-    front = 1.41 - 0.07 * smooth((t - 0.6) / 0.4)
-    top, bot = FACE_BOT + 0.01 - 0.02 * t, 0.36 + 0.03 * smooth((t - 0.5) / 0.5)
-    ring = [(back, top), (front - 0.06, top + 0.004), (front - 0.01, top - 0.03), (front, top - 0.10),
-            (front - 0.01, bot + 0.1), (front - 0.05, bot + 0.01), (back + 0.02, bot)]
+for z in (-BUMP_HW, -0.40, -0.36, -0.25, 0.0, 0.25, 0.36, 0.40, BUMP_HW):
+    t = abs(z) / BUMP_HW
+    back = 1.16
+    front = 1.36 - 0.10 * smooth((t - 0.8) / 0.2)
+    top, bot = 0.685 - 0.01 * t, 0.40 + 0.02 * smooth((t - 0.6) / 0.4)
+    ring = [(back, top), (front - 0.05, top + 0.003), (front - 0.008, top - 0.025), (front, top - 0.07),
+            (front - 0.01, bot + 0.09), (front - 0.05, bot + 0.008), (back + 0.02, bot)]
     bump_rows.append([(px, py, z) for px, py in ring])
-bb = grid(bump_rows, cap_end=True, cap_start=True)
-bump = link("bumper", bb, "Plastic", subsurf=2)
-add_box("bumperOpening", 0.03, 0.14, 0.6, "Rubber", (1.405, 0.5, 0), r=0.02)
-add_box("bumperSkid", 0.2, 0.04, 0.72, "PlasticGrey", (1.3, 0.38, 0), rot=(0, 0, 0.2), r=0.015)
-for s in (-1, 1):   # the tube ends of the bumper that poke out past the nose (photos)
-    tube(f"bumperBar{s}", [(1.33, 0.6, s * 0.5), (1.33, 0.62, s * 0.66), (1.12, 0.65, s * 0.72)], 0.028, "Plastic", bend=0.1)
+bump = link("bumper", grid(bump_rows, cap_end=True, cap_start=True), "Plastic", subsurf=2)
+add_box("bumperOpening", 0.03, 0.13, 0.40, "Rubber", (1.352, 0.535, 0), r=0.02)
+add_box("bumperSkid", 0.14, 0.03, 0.56, "PlasticGrey", (1.22, 0.41, 0), rot=(0, 0, 0.2), r=0.015)
+for s in (-1, 1):
+    tube(f"bumperBar{s}", [(1.30, 0.63, s * 0.36), (1.22, 0.64, s * 0.54), (1.04, 0.65, s * 0.62)], 0.025, "Plastic", bend=0.1)
 
 # ---- black side cowl between the front guard and the cab (vent in it)
 for s in (-1, 1):
