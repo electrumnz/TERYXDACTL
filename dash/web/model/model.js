@@ -58,8 +58,11 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1a1712);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a2f22, 0.8));
-const sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
+// softer fill and a stronger sun: with more fill the red washed out to salmon pink (Sam, 16 Dec)
+scene.environmentIntensity = 0.35;
+renderer.toneMappingExposure = 0.9;
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a2f22, 0.35));
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.6);
 sun.position.set(6, 10, 4);
 sun.castShadow = !LITE;
 sun.shadow.mapSize.set(2048, 2048);
