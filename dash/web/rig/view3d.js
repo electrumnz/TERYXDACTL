@@ -43,8 +43,8 @@ function start() {
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.minDistance = 2;
   controls.maxDistance = 25;
-  scene.add(new THREE.HemisphereLight(0xfff2e0, 0x3a2c1c, 1.4));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+  scene.add(new THREE.HemisphereLight(0xfff2e0, 0x3a2c1c, 0.6));   // low fill so the red stays red
+  const sun = new THREE.DirectionalLight(0xffffff, 2.0);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 30 });

@@ -63,7 +63,7 @@ export function liveTeryx(holder, { fallback = null, view = "drivetrain", base =
     renderer.setPixelRatio(1);
     box.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xfff2e0, 0x2a2018, 2.0));
+    scene.add(new THREE.HemisphereLight(0xfff2e0, 0x2a2018, 0.9));   // low fill so the red stays red
     const key = new THREE.DirectionalLight(0xffffff, 1.6);
     key.position.set(-3, 6, 4);
     scene.add(key);
