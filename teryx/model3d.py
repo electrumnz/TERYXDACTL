@@ -284,43 +284,60 @@ def unit_samples(mu: dict, step: float = 0.012) -> list[tuple[list, str]]:
     pts = []
     gb = mu["gearbox"]
     can = mu["can"]
-    for lobe in gb["lobes"]:
-        zc, yc, r = lobe[:3]
-        lx0, lx1 = (lobe[3], lobe[4]) if len(lobe) > 4 else (gb["x0"], gb["x1"])
-        n = max(12, int(2 * math.pi * r / step))
+
+    def ring(x, r, yc, zc, what, n=None):
+        n = n or max(12, int(2 * math.pi * r / step))
         for i in range(n):
             a = 2 * math.pi * i / n
+            pts.append(([x, yc + r * math.sin(a), zc + r * math.cos(a)], what))
+
+    prisms = gb.get("cover_prisms", []) + gb.get("case_prisms", [])
+    if prisms:                                                   # the case as traced off the scan, level by level
+        for pr in prisms:
+            yz = pr["yz"]
+            for x in pr["x"]:
+                for i, (y, z) in enumerate(yz):
+                    y1, z1 = yz[(i + 1) % len(yz)]
+                    k = max(1, int(math.hypot(y1 - y, z1 - z) / step))
+                    for j in range(k):
+                        t = j / k
+                        pts.append(([x, y + (y1 - y) * t, z + (z1 - z) * t], "gearbox"))
+    else:
+        for lobe in gb["lobes"]:
+            zc, yc, r = lobe[:3]
+            lx0, lx1 = (lobe[3], lobe[4]) if len(lobe) > 4 else (gb["x0"], gb["x1"])
             for x in (lx0, (lx0 + lx1) / 2, lx1):
-                pts.append(([x, yc + r * math.sin(a), zc + r * math.cos(a)], "gearbox"))
-    n = max(16, int(2 * math.pi * can["r"] / step))
+                ring(x, r, yc, zc, "gearbox")
+    fb = mu.get("front_bell")
+    if fb:                                                       # round front bell and its four bolt lugs
+        for x in (fb["x0"], fb["x2"]):
+            ring(x, fb["r"], 0, can["z"], "motor front bell")
+            for a in fb["lugs_deg"]:
+                a = math.radians(a)
+                ring(x, fb["lug_r"], fb["lug_d"] * math.sin(a), can["z"] + fb["lug_d"] * math.cos(a), "motor front bell", 8)
     x0 = can.get("x0", gb["x1"])
     x1 = x0 + can["len"]
     nx = max(2, int((x1 - x0) / step))
     for j in range(nx + 1):
-        x = x0 + (x1 - x0) * j / nx
-        for i in range(n):
-            a = 2 * math.pi * i / n
-            pts.append(([x, can["r"] * math.sin(a), can["z"] + can["r"] * math.cos(a)], "motor can"))
+        ring(x0 + (x1 - x0) * j / nx, can["r"], 0, can["z"], "motor can")
     tf = mu.get("tail_flange")
-    if tf:                                                       # square end bell: its edges
-        h = tf["size"] / 2
-        m = max(4, int(tf["size"] / step))
+    if tf:                                                       # round end bell and its four ears
         for x in (tf["x0"], tf["x1"]):
-            for i in range(m + 1):
-                t = -h + 2 * h * i / m
-                for y, z in ((t, -h), (t, h), (-h, t), (h, t)):
-                    pts.append(([x, y, can["z"] + z], "motor end bell"))
+            ring(x, tf["r"], 0, can["z"], "motor end bell")
+            for a in tf.get("ears_deg", []):
+                a = math.radians(a)
+                ring(x, tf["ear_r"], tf["ear_d"] * math.sin(a), can["z"] + tf["ear_d"] * math.cos(a), "motor end bell", 8)
         x1 = tf["x1"]
-    # end discs of the can
-    for rr in (can["r"] * 0.5, can["r"] * 0.9):
-        for i in range(n):
-            a = 2 * math.pi * i / n
-            pts.append(([x1, rr * math.sin(a), can["z"] + rr * math.cos(a)], "motor can"))
+    ec = mu.get("end_cap")
+    if ec:
+        x1 += ec["len"]
+        ring(x1, ec["r"], 0, can["z"], "motor end cover")
+    else:
+        for rr in (can["r"] * 0.5, can["r"] * 0.9):
+            ring(x1, rr, 0, can["z"], "motor can")
     ob = mu["output_boss"]
-    for xx in (-ob["len"], gb["x1"] + ob["len"]):
-        for i in range(16):
-            a = 2 * math.pi * i / 16
-            pts.append(([xx, ob["r"] * math.sin(a), ob["r"] * math.cos(a)], "output boss"))
+    for xx in (gb["x0"] - ob.get("len_far", ob["len"]), gb["x1"] + ob["len"]):
+        ring(xx, ob["r"], 0, 0, "output boss", 16)
     return pts
 
 
@@ -358,8 +375,10 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
         f = unit_frame(dir_, side, roll, x_face, axis_y)
         out_r = f([0, 0, 0]) if dir_ > 0 else f([gb_t, 0, 0])
         out_f = f([gb_t, 0, 0]) if dir_ > 0 else f([0, 0, 0])
-        out_r = add(out_r, [-mu["output_boss"]["len"], 0, 0])
-        out_f = add(out_f, [mu["output_boss"]["len"], 0, 0])
+        ob = mu["output_boss"]                                    # boss sticks out further on the motor side
+        far, near = ob.get("len_far", ob["len"]), ob["len"]
+        out_r = add(out_r, [-(far if dir_ > 0 else near), 0, 0])
+        out_f = add(out_f, [near if dir_ > 0 else far, 0, 0])
         if out_f[0] >= front_end[0] - 0.08:
             continue
         # clearances to the bay
@@ -379,6 +398,7 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
         can = mu["can"]
         cx0 = can.get("x0", gb_t)
         cx1 = mu["tail_flange"]["x1"] if mu.get("tail_flange") else cx0 + can["len"]
+        cx1 += mu.get("end_cap", {}).get("len", 0)
         c0, c1 = f([cx0, 0, can["z"]]), f([cx1, 0, can["z"]])
         # beside the can the shaft is a plain spinning tube; its U-joint is at the far end
         sh = dt["front_prop"] if dir_ > 0 else dt["rear_stub"]
@@ -631,16 +651,17 @@ def doc(r: dict) -> str:
     w("suspension moves on its real pivots, solved from the hard points, not just slid up and down.")
     w("It also writes `dash/web/model/data/teryx-parts.glb` for the [3D model page](https://electrumnz.github.io/TERYXDACTL/model/).")
     w("With `--scan` and `--motor-scan` it adds Sam's scans as see-through ghosts to the .blend only")
-    w("(`tools/scan/motor_align.py` puts the motor scan in the motor's own frame). The drawn motor")
-    w("sits inside its scan to within about 1 cm.")
+    w("(`tools/scan/motor_square.py` squares the motor scan up in the motor's own frame without bending it). The drawn motor")
+    w("matches its scan to within 5 mm over about nine tenths of the faces you can see, and every mount hole sits on the scan's hole.")
     w("")
     w("## What the motor unit is")
     w("")
-    w("Measured off Sam's scan of it (5 Dec 2026) and the photos:")
+    w("Measured off Sam's scan of it (5 Dec 2026), squared up without bending it, and checked against the photos:")
     w("")
     mu = m["motor_unit"]
-    w(f"- Finned AC motor can about {mm(2 * mu['can']['r'])} across and {mm(mu['can']['len'])} long.")
-    w(f"- Reduction box on one end, {mm(mu['gearbox']['x1'])} thick and about 350 mm long, with the "
+    w(f"- Finned AC motor can about {mm(2 * mu['can']['r'])} across and {mm(mu['can']['len'])} long, "
+      f"with a round end bell {mm(2 * mu['tail_flange']['r'])} across.")
+    w(f"- Reduction box on one end, about {mm(mu['gearbox']['x1'])} thick at the output and about 350 mm long, with the "
       f"**output shaft parallel to the motor, {mm(mu['can']['z'])} to one side, at the same height**.")
     w("- The output has a splined bore on **both faces** of the box (one beside the motor, one on the")
     w("  far face). So it can drive forwards and backwards at once, like a transfer case. That's how it")

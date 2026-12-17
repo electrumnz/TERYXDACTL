@@ -12,6 +12,9 @@ motor against the real one. The scan stays out of the repo (it shows the yard).
 How it works: fit the ground plane under the motor, keep what stands above it
 in the biggest blob, turn it so the motor's axis runs along x (--turn, degrees,
 found by eye from a top view), then shift it so the output shaft is the origin.
+
+NOT FOR MEASURING: this lines the scan up with the sloping ground, which leans every face by 4 to 6
+degrees. For sizes and hole positions use tools/scan/motor_square.py, which only turns and shifts the scan.
 """
 import argparse
 import math
