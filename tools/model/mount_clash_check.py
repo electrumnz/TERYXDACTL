@@ -1,0 +1,117 @@
+"""Do the motor mounts and cradle cut through anything?
+
+Loads the parts model and looks for places where the surfaces of the mount parts (MotorMount, MotorMountBeams,
+MotorCradle) cross the surfaces of the motor unit, the shafts, or the bay limits (rails, skid, cross members).
+Parts that only rest against each other (a plate flat on its bosses, a joint plate sitting on a chassis rail)
+are not clashes: the mount parts are shrunk by 1.5 mm all round before the test, so only a real overlap counts.
+
+    python3.13 tools/model/mount_clash_check.py [dash/web/model/data/teryx-parts.glb]
+
+Add --gaps to list the tight spots (closest approach of each pair under 30 mm; vertex to surface, so a rough figure).
+Add --selftest to prove the check works: it pushes a test bar through the motor can and must report it.
+
+Prints one line per clash with where it is (vehicle frame: x forward, y up, z right, metres) and exits 1 if any.
+"""
+import sys
+
+import bpy
+import bmesh
+import yaml
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+ROOT = __file__.rsplit("/tools/", 1)[0]
+glb = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].endswith(".glb") else ROOT + "/dash/web/model/data/teryx-parts.glb"
+MODEL = yaml.safe_load(open(ROOT + "/config/teryx-model.yaml"))
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=glb)
+OURS = ("MotorMount", "MotorMountBeams", "MotorCradle")
+THEIRS = ("Motor", "GearCover", "GearFasteners", "MotorFrontBell", "MotorCan", "MotorEndBell", "MotorEndCover", "MotorTerminals",
+          "CouplerFront", "CouplerRear", "PropFront", "PropRear", "FinalRear")
+
+
+def sim(v):
+    return Vector((v.x, v.z, -v.y))
+
+
+def tree(ob, shrink=0.0):
+    """shrink: pull every surface in by this much first, so parts that only rest on each other no longer touch"""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.transform(ob.matrix_world)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.normal_update()
+    if shrink:
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bm.normal_update()
+        moves = []
+        for v in bm.verts:                                        # move each corner back along every face direction that meets there
+            dirs = []
+            for f in v.link_faces:
+                if f.calc_area() > 1e-10 and not any(f.normal.dot(d) > 0.87 for d in dirs):
+                    dirs.append(f.normal.copy())
+            moves.append(sum(dirs, Vector()) * shrink)
+        for v, m in zip(bm.verts, moves):
+            v.co -= m
+        bm.normal_update()
+    return bm, BVHTree.FromBMesh(bm, epsilon=0.0)
+
+
+def box_tree(centre, size):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co = Vector((centre[0] + v.co.x * size[0], -(centre[2] + v.co.y * size[2]), centre[1] + v.co.z * size[1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.normal_update()
+    return bm, BVHTree.FromBMesh(bm, epsilon=0.0)
+
+
+objs = {o.name: o for o in bpy.context.scene.objects if o.type == "MESH"}
+others = {n: tree(objs[n]) for n in THEIRS if n in objs}
+for ob in MODEL["bay"]["obstacles"]:
+    if ob["id"].startswith(("seat", "console")):
+        continue                                                  # these come out for the lift
+    others["bay:" + ob["id"]] = box_tree(ob["centre"], ob["size"])
+
+DEEP = 0.0015
+
+ours = {n: tree(objs[n], shrink=DEEP) for n in OURS}
+if "--selftest" in sys.argv:
+    bb = [objs["MotorCan"].matrix_world @ Vector(c) for c in objs["MotorCan"].bound_box]
+    c = sim(sum(bb, Vector()) / 8)
+    ours = {"TestBar": box_tree((c.x, c.y - 0.08, c.z), (0.05, 0.05, 0.4))}
+
+bad = 0
+for n, (bm, t) in ours.items():
+    bm.faces.ensure_lookup_table()
+    for on, (obm, ot) in others.items():
+        obm.faces.ensure_lookup_table()
+        pts = []
+        for i, j in t.overlap(ot):
+            pts.append(sim(bm.faces[i].calc_center_median()))
+        if pts:
+            bad += 1
+            lo = [min(p[i] for p in pts) for i in range(3)]
+            hi = [max(p[i] for p in pts) for i in range(3)]
+            print(f"CLASH {n} x {on}: {len(pts)} crossings, "
+                  f"x {lo[0]:.3f}..{hi[0]:.3f}  y {lo[1]:.3f}..{hi[1]:.3f}  z {lo[2]:.3f}..{hi[2]:.3f}")
+if "--gaps" in sys.argv:                                          # the tight spots: closest approach of each pair under 30 mm
+    full = {n: tree(objs[n]) for n in OURS}
+    for n, (bm, t) in full.items():
+        for on, (obm, ot) in others.items():
+            best = None
+            for a, bt in ((bm, ot), (obm, t)):
+                for v in a.verts:
+                    hit = bt.find_nearest(v.co, 0.03)
+                    if hit[0] is not None and (best is None or hit[3] < best[0]):
+                        best = (hit[3], sim((v.co + hit[0]) / 2))
+            if best and best[0] > 0.0005:
+                print(f"GAP {n} to {on}: {best[0] * 1000:.0f} mm at x {best[1].x:.3f} y {best[1].y:.3f} z {best[1].z:.3f}")
+print("mount clash check:", "no clashes" if not bad else f"{bad} clashing pairs")
+if "--selftest" in sys.argv:
+    print("selftest:", "PASS, the test bar through the motor can was caught" if bad else "FAIL, the test bar was missed")
+    sys.exit(0 if bad else 1)
+sys.exit(1 if bad else 0)

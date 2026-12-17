@@ -218,19 +218,32 @@ bay:
     - {id: console, centre: [-0.12, 0.66, 0.0], size: [0.50, 0.04, 0.14], what: "centre console floor"}
 
 # Mounts for the motor unit (planned, not on the vehicle yet; Sam makes them in place).
-# Three plates bolt to the holes in motor_unit.mount_holes, each with a tab straight down onto its
-# own 50x50x3 SHS beam (A under P, C under E, B under M) on rubber bushes. The beams sit between
-# the lower rails, flush with their tops, and bolt to them through end plates. The gearbox sits
-# only ~2 cm over the skid, so A and C are stubs off one rail that stop beside the case; B runs
-# full width under the motor's end bell.
+# Sam (17 Dec 2026): no welding. A cradle in 50x50x3 SHS that drops into the bay as one piece with the motor on
+# it, bolted to the chassis rectangle where the engine sat (not the old engine mount points).
+# - Three flat plates bolt to the holes in motor_unit.mount_holes: P and M in 10 mm steel, E in 6 mm.
+# - Beams A and B are stubs off the side members, right behind plates P and M. Each plate's bottom edge bolts
+#   flat to the beam's face over 10 mm packers (the packers clear the heads of the motor bolts), with M10 bolts
+#   through the beam into holes tapped in the plate.
+# - Plate E reaches the left side member itself, so there is no beam C: a lug on the plate passes over the member
+#   and a 40x40x4 angle cleat joins them.
+# - Every tube joint: 6 mm L or T plates top and bottom, M10 8.8 through bolts with crush tubes. The four corner
+#   top plates carry on over the chassis rails and bolt down to them.
+# - The gearbox and motor hang below the top of the cradle, so no beam can pass under them, and the rear shaft
+#   runs through where a rear cross member would go, so the cradle is open at the back.
+# Every bay size here (rail spacing and height, skid height, shaft heights) is still a guess.
 mounts:
-  beam: {size: 0.05, top: 0.36, note: "50x50x3 SHS"}
+  beam: {size: 0.05, top: 0.37, note: "50x50x3 SHS, top level with the top of the chassis rails"}
+  packer: 0.010
+  cradle: {side_z: 0.295, front_x: -0.095, gusset: 0.006, rail_z: 0.36, corner: [0.13, 0.10], bolt: "M10 8.8 with crush tubes"}
   plate: {thick: 0.010, note: "10 mm steel flat bar (P, M); 6 mm is enough for E"}
-  bush_h: 0.025
+  beams:      # side: which side member it comes off (+1 right, -1 left); end_z: where the stub stops; lap_z: bolts into the plate
+    A: {plate: P, side: 1, end_z: -0.03, lap_z: [0.045, 0.09], note: "stops short of the motor can"}
+    B: {plate: M, side: -1, end_z: -0.055, lap_z: [-0.218, -0.14, -0.075], note: "stops short of the rear shaft"}
   plates:     # ring-shaped plates: centre (y, z) in the motor frame, inner radius, outer box (y0, y1, z0, z1), angle span (deg, 0 = +z, 90 = +y)
-    P: {beam: A, centre: [0.0, 0.0], r_in: 0.055, box: [-0.105, 0.108, -0.105, 0.02], span: [80, 278]}
-    E: {beam: C, centre: [0.0, 0.1597], r_in: 0.058, box: [-0.085, 0.05, 0.17, 0.25], span: [-85, 45]}
-    M: {beam: B, centre: [0.0, 0.1597], r_in: 0.057, box: [-0.1, 0.1, 0.06, 0.26], span: [0, 360]}
+    P: {centre: [0.0, 0.0], r_in: 0.055, box: [-0.105, 0.108, -0.105, 0.02], span: [80, 278]}
+    E: {centre: [0.0, 0.1597], r_in: 0.058, box: [-0.085, 0.05, 0.17, 0.25], span: [-85, 45], thick: 0.006,
+        lug: {side: -1, h: 0.05, cleat: [0.004, 0.04]}}
+    M: {centre: [0.0, 0.1597], r_in: 0.057, box: [-0.1, 0.1, 0.06, 0.26], span: [0, 360]}
 
 # Everything else, one entry per part. shape: box (size x y z), cyl (r, len,
 # axis), tube (from, to, r). `layer` groups parts in the viewer. `wiring`
