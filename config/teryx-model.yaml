@@ -140,6 +140,8 @@ motor_unit:
     extra:
       E1: {at: [0.012, 0.078, 0.028], face: -1, sure: true}
       E2: {at: [0.112, 0.055, 0.236], face: -1, sure: false}
+      P5: {at: [0.107, 0.072, -0.071], face: 1, sure: false}
+      P6: {at: [0.109, -0.077, -0.081], face: 1, sure: false}
     M: {face: 1, M1: [0.44, 0.078, 0.207], M2: [0.444, 0.07, 0.139], M3: [0.443, 0.055, 0.072], M4: [0.443, 0.045, 0.206], M5: [0.444, -0.023, 0.219], M6: [0.443, -0.053, 0.232], M7: [0.442, -0.07, 0.165], M8: [0.443, -0.047, 0.098], M9: [0.443, -0.08, 0.098]}   # moved onto the end cover centre (scan AX y -0.024): two rings, r 0.071 and 0.096
   spline_bore_r: {v: 0.0125, src: guess, note: "no spline or bolt pattern in the scan: count and measure it"}
   feet_y: -0.123                   # bottom of the case below the output axis (scan)
