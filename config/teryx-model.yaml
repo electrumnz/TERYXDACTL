@@ -228,13 +228,14 @@ bay:
 #   and a 40x40x4 angle cleat joins them.
 # - Every tube joint: 6 mm L or T plates top and bottom, M10 8.8 through bolts with crush tubes. The four corner
 #   top plates carry on over the chassis rails and bolt down to them.
+# - Plate F (front) picks up the spare hole E1 over a spacer and bolts flat to the back of the front cross member.
 # - The gearbox and motor hang below the top of the cradle, so no beam can pass under them, and the rear shaft
 #   runs through where a rear cross member would go, so the cradle is open at the back.
 # Every bay size here (rail spacing and height, skid height, shaft heights) is still a guess.
 mounts:
   beam: {size: 0.05, top: 0.37, note: "50x50x3 SHS, top level with the top of the chassis rails"}
   packer: 0.010
-  cradle: {side_z: 0.295, front_x: -0.095, gusset: 0.006, rail_z: 0.36, corner: [0.13, 0.10], bolt: "M10 8.8 with crush tubes"}
+  cradle: {side_z: 0.295, front_x: -0.095, gusset: 0.006, rail_z: 0.36, corner: [0.13, 0.085], bolt: "M10 8.8 with crush tubes"}
   plate: {thick: 0.010, note: "10 mm steel flat bar (P, M); 6 mm is enough for E"}
   beams:      # side: which side member it comes off (+1 right, -1 left); end_z: where the stub stops; lap_z: bolts into the plate
     A: {plate: P, side: 1, end_z: -0.03, lap_z: [0.045, 0.09], note: "stops short of the motor can"}
@@ -244,6 +245,10 @@ mounts:
     E: {centre: [0.0, 0.1597], r_in: 0.058, box: [-0.085, 0.05, 0.17, 0.25], span: [-85, 45], thick: 0.006,
         lug: {side: -1, h: 0.05, cleat: [0.004, 0.04]}}
     M: {centre: [0.0, 0.1597], r_in: 0.057, box: [-0.1, 0.1, 0.06, 0.26], span: [0, 360]}
+  # Sam (17 Dec 2026): a plate on the spare E hole (E1, the tapped boss above the output on the far cover), straight
+  # onto the front cross member, with spacers on the transfer case side. The plate lies flat on the back of the
+  # cross member, `gap` clear of the cover, with a hole round the output; the cross member moves to suit.
+  front_plate: {holes: [E1], thick: 0.010, gap: 0.006, centre: [0.0, 0.0], r_in: 0.045, top: 0.104, half_w: 0.055, lap_z: [-0.03, 0.03]}
 
 # Everything else, one entry per part. shape: box (size x y z), cyl (r, len,
 # axis), tube (from, to, r). `layer` groups parts in the viewer. `wiring`

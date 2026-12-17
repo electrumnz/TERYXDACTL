@@ -54,31 +54,31 @@
   "items": [
    {
     "label": "Motor unit clearance to the bay",
-    "value": "11 mm (motor end cover to cross member behind the seats)",
+    "value": "10 mm (motor front bell to skid plate (top face))",
     "ok": true,
     "focus": "Motor"
    },
    {
     "label": "Prop shaft gap to the motor can",
-    "value": "24 mm",
+    "value": "23 mm",
     "ok": true,
     "focus": "Motor"
    },
    {
     "label": "Rear shaft angle off the output",
-    "value": "8.2 deg",
-    "ok": false,
+    "value": "6.0 deg",
+    "ok": true,
     "focus": "PropRear"
    },
    {
     "label": "Front shaft angle off the output",
-    "value": "11.3 deg",
+    "value": "8.4 deg",
     "ok": false,
     "focus": "PropFront"
    },
    {
     "label": "Lowest point of the motor unit",
-    "value": "323 mm off the ground",
+    "value": "315 mm off the ground",
     "ok": true,
     "focus": "Motor"
    },

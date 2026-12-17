@@ -670,6 +670,42 @@ for key, pi in plate_info.items():
 # the cradle: two side members and a front cross member. It is open at the back, because the rear shaft runs
 # through where a rear cross member would go. Beam B closes most of it on the motor side.
 xf = CR["front_x"]
+FP = MT.get("front_plate")
+if FP:                                                                       # plate F: spare E hole(s) straight onto the front cross member
+    o_v = UM @ Vector((0, 0, 0))
+    fwd = (UM.to_3x3() @ Vector((-1, 0, 0))).x                               # which way the far face looks along the vehicle
+    th = FP["thick"]
+    y0 = (BTOP - BEAM + 0.005) - o_v.y                                       # plate bottom just above the bottom of the cross member
+    to_unit = (S2B() @ UM).inverted()
+    cover_x = 0.0                                                            # how far the built case stands out under the plate (motor frame)
+    for _n in ("Motor", "GearCover", "GearFasteners"):
+        _o = bpy.data.objects[_n]
+        for _v in _o.data.vertices:
+            q = to_unit @ (_o.matrix_world @ _v.co)
+            if (y0 < q.y < FP["top"] and abs(q.z) < FP["half_w"]
+                    and math.hypot(q.y - FP["centre"][0], q.z - FP["centre"][1]) > FP["r_in"]):
+                cover_x = min(cover_x, q.x)
+    back_x = cover_x - FP["gap"]                                             # motor frame: the plate's face nearest the case
+    bm, outline = p_ring_plate(UM, back_x, -1, th, FP["centre"], FP["r_in"], [y0, FP["top"], -FP["half_w"], FP["half_w"]], [0, 360])
+    mpcs.append((bm, "NewPart"))
+    x_in, x_out = (UM @ Vector((back_x, 0, 0))).x, (UM @ Vector((back_x - th, 0, 0))).x
+    xf = x_out + fwd * BEAM / 2                                              # the cross member sits hard against the plate
+    for hk in FP["holes"]:
+        hv = MU["mount_holes"]["extra"][hk]["at"]
+        hs = MU["mount_holes"]["sizes"][hk]
+        sp = hv[0] - back_x                                                  # spacer between the boss and the plate
+        mpcs.append((p_cyl(UM @ Vector((hv[0], hv[1], hv[2])), UM @ Vector((back_x, hv[1], hv[2])), hs["boss_r"], 16), "Mount"))
+        mpcs.append((p_cyl(UM @ Vector((hv[0] + 0.012, hv[1], hv[2])), UM @ Vector((back_x - th, hv[1], hv[2])), hs["hole_r"] * 0.95, 10), "DarkAlloy"))
+        mpcs.append((p_cyl(UM @ Vector((back_x - th, hv[1], hv[2])), UM @ Vector((back_x - th - hs["hole_r"] * 1.3, hv[1], hv[2])), hs["hole_r"] * 1.7, 6), "DarkAlloy"))
+        mount_log.append(f"plate F hole {hk}: {_edge_gap(hv[1], hv[2], outline) * 1000:.0f} mm of plate outside it, spacer {sp * 1000:.0f} mm long")
+    yl = BTOP - BEAM / 2
+    far = xf + fwd * BEAM / 2
+    for lz in FP["lap_z"]:                                                   # M10 through the cross member into holes tapped in the plate
+        mpcs.append((p_cyl((far + fwd * 0.0064, yl, lz), (x_in, yl, lz), 0.005, 8), "DarkAlloy"))
+        mpcs.append((p_cyl((far + fwd * 0.0064, yl, lz), (far, yl, lz), 0.009, 6), "DarkAlloy"))
+        loc = UM.inverted() @ Vector((x_in, yl, lz))
+        inside = _in_poly(loc.y, loc.z, outline) and math.hypot(loc.y - FP["centre"][0], loc.z - FP["centre"][1]) > FP["r_in"] + 0.008
+        mount_log.append(f"front cross member bolt at z {lz * 1000:.0f}: " + ("in plate F" if inside else "** NOT IN PLATE F **"))
 x_hi = xf + BEAM / 2
 x_lo = min(beam_x.values()) - BEAM / 2
 for sgn in (-1, 1):
@@ -700,6 +736,7 @@ cradle["note"] = ("Bolt-together drop-in cradle, 50 x 50 x 3 SHS, outside %d x %
                   % (round(LEG_S * 1000), round(LEG_C * 1000), nbolts[0])
                   + " The four corner top plates reach over the chassis rails and bolt down to them."
                   + " Plates P and M bolt flat to beams A and B over 10 mm packers; plate E sits on the left side member with an angle cleat."
+                  + (" Plate F on the spare E hole bolts flat to the back of the front cross member, with a spacer at the hole." if FP else "")
                   + " Bay sizes are still guesses.")
 print("CRADLE", cradle["note"])
 print("CRADLE x %.3f..%.3f, beams" % (x_lo, x_hi), {k: round(v, 3) for k, v in beam_x.items()}, "front", xf)

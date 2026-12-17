@@ -369,7 +369,7 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
     best = None
     ys = [0.36 + 0.01 * i for i in range(15)]                      # output shaft height 0.36 .. 0.50
     xs = [rear_end[0] + 0.06 + 0.02 * i for i in range(35)]       # rearmost face position
-    for axis_y, x_r in product(ys, xs):
+    def evaluate(axis_y, x_r):
         # x_r is the rearmost gearbox face; work out the local origin face for this direction
         x_face = x_r if dir_ > 0 else x_r + gb_t
         f = unit_frame(dir_, side, roll, x_face, axis_y)
@@ -380,7 +380,7 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
         out_r = add(out_r, [-(far if dir_ > 0 else near), 0, 0])
         out_f = add(out_f, [near if dir_ > 0 else far, 0, 0])
         if out_f[0] >= front_end[0] - 0.08:
-            continue
+            return None
         # clearances to the bay
         clear, worst = 9.0, ""
         for p, what in samples:
@@ -390,7 +390,7 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
                 if d < clear:
                     clear, worst = d, f"{what} to {ob['what']}"
         if clear < 0.0:
-            continue
+            return None
         # shafts: from each output to the stub / prop end, angle off the output axis
         ang_r = angle_between(sub(rear_end, out_r), [-1, 0, 0])
         ang_f = angle_between(sub(front_end, out_f), [1, 0, 0])
@@ -410,7 +410,7 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
         low = min(f(p)[1] for p, _ in samples)
         score = (clear < 0.01, shaft_gap < 0.01, max(ang_r, ang_f) > ok_ang,
                  round(max(ang_r, ang_f), 1), -round(min(clear, shaft_gap), 3))
-        cand = {
+        return {
             "dir": dir_, "side": side, "roll": roll, "x_rear_face": round(x_r, 3), "axis_y": round(axis_y, 3),
             "x_face": round(x_face, 3), "out_rear": [round(c, 3) for c in out_r], "out_front": [round(c, 3) for c in out_f],
             "ang_rear": round(ang_r, 1), "ang_front": round(ang_f, 1),
@@ -419,8 +419,17 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
             "lowest": round(low, 3), "score": score,
             "ok": max(ang_r, ang_f) <= max_ang and shaft_gap >= 0.01 and clear >= 0.01,
         }
-        if best is None or score < best["score"]:
+
+    for axis_y, x_r in product(ys, xs):
+        cand = evaluate(axis_y, x_r)
+        if cand and (best is None or cand["score"] < best["score"]):
             best = cand
+    if best is not None:                                          # then creep down a millimetre at a time: outputs as low as they go
+        y0 = best["axis_y"]
+        for k in range(1, 10):
+            cand = evaluate(round(y0 - 0.001 * k, 3), best["x_rear_face"])
+            if cand and cand["score"] < best["score"]:
+                best = cand
     if best is None:
         return {"dir": dir_, "side": side, "roll": roll, "ok": False, "none": True}
     return best
