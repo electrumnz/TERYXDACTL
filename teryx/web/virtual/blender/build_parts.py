@@ -220,15 +220,21 @@ def set_parent(ob, parent):
     ob.matrix_basis = parent.matrix_world.inverted() @ w
 
 
-# ------------------------------------------------------------------ bodywork from build_teryx, one object per material
+# ------------------------------------------------------------------ bodywork from build_teryx, one object per PART
 def merge_group(objs, prefix, layer, pivot=None):
+    """build_teryx tags every object with the real-world part it belongs to (ob["part"]); each part stays its own
+    object here, named <group>_<part> (Body_FrontClip, Tray_Tailgate, WheelF_Tyre ...), with the part's own layer
+    and where its shape comes from (ob["src"]: scan / not in scan)."""
     dg = bpy.context.evaluated_depsgraph_get()
     dg.update()
-    by_mat = {}
+    by_part = {}
     for ob in objs:
-        by_mat.setdefault(ob.active_material.name, []).append(ob)
+        pname = ob.get("part") or ob.active_material.name
+        if pname.startswith(prefix) and len(pname) > len(prefix):
+            pname = pname[len(prefix):]                       # WheelFTyre -> WheelF_Tyre
+        by_part.setdefault((pname, ob.active_material.name), []).append(ob)
     out = []
-    for mname, obs in by_mat.items():
+    for (pname, mname), obs in by_part.items():
         big = bmesh.new()
         for ob in obs:
             me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
@@ -245,7 +251,9 @@ def merge_group(objs, prefix, layer, pivot=None):
         for e in big.edges:
             if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(48):
                 e.smooth = False
-        name = f"{prefix}_{mname}"
+        name = f"{prefix}_{pname}"
+        if sum(1 for k in by_part if k[0] == pname) > 1:      # a part in two materials (seat: vinyl + panel)
+            name += "_" + mname
         me = bpy.data.meshes.new(name)
         if pivot is not None:
             big.transform(Matrix.Translation(-BV(*pivot)))
@@ -256,7 +264,8 @@ def merge_group(objs, prefix, layer, pivot=None):
         coll.objects.link(ob)
         if pivot is not None:
             ob.location = BV(*pivot)
-        ob["layer"] = layer
+        ob["layer"] = obs[0].get("part_layer") or layer
+        ob["src"] = obs[0].get("src") or "scan"
         OBJS[name] = ob
         out.append(ob)
     for ob in objs:
