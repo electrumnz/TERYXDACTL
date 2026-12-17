@@ -24,8 +24,8 @@ sits inside its scan to within about 1 cm.
 
 Measured off Sam's scan of it (5 Dec 2026) and the photos:
 
-- Finned AC motor can about 206 mm across and 310 mm long.
-- Reduction box on one end, 160 mm thick and about 350 mm long, with the **output shaft parallel to the motor, 152 mm to one side, at the same height**.
+- Finned AC motor can about 216 mm across and 190 mm long.
+- Reduction box on one end, 120 mm thick and about 350 mm long, with the **output shaft parallel to the motor, 152 mm to one side, at the same height**.
 - The output has a splined bore on **both faces** of the box (one beside the motor, one on the
   far face). So it can drive forwards and backwards at once, like a transfer case. That's how it
   fits a Teryx: rear face to the rear final drive, front face to the front prop shaft.
@@ -37,19 +37,19 @@ Measured off Sam's scan of it (5 Dec 2026) and the photos:
 
 ## Best place for it
 
-**Motor towards the back, on the driver side (left), rolled up 20 deg**, output shaft on the centre line, 420 mm off the ground, rear face of the box at x = -0.280 m.
+**Motor towards the back, on the driver side (left), rolled up 40 deg**, output shaft on the centre line, 420 mm off the ground, rear face of the box at x = -0.260 m.
 
 | Check | Result | OK? |
 |---|---|---|
-| Motor unit clearance to the bay | 11 mm (gearbox to skid plate (top face)) | yes |
-| Prop shaft gap to the motor can | 17 mm | yes |
-| Rear shaft angle off the output | 5.7 deg | yes |
-| Front shaft angle off the output | 9.5 deg | **no** |
-| Lowest point of the motor unit | 316 mm off the ground | yes |
+| Motor unit clearance to the bay | 15 mm (gearbox to skid plate (top face)) | yes |
+| Prop shaft gap to the motor can | 18 mm | yes |
+| Rear shaft angle off the output | 5.0 deg | yes |
+| Front shaft angle off the output | 7.6 deg | **no** |
+| Lowest point of the motor unit | 320 mm off the ground | yes |
 | Front CV angles (inner / outer), full travel + lock | 16.8 / 35.3 deg | yes |
 | Rear CV angles (inner / outer), full travel | 16.3 / 16.9 deg | yes |
-| New rear coupler shaft, output to the rear stub's yoke | 201 mm long | |
-| New front shaft, output to the front prop shaft's end | 122 mm long | |
+| New rear coupler shaft, output to the rear stub's yoke | 231 mm long | |
+| New front shaft, output to the front prop shaft's end | 151 mm long | |
 
 Both outputs are splined bores, so both shafts need a male spline at the box end to match it,
 and a yoke or spline at the other end to match the Kawasaki parts. A driveline shop can make
@@ -65,12 +65,12 @@ the breather and drain plug before doing that).
 
 | Option | Fits? | Clearance | Shaft gap to can | Shaft angle rear / front | Lowest point |
 |---|---|---|---|---|---|
-| motor towards the back, on the driver side (left), rolled up 20 deg | yes | 11 mm | 17 mm | 5.7 / 9.5 deg | 316 mm |
-| motor towards the back, on the driver side (left), rolled up 40 deg | yes | 11 mm | 23 mm | 5.7 / 9.5 deg | 316 mm |
-| motor towards the back, on the driver side (left) | yes | 10 mm | 10 mm | 5.7 / 9.5 deg | 315 mm |
-| motor towards the front, on the passenger side (right), rolled up 40 deg | yes | 11 mm | 27 mm | 14.0 / 14.0 deg | 336 mm |
-| motor towards the front, on the passenger side (right), rolled up 20 deg | no | 11 mm | 17 mm | 26.6 / 4.1 deg | 316 mm |
-| motor towards the front, on the passenger side (right) | no | 10 mm | 10 mm | 26.6 / 4.1 deg | 315 mm |
+| motor towards the back, on the driver side (left), rolled up 40 deg | yes | 15 mm | 18 mm | 5.0 / 7.6 deg | 320 mm |
+| motor towards the back, on the driver side (left), rolled up 20 deg | yes | 15 mm | 12 mm | 5.0 / 7.6 deg | 320 mm |
+| motor towards the front, on the passenger side (right), rolled up 20 deg | yes | 10 mm | 12 mm | 7.6 / 5.0 deg | 320 mm |
+| motor towards the front, on the passenger side (right), rolled up 40 deg | yes | 10 mm | 18 mm | 7.6 / 5.0 deg | 320 mm |
+| motor towards the back, on the driver side (left) | no | 20 mm | 12 mm | 12.3 / 18.4 deg | 343 mm |
+| motor towards the front, on the passenger side (right) | no | 10 mm | 12 mm | 18.4 / 12.3 deg | 343 mm |
 
 ## Suspension and half shafts
 
@@ -88,7 +88,7 @@ with the suspension; only the half shafts do.
 | Static sag | 110 mm | 91 mm |
 | Worst CV angle, inner / outer | 16.8 / 35.3 deg (full travel and full lock) | 16.3 / 16.9 deg |
 
-Weight with the motor where it's placed above and two people aboard: 715 kg, 41% on the front. Centre of gravity 704 mm up.
+Weight with the motor where it's placed above and two people aboard: 715 kg, 41% on the front. Centre of gravity 706 mm up.
 
 ## Gearing
 

@@ -79,6 +79,7 @@ mat("GearCase", (0.55, 0.56, 0.57), 0.8, 0.5)
 mat("Shock", (0.75, 0.6, 0.2), 0.9, 0.3)
 mat("SpringRed", (0.5, 0.02, 0.02), 0.4, 0.35)
 mat("NewPart", (0.95, 0.42, 0.05), 0.3, 0.4)
+mat("Mount", (0.10, 0.35, 0.85), 0.3, 0.45)   # planned SHS mount beams
 mat("Added", (0.9, 0.45, 0.08), 0.1, 0.5)
 mat("Battery", (0.08, 0.2, 0.42), 0.2, 0.5)
 mat("LightLens", (0.16, 0.16, 0.17), 0.5, 0.12)     # dark lens: the dash and sim light it up
@@ -434,40 +435,101 @@ def motor_unit():
     gb, can, ob = MU["gearbox"], MU["can"], MU["output_boss"]
     pcs = []
     x0, x1 = gb["x0"], gb["x1"]
-    lobes = gb["lobes"]
-    for zc, yc, r in lobes:
-        pcs.append((p_cyl((x0, yc, zc), (x1, yc, zc), r, 28), "GearCase"))
-    for (z0, y0, r0), (z1, y1, r1) in zip(lobes, lobes[1:]):                 # web between lobes
+    lobes = [(lb[0], lb[1], lb[2], *(lb[3:5] if len(lb) > 4 else (x0, x1))) for lb in gb["lobes"]]
+    for zc, yc, r, lx0, lx1 in lobes:
+        pcs.append((p_cyl((lx0, yc, zc), (lx1, yc, zc), r, 28), "GearCase"))
+    for (z0, y0, r0, a0, a1), (z1, y1, r1, b0, b1) in zip(lobes, lobes[1:]):     # web between lobes
         h = 2 * min(r0, r1) * 0.85
-        pcs.append((p_box((x1 - x0, h, z1 - z0), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), r=0.01), "GearCase"))
-    for zc, yc, r in lobes:                                                  # bolt bosses round the joint line
+        wx0, wx1 = min(a0, b0) + 0.02, min(a1, b1)
+        pcs.append((p_box((wx1 - wx0, h, z1 - z0), ((wx0 + wx1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), r=0.01), "GearCase"))
+    cv = gb.get("cover")
+    if cv:                                                                   # cover over the motor shaft end
+        pcs.append((p_cyl((cv["x0"], 0, can["z"]), (cv["x1"], 0, can["z"]), cv["r"], 24), "GearCase"))
+    for zc, yc, r, lx0, lx1 in lobes:                                        # bolt bosses round the joint line
+        xm = (lx0 + lx1) / 2
         for a in (0.6, 2.2, 3.6, 5.2):
-            pcs.append((p_cyl((x1 * 0.45, yc + (r + 0.008) * math.sin(a), zc + (r + 0.008) * math.cos(a)),
-                              (x1 * 0.55, yc + (r + 0.008) * math.sin(a), zc + (r + 0.008) * math.cos(a)), 0.011, 8),
+            pcs.append((p_cyl((xm - 0.008, yc + (r + 0.008) * math.sin(a), zc + (r + 0.008) * math.cos(a)),
+                              (xm + 0.008, yc + (r + 0.008) * math.sin(a), zc + (r + 0.008) * math.cos(a)), 0.011, 8),
                         "GearCase"))
-    pcs.append((p_box((0.012, 0.03, 0.3), (x1 * 0.5, 0, 0.12), r=0.003), "GearCase"))    # case joint flange
     for xa, xb in ((-ob["len"], 0.0), (x1, x1 + ob["len"])):                 # output bosses, both faces
         pcs.append((p_cyl((xa, 0, 0), (xb, 0, 0), ob["r"], 24), "MotorAlloy"))
         xm = xa if xa < 0 else xb
         pcs.append((p_cyl((xm - 0.001, 0, 0), (xm + 0.001, 0, 0), 0.0125, 16), "Rubber"))
-    cx0, cx1 = x1, x1 + can["len"]
+    for holes in MU.get("mount_holes", {}).values():                         # machined pads round the mount holes
+        if not isinstance(holes, dict):
+            continue
+        face = holes["face"]
+        for k, hv in holes.items():
+            if k == "face":
+                continue
+            hx, hy, hz = hv
+            pcs.append((p_cyl((hx - face * 0.012, hy, hz), (hx, hy, hz), 0.017, 16), "MotorAlloy"))
+            pcs.append((p_cyl((hx - face * 0.0005, hy, hz), (hx + face * 0.0005, hy, hz), 0.006, 10), "Rubber"))
+    cx0 = can.get("x0", x1)
+    cx1 = cx0 + can["len"]
     pcs.append((p_cyl((cx0, 0, can["z"]), (cx1, 0, can["z"]), can["r"] * 0.93, 32), "MotorAlloy"))
     for i in range(28):                                                      # cooling fins
         a = 2 * math.pi * i / 28
         y, z = math.sin(a) * can["r"] * 0.965, can["z"] + math.cos(a) * can["r"] * 0.965
-        pcs.append((p_box((can["len"] - 0.04, 0.007, 0.007), ((cx0 + cx1) / 2, y, z), rot=(a, 0, 0), r=0.0), "MotorAlloy"))
-    for xx in (cx0 + 0.012, cx1 - 0.012):                                    # end bells
-        pcs.append((p_cyl((xx - 0.012, 0, can["z"]), (xx + 0.012, 0, can["z"]), can["r"], 32), "MotorAlloy"))
+        pcs.append((p_box((can["len"] - 0.02, 0.007, 0.007), ((cx0 + cx1) / 2, y, z), rot=(a, 0, 0), r=0.0), "MotorAlloy"))
+    pcs.append((p_cyl((cx0, 0, can["z"]), (cx0 + 0.02, 0, can["z"]), can["r"], 32), "MotorAlloy"))   # front bell
+    tf = MU.get("tail_flange")
+    if tf:                                                                   # square cast end bell
+        pcs.append((p_box((tf["x1"] - tf["x0"], tf["size"], tf["size"]), ((tf["x0"] + tf["x1"]) / 2, 0, can["z"]), r=0.012),
+                    "MotorAlloy"))
+        cx1 = tf["x1"]
+    else:
+        pcs.append((p_cyl((cx1 - 0.024, 0, can["z"]), (cx1, 0, can["z"]), can["r"], 32), "MotorAlloy"))
     pcs.append((p_cyl((cx1, 0, can["z"]), (cx1 + MU["end_cap"]["len"], 0, can["z"]), MU["end_cap"]["r"]), "Copper"))
     tp = MU["terminals"]["pos"]
     pcs.append((p_box((0.09, 0.03, 0.06), (tp[0], can["r"] + 0.005, can["z"]), r=0.004), "Plastic"))
     for i in range(3):
         pcs.append((p_cyl((tp[0] - 0.03 + 0.03 * i, can["r"] + 0.02, can["z"]),
                           (tp[0] - 0.03 + 0.03 * i, can["r"] + 0.045, can["z"]), 0.007), "Copper"))
-    fy = MU["feet_y"]
-    for zf in (-0.07, 0.2):                                                  # feet
-        pcs.append((p_box((0.05, 0.02, 0.06), (x1 * 0.5, fy + 0.01, zf), r=0.003), "GearCase"))
     return pcs
+
+
+def p_ring_plate(loc_xf, x_face, side, thick, centre, r_in, box, span, seg=40, y_min=None):
+    """flat plate in the motor frame: the ring between a hole of r_in round centre (y, z) and the box
+    (y0, y1, z0, z1), over the angle span (deg, 0 = +z, 90 = +y), from x_face out to x_face + side*thick.
+    y_min (sim): pull the outer edge in so no part of the plate hangs below it"""
+    cy, cz = centre
+    y0, y1, z0, z1 = box
+    a0, a1 = span
+    full = (a1 - a0) >= 359.9
+    n = seg if full else max(6, int(seg * (a1 - a0) / 360))
+    angs = [math.radians(a0 + (a1 - a0) * i / n) for i in range(n if full else n + 1)]
+    inner, outer = [], []
+    for a in angs:
+        dy, dz = math.sin(a), math.cos(a)
+        ts = []
+        if dy > 1e-6: ts.append((y1 - cy) / dy)
+        if dy < -1e-6: ts.append((y0 - cy) / dy)
+        if dz > 1e-6: ts.append((z1 - cz) / dz)
+        if dz < -1e-6: ts.append((z0 - cz) / dz)
+        t = max(min(ts), r_in + 0.005)
+        if y_min is not None:
+            while t > r_in + 0.01 and (loc_xf @ Vector((x_face, cy + t * dy, cz + t * dz))).y < y_min:
+                t -= 0.002
+        inner.append((cy + r_in * dy, cz + r_in * dz))
+        outer.append((cy + t * dy, cz + t * dz))
+    bm = bmesh.new()
+    xs = (x_face, x_face + side * thick)
+    vi = [[bm.verts.new((x, y, z)) for (y, z) in inner] for x in xs]
+    vo = [[bm.verts.new((x, y, z)) for (y, z) in outer] for x in xs]
+    m = len(angs)
+    rng = range(m) if full else range(m - 1)
+    for i in rng:
+        j = (i + 1) % m
+        bm.faces.new((vi[0][i], vo[0][i], vo[0][j], vi[0][j]))
+        bm.faces.new((vi[1][j], vo[1][j], vo[1][i], vi[1][i]))
+        bm.faces.new((vo[0][i], vo[1][i], vo[1][j], vo[0][j]))
+        bm.faces.new((vi[0][j], vi[1][j], vi[1][i], vi[0][i]))
+    if not full:
+        for i in (0, m - 1):
+            bm.faces.new((vi[0][i], vi[1][i], vo[1][i], vo[0][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _xf(bm, loc_xf), [(y, z) for (y, z) in outer]
 
 
 def unit_matrix():
@@ -488,13 +550,53 @@ motor["note"] = ("Shinegle 7.5 kW AC motor + reduction box, drawn from its scan.
                  + M3.option_name(R["best"]) + ". See docs/motor-fit.md")
 mw = S2B() @ unit_matrix() @ S2B().inverted()
 motor.matrix_world = mw
-# cradle: two flat bars from the feet out to the lower rails
-mpcs = []
-mfeet_world = [unit_matrix() @ Vector((MU["gearbox"]["x1"] * 0.5, MU["feet_y"], zf)) for zf in (-0.07, 0.2)]
-for fw in mfeet_world:
-    for s in (-1, 1):
-        mpcs.append((p_cyl(fw, (fw.x, 0.36, 0.34 * s), 0.012), "NewPart"))
+# mounts: three plates on the real mount holes, each with a tab straight down onto its own SHS beam
+MT = MODEL["mounts"]
+UM = unit_matrix()
+mpcs, beam_pcs = [], []
+BEAM, BTOP, BUSH = MT["beam"]["size"], MT["beam"]["top"], MT["bush_h"]
+RAIL_IN = 0.335                                   # inside faces of the lower rails
+case_pts = [UM @ Vector(p) for p, _ in M3.unit_samples(MU, 0.02)]
+for key, pl in MT["plates"].items():
+    holes = MU["mount_holes"][key]
+    face = holes["face"]
+    hx = sum(v[0] for k, v in holes.items() if k != "face") / (len(holes) - 1)
+    bm, outline = p_ring_plate(UM, hx, face, MT["plate"]["thick"], pl["centre"], pl["r_in"], pl["box"], pl["span"],
+                               y_min=BTOP + BUSH)
+    mpcs.append((bm, "NewPart"))
+    for k, v in holes.items():                                               # bolts
+        if k == "face":
+            continue
+        a = UM @ Vector((v[0] - face * 0.012, v[1], v[2]))
+        b = UM @ Vector((v[0] + face * (MT["plate"]["thick"] + 0.012), v[1], v[2]))
+        mpcs.append((p_cyl(a, b, 0.007, 10), "DarkAlloy"))
+    pts = [UM @ Vector((hx + face * MT["plate"]["thick"] / 2, y, z)) for y, z in outline]
+    xb = sum(p.x for p in pts) / len(pts)
+    # where the tab drops: the plate's lowest point that is clear of the case beside it
+    near = [q for q in case_pts if abs(q.x - xb) < 0.06]
+    zmin, zmax = min(q.z for q in near), max(q.z for q in near)
+    if pl["beam"] == "B":                                                    # full-width beam under the end bell
+        tp = min(pts, key=lambda p: p.y)
+        z0, z1 = -RAIL_IN, RAIL_IN
+    else:                                                                    # stub off the rail on the open side
+        outside = [p for p in pts if p.z < zmin - 0.015 or p.z > zmax + 0.015]
+        tp = min(outside or pts, key=lambda p: p.y)
+        if tp.z > 0:
+            z0, z1 = zmax + 0.02, RAIL_IN
+        else:
+            z0, z1 = -RAIL_IN, zmin - 0.02
+    beam_pcs.append((p_box((BEAM, BEAM, z1 - z0), (xb, BTOP - BEAM / 2, (z0 + z1) / 2), r=0.003), "Mount"))
+    for zz in (z0, z1):
+        if abs(abs(zz) - RAIL_IN) < 1e-6:                                    # bolted end plate on the rail
+            beam_pcs.append((p_box((0.10, 0.08, 0.008), (xb, BTOP - BEAM / 2 + 0.01, zz - math.copysign(0.004, zz)), r=0.002), "Mount"))
+    tz = max(min(tp.z, z1 - 0.03), z0 + 0.03)
+    top = tp.y + 0.02
+    bot = BTOP + BUSH
+    if top > bot:
+        mpcs.append((p_box((MT["plate"]["thick"], top - bot, 0.08), (tp.x, (top + bot) / 2, tz), r=0.002), "NewPart"))
+    mpcs.append((p_cyl((xb, BTOP, tz), (xb, BTOP + BUSH, tz), 0.022, 16), "Rubber"))
 part("MotorMount", "motor", mpcs)
+part("MotorMountBeams", "motor", beam_pcs)
 
 
 # ------------------------------------------------------------------ our added parts and lights

@@ -284,20 +284,33 @@ def unit_samples(mu: dict, step: float = 0.012) -> list[tuple[list, str]]:
     pts = []
     gb = mu["gearbox"]
     can = mu["can"]
-    for zc, yc, r in gb["lobes"]:
+    for lobe in gb["lobes"]:
+        zc, yc, r = lobe[:3]
+        lx0, lx1 = (lobe[3], lobe[4]) if len(lobe) > 4 else (gb["x0"], gb["x1"])
         n = max(12, int(2 * math.pi * r / step))
         for i in range(n):
             a = 2 * math.pi * i / n
-            for x in (gb["x0"], (gb["x0"] + gb["x1"]) / 2, gb["x1"]):
+            for x in (lx0, (lx0 + lx1) / 2, lx1):
                 pts.append(([x, yc + r * math.sin(a), zc + r * math.cos(a)], "gearbox"))
     n = max(16, int(2 * math.pi * can["r"] / step))
-    x0, x1 = gb["x1"], gb["x1"] + can["len"]
+    x0 = can.get("x0", gb["x1"])
+    x1 = x0 + can["len"]
     nx = max(2, int((x1 - x0) / step))
     for j in range(nx + 1):
         x = x0 + (x1 - x0) * j / nx
         for i in range(n):
             a = 2 * math.pi * i / n
             pts.append(([x, can["r"] * math.sin(a), can["z"] + can["r"] * math.cos(a)], "motor can"))
+    tf = mu.get("tail_flange")
+    if tf:                                                       # square end bell: its edges
+        h = tf["size"] / 2
+        m = max(4, int(tf["size"] / step))
+        for x in (tf["x0"], tf["x1"]):
+            for i in range(m + 1):
+                t = -h + 2 * h * i / m
+                for y, z in ((t, -h), (t, h), (-h, t), (h, t)):
+                    pts.append(([x, y, can["z"] + z], "motor end bell"))
+        x1 = tf["x1"]
     # end discs of the can
     for rr in (can["r"] * 0.5, can["r"] * 0.9):
         for i in range(n):
@@ -364,7 +377,9 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
         ang_f = angle_between(sub(front_end, out_f), [1, 0, 0])
         # the shaft that runs beside the motor can: gap to the can
         can = mu["can"]
-        c0, c1 = f([gb_t, 0, can["z"]]), f([gb_t + can["len"], 0, can["z"]])
+        cx0 = can.get("x0", gb_t)
+        cx1 = mu["tail_flange"]["x1"] if mu.get("tail_flange") else cx0 + can["len"]
+        c0, c1 = f([cx0, 0, can["z"]]), f([cx1, 0, can["z"]])
         # beside the can the shaft is a plain spinning tube; its U-joint is at the far end
         sh = dt["front_prop"] if dir_ > 0 else dt["rear_stub"]
         sh0, sh1 = (out_f, front_end) if dir_ > 0 else (out_r, rear_end)

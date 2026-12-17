@@ -54,31 +54,31 @@
   "items": [
    {
     "label": "Motor unit clearance to the bay",
-    "value": "11 mm (gearbox to skid plate (top face))",
+    "value": "15 mm (gearbox to skid plate (top face))",
     "ok": true,
     "focus": "Motor"
    },
    {
     "label": "Prop shaft gap to the motor can",
-    "value": "17 mm",
+    "value": "18 mm",
     "ok": true,
     "focus": "Motor"
    },
    {
     "label": "Rear shaft angle off the output",
-    "value": "5.7 deg",
+    "value": "5.0 deg",
     "ok": true,
     "focus": "PropRear"
    },
    {
     "label": "Front shaft angle off the output",
-    "value": "9.5 deg",
+    "value": "7.6 deg",
     "ok": false,
     "focus": "PropFront"
    },
    {
     "label": "Lowest point of the motor unit",
-    "value": "316 mm off the ground",
+    "value": "320 mm off the ground",
     "ok": true,
     "focus": "Motor"
    },

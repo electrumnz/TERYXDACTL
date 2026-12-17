@@ -99,18 +99,32 @@ drivetrain:
 # at the gearbox face AWAY from the motor; y up as it sits on its feet; z across.
 motor_unit:
   mass: {v: 40, src: seller}
-  can: {r: 0.103, len: 0.31, x0: 0.16, z: 0.152, src: scan, note: "finned can, 205-210 mm across"}
+  # Sizes re-measured off the motor scan on 17 Dec 2026 (tools/scan/motor_align.py, then square-on
+  # views of the scan): the gearbox is only 120 mm deep at the output, the motor side of its case
+  # is stepped, and the motor has a square cast end bell with tapped holes.
+  can: {r: 0.108, len: 0.19, x0: 0.17, z: 0.152, src: scan, note: "finned can, about 215 mm over the fins"}
+  tail_flange: {x0: 0.36, x1: 0.445, size: 0.21, src: scan, note: "square cast end bell; 9 tapped holes on its outer face (M1-M9)"}
   end_cap: {r: 0.05, len: 0.02, src: scan}
   gearbox:
     x0: 0.0
-    x1: 0.16                       # gearbox 160 mm thick
-    lobes:                         # round lobes making up the case outline (z, y, r)
-      - [0.0, 0.0, 0.105]          # around the output shaft
-      - [0.152, 0.0, 0.088]        # around the motor shaft
-      - [0.20, 0.0, 0.055]         # tail past the motor
+    x1: 0.12                       # output lobe: far face to motor-side face, 120 mm (scan)
+    lobes:                         # round lobes making up the case outline (z, y, r, x0, x1)
+      - [0.0, 0.0, 0.100, 0.0, 0.12]      # around the output shaft
+      - [0.152, 0.0, 0.095, 0.085, 0.17]  # around the motor shaft, stepped back on the far side
+    cover: {r: 0.06, x0: 0.02, x1: 0.085, note: "round cover over the motor shaft end, far side"}
     src: scan
   outputs: {faces: both, src: photo}   # splined bores on BOTH faces of the gearbox, same axis
-  output_boss: {r: 0.042, len: 0.02}
+  output_boss: {r: 0.042, len: 0.01}
+  # Mounting holes, centres in this frame, picked off the scan (squared up: it sat ~5 deg off).
+  # P: 4 machined tapped bosses on the gearbox's motor side, facing the motor, around the output.
+  # E: spot-faced ears on the far side of the motor lobe, facing away from the motor.
+  # (E2, higher up, sits 30 mm further back than E3-E5 and may not be a mount hole; left out.)
+  # M: tapped holes in the motor's end bell. Thread sizes and depths not known: measure them.
+  mount_holes:
+    src: scan
+    P: {face: 1, P1: [0.132, 0.077, -0.008], P2: [0.132, 0.058, -0.058], P3: [0.131, -0.062, -0.065], P4: [0.131, -0.089, -0.015]}
+    E: {face: -1, E3: [0.084, 0.017, 0.225], E4: [0.087, -0.042, 0.222], E5: [0.082, -0.077, 0.187]}
+    M: {face: 1, M1: [0.44, 0.054, 0.205], M2: [0.444, 0.046, 0.137], M3: [0.443, 0.031, 0.07], M4: [0.443, 0.021, 0.204], M5: [0.444, -0.047, 0.217], M6: [0.443, -0.077, 0.23], M7: [0.442, -0.094, 0.163], M8: [0.443, -0.071, 0.096], M9: [0.443, -0.104, 0.096]}
   spline_bore_r: {v: 0.0125, src: guess, note: "no spline or bolt pattern in the scan: count and measure it"}
   feet_y: -0.123                   # bottom of the case below the output axis (scan)
   terminals: {pos: [0.30, 0.05, 0.255], src: photo, note: "U V W studs on the can, near the far end"}
@@ -135,10 +149,20 @@ bay:
     - {id: seat_r, centre: [-0.18, 0.75, 0.30], size: [0.48, 0.08, 0.44], what: "passenger seat base"}
     - {id: console, centre: [-0.12, 0.66, 0.0], size: [0.50, 0.04, 0.14], what: "centre console floor"}
 
-# Mounts for the motor unit (planned, not on the vehicle yet).
+# Mounts for the motor unit (planned, not on the vehicle yet; Sam makes them in place).
+# Three plates bolt to the holes in motor_unit.mount_holes, each with a tab straight down onto its
+# own 50x50x3 SHS beam (A under P, C under E, B under M) on rubber bushes. The beams sit between
+# the lower rails, flush with their tops, and bolt to them through end plates. The gearbox sits
+# only ~2 cm over the skid, so A and C are stubs off one rail that stop beside the case; B runs
+# full width under the motor's end bell.
 mounts:
-  plate: {thick: 0.006, note: "6 mm steel plate cradle bolted to the lower rails, rubber bushes"}
+  beam: {size: 0.05, top: 0.36, note: "50x50x3 SHS"}
+  plate: {thick: 0.010, note: "10 mm steel flat bar (P, M); 6 mm is enough for E"}
   bush_h: 0.025
+  plates:     # ring-shaped plates: centre (y, z) in the motor frame, inner radius, outer box (y0, y1, z0, z1), angle span (deg, 0 = +z, 90 = +y)
+    P: {beam: A, centre: [0.0, 0.0], r_in: 0.05, box: [-0.125, 0.115, -0.17, 0.04], span: [70, 290]}
+    E: {beam: C, centre: [0.0, 0.152], r_in: 0.055, box: [-0.12, 0.09, 0.10, 0.31], span: [-85, 50]}
+    M: {beam: B, centre: [0.0, 0.152], r_in: 0.057, box: [-0.125, 0.075, 0.05, 0.255], span: [0, 360]}
 
 # Everything else, one entry per part. shape: box (size x y z), cyl (r, len,
 # axis), tube (from, to, r). `layer` groups parts in the viewer. `wiring`
