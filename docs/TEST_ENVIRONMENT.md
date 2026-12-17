@@ -124,7 +124,10 @@ over the photo, scaled by the wheelbase from the side or the track width from
 the front and back, `--view front|rear`). Keep reference photos out of the repo.
 Since 5 Dec 2026 it's also checked against a 3D scan of the real Teryx (red
 paint, bed height, tailgate, cage brace): see [teryx-scan.md](teryx-scan.md) and
-`tools/scan/`. To rebuild:
+`tools/scan/`. Since 17 Dec 2026 every bodywork part is drawn from that scan
+(`tools/model/vehicle/`, which packs the drawn parts into
+`blender/vehicle_parts.npz`; the scan itself stays out of the repo). To rebuild
+the GLB from the packed parts:
 
     pip install bpy==5.2.4          # Blender as a Python module, Python 3.13
     python teryx/web/virtual/blender/build_teryx.py

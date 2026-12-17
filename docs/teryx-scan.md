@@ -108,6 +108,24 @@ not for sizes. Use the photos alongside them. What they and the photos show:
     node tools/scan/render.mjs teryx_scan.glb out/        # side/front/rear/top/dash views
 
 Tune the align numbers until the top view is square and the side view's
-axles sit on x = -0.965 and +0.965 with the tyres on the red ground line,
-then compare the yellow wireframe with the scan and edit
-`teryx/web/virtual/blender/build_teryx.py`.
+axles sit on x = -0.965 and +0.965 with the tyres on the red ground line.
+That is good enough for a look. `align.py` only turns the scan about the
+upright axis, so it leaves a 3.2 degree lean in: do not measure from it.
+
+## Bodywork drawn from the scan (17 Dec 2026)
+
+The bodywork in `teryx.glb` is now drawn part by part from this scan. The
+scan is squared with a rigid turn and shift (`tools/scan/vehicle_square.py`),
+every size is measured off it, and each part is drawn clean as its own piece.
+The scan mesh itself is never used as geometry. How it works, how to run it
+and how it is checked: [tools/model/vehicle/README.md](../tools/model/vehicle/README.md).
+
+    tools/model/vehicle/build_all.sh /path/to/1-whole-teryx.glb
+    python3.13 teryx/web/virtual/blender/build_teryx.py
+
+How close it is (drawn surface against the mean of the scan's two sides):
+all red panels together 1.8 mm in the middle, 75% of the surface within
+5 mm and 95% within 20 mm. Tailgate 93% within 5 mm, bed floor 95%, front
+clip 78%, bed sides 64% (the scan's own two sides differ by 7 mm there).
+The roof, windscreen and cage tubes scan as thick lumps, so those follow
+the scan's outline and the photos. Seats were out when the scan was made.

@@ -28,7 +28,7 @@ for o in list(bpy.context.scene.objects):
         o.hide_render = True
 sc = bpy.context.scene
 # teryx.glb keeps one wheel of each kind at the origin (the sim places them): put four on the ground
-for nm, x, tr in (("WheelF", 0.965, 1.22), ("WheelR", -0.965, 1.24)):
+for nm, x, tr, wy in (("WheelF", 0.965, 1.220, 0.282), ("WheelR", -0.965, 1.226, 0.279)):
     wo = bpy.data.objects.get(nm)
     if wo and wo.location.length < 1e-3 and not wo.parent:
         for side in (1, -1):
@@ -36,7 +36,7 @@ for nm, x, tr in (("WheelF", 0.965, 1.22), ("WheelR", -0.965, 1.24)):
             if side == -1:
                 sc.collection.objects.link(o)
                 o.scale = (1, -1, 1)
-            o.location = (x, -side * tr / 2, 0.33)
+            o.location = (x, -side * tr / 2, wy)
 sc.render.engine = "CYCLES"
 sc.cycles.samples = a.samples
 sc.cycles.use_denoising = True
@@ -87,10 +87,13 @@ VIEWS = {   # Blender frame: x forward, y left, z up
     "rear": ((-9, 0, 1.0), (0, 0, 1.0), None),
     "top": ((0, 0, 9), (0, 0, 0), None),
     # roughly where Sam stood for his photos (phone held high), to compare like for like
-    "photofront": ((3.6, 0, 1.85), (0.9, 0, 0.75), 46),
-    "photo34": ((1.9, -3.3, 1.15), (0.45, 0, 0.62), 55),
+    "photofront": ((2.75, 0.04, 2.0), (1.0, 0, 0.74), 50),
+    "photo34": ((2.55, -2.75, 1.85), (0.25, 0.1, 0.70), 58),
     # close-ups for checking panel work
     "guard": ((2.7, -2.1, 1.6), (1.0, -0.45, 0.75), 30),
+    "bed": ((-0.2, -3.0, 1.35), (-1.0, -0.6, 0.85), 26),             # close on the bed side: flare crease and latch pocket
+    "bedrear": ((-2.5, -2.5, 1.95), (-1.05, -0.45, 0.80), 30),         # about where photo 37_10 was taken
+    "dash": ((-0.55, -0.80, 1.55), (0.42, 0.12, 0.93), 50),              # from the passenger side, like the dash photos
     "seats": ((0.1, -2.7, 2.5), (-0.2, 0, 0.85), 38),
     "step": ((0.6, -3.1, 1.0), (-0.05, -0.6, 0.55), 38),
 }
