@@ -453,6 +453,8 @@ def p_prism(yz, x0, x1, bevel=0.003):
         caps = [e for e in bm.edges
                 if all(abs(v.co.x - x0) < 1e-6 for v in e.verts) or all(abs(v.co.x - x1) < 1e-6 for v in e.verts)]
         bmesh.ops.bevel(bm, geom=caps, offset=bevel, segments=2, affect="EDGES", profile=0.5)
+    ngons = [f for f in bm.faces if len(f.verts) > 4]                         # traced outlines are concave:
+    bmesh.ops.triangulate(bm, faces=ngons, quad_method="BEAUTY", ngon_method="EAR_CLIP")   # cut caps properly
     return _xf(bm, Matrix.Identity(4))
 
 
@@ -465,11 +467,47 @@ def motor_unit():
     P = {k: [] for k in ("Motor", "MotorCan", "MotorEndBell", "MotorEndCover", "MotorTerminals")}
     case = P["Motor"]
     # --- reduction box / transfer case: the cast case built up from the traced slices
+    holes = MU["mount_holes"]
+    bosses = []                                                               # (name, (x, y, z), face, r, depth)
+    for key, rr, depth in (("P", 0.021, 0.03), ("E", 0.02, 0.016)):
+        for k, v in holes[key].items():
+            if k != "face":
+                bosses.append((k, v, holes[key]["face"], rr, depth))
+    for k, v in holes.get("extra", {}).items():
+        bosses.append((k, v["at"], v["face"], 0.018, 0.014))
+
+    def notch(yz, x0, x1):
+        """cut the slab outline back round any boss whose face it would bury, so the boss face shows"""
+        dense = []                                                            # resample every 2 mm first
+        for i, (y, z) in enumerate(yz):
+            y2, z2 = yz[(i + 1) % len(yz)]
+            n = max(1, int(math.hypot(y2 - y, z2 - z) / 0.002))
+            dense += [(y + (y2 - y) * t / n, z + (z2 - z) * t / n) for t in range(n)]
+        out = dense
+        for _, (hx, hy, hz), face, rr, _d in bosses:
+            if not ((x0 < hx - 0.002) if face < 0 else (x1 > hx + 0.002)):
+                continue
+            ay, az = min(((0.0, 0.0), (0.0, cz)), key=lambda c: math.hypot(hy - c[0], hz - c[1]))
+            rh, th = math.hypot(hy - ay, hz - az), math.atan2(hy - ay, hz - az)
+            need = rr + 0.006
+            nxt = []
+            for y, z in out:                                                  # pull in, radially about the axis
+                r, t = math.hypot(y - ay, z - az), math.atan2(y - ay, z - az)
+                dt = (t - th + math.pi) % (2 * math.pi) - math.pi
+                off = rh * math.sin(abs(dt))
+                if abs(dt) < math.pi / 2 and off < need:
+                    rin = rh * math.cos(dt) - math.sqrt(need * need - off * off)
+                    if r > rin:
+                        r = max(rin, 0.02)
+                        y, z = ay + r * math.sin(t), az + r * math.cos(t)
+                nxt.append((y, z))
+            out = nxt
+        return out
     for sl in gb["slabs"]:
-        case.append((p_prism(sl["yz"], sl["x"][0], sl["x"][1]), "GearCase"))
+        case.append((p_prism(notch(sl["yz"], *sl["x"]), sl["x"][0], sl["x"][1]), "GearCase"))
     mid = gb["slabs"][2]                                                      # joint flange between the halves
     grown = [(y * 1.025, (z - 0.07) * 1.025 + 0.07) for y, z in mid["yz"]]
-    case.append((p_prism(grown, 0.083, 0.091, 0.002), "GearCase"))
+    case.append((p_prism(notch(grown, 0.0, 0.091), 0.083, 0.091, 0.002), "GearCase"))
     # far face output: machined ring with an O-ring line, then the hub and the splined bore
     case.append((p_cyl((-0.012, 0, 0), (0.0, 0, 0), 0.055, 40), "MotorAlloy"))
     case.append((p_cyl((-0.0125, 0, 0), (-0.012, 0, 0), 0.047, 40), "Rubber"))
@@ -488,7 +526,7 @@ def motor_unit():
             a = 2 * math.pi * i / 10 + 0.2
             rm = 0.072
             case.append((p_box((xr1 - xr0, 0.045, 0.006), ((xr0 + xr1) / 2, rm * math.sin(a), rm * math.cos(a)),
-                               rot=(a, 0, 0), r=0.0), "GearCase"))
+                               rot=(a, 0, 0), r=0.001), "GearCase"))
     ff = gb["far_face"]
     ty, tz = ff["tag_plate"]["at"]
     case.append((p_cyl((0.012, ty, tz), (0.026, ty, tz), ff["tag_plate"]["r"], 32), "MotorAlloy"))
@@ -502,15 +540,12 @@ def motor_unit():
         case.append((p_cyl((0.012, y, z), (0.022, y, z), 0.008, 6), "Steel"))
     for y, z in ff["big_bolts"]:
         case.append((p_cyl((0.0, y, z), (0.014, y, z), 0.013, 6), "Steel"))
-    holes = MU["mount_holes"]
-    for key, rr, depth in (("P", 0.019, 0.03), ("E", 0.017, 0.016)):        # machined mount bosses
-        face = holes[key]["face"]
-        for k, v in holes[key].items():
-            if k == "face":
-                continue
-            hx, hy, hz = v
-            case.append((p_cyl((hx - face * depth, hy, hz), (hx, hy, hz), rr, 20), "MotorAlloy"))
-            case.append((p_cyl((hx - face * 0.001, hy, hz), (hx + face * 0.001, hy, hz), 0.0055, 10), "Rubber"))
+    circ = lambda yy, zz, rr, n=24: [(yy + rr * math.sin(2 * math.pi * j / n), zz + rr * math.cos(2 * math.pi * j / n)) for j in range(n)]
+    for _k, (hx, hy, hz), face, rr, depth in bosses:                          # cast posts with FLAT machined tops
+        back = hx - face * depth
+        case.append((p_prism(circ(hy, hz, rr), min(back, hx - face * 0.0015), max(back, hx - face * 0.0015), 0.0015), "GearCase"))
+        case.append((p_prism(circ(hy, hz, rr - 0.001), min(hx, hx - face * 0.0015), max(hx, hx - face * 0.0015), 0.0), "MotorAlloy"))
+        case.append((p_prism(circ(hy, hz, 0.0055, 12), min(hx, hx + face * 0.0004), max(hx, hx + face * 0.0004), 0.0), "Steel"))
     # --- motor can: front bell, finned body, tie rods
     cx0 = can.get("x0", gb["x1"])
     tf = MU["tail_flange"]
@@ -535,9 +570,9 @@ def motor_unit():
     e.append((p_box((tf["x1"] - tf["x0"], tf["size"], tf["size"]), ((tf["x0"] + tf["x1"]) / 2, 0, cz), r=0.02), "MotorAlloy"))
     for i in range(4):                                                        # four arc vent slots round the cap
         a0 = math.pi / 2 * i + 0.2
-        for j in range(14):
-            a = a0 + 0.08 * j
-            e.append((p_box((0.003, 0.007, 0.0075), (tf["x1"] + 0.0005, 0.076 * math.sin(a), cz + 0.076 * math.cos(a)),
+        for j in range(10):
+            a = a0 + 0.1 * j
+            e.append((p_box((0.003, 0.005, 0.0075), (tf["x1"] + 0.0005, 0.063 * math.sin(a), cz + 0.063 * math.cos(a)),
                             rot=(-a, 0, 0), r=0.0), "Steel"))
     for k, v in holes["M"].items():
         if k == "face":
