@@ -544,47 +544,12 @@ def unit_matrix():
     return Matrix.Translation(o) @ rot.to_4x4()
 
 
-MOTOR_PARTS = os.path.join(HERE, "assets", "motor-scan-parts.glb")   # tools/scan/motor_parts.py
-
-
-def motor_from_scan(path, mw):
-    """the real motor, one object per part, cut from its scan; Motor is the gearbox, the rest hang off it"""
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=path)
-    new = [o for o in bpy.data.objects if o not in before]
-    parts = {}
-    for o in new:
-        if o.type != "MESH":
-            continue
-        name = o.name.split(".")[0]
-        o.parent = None
-        o.matrix_world = mw @ o.matrix_world
-        o["layer"] = "motor"
-        parts[name] = o
-    for o in new:
-        if o.type != "MESH":
-            bpy.data.objects.remove(o, do_unlink=True)
-    gb = parts.pop("MotorGearbox")
-    gb.name = "Motor"
-    gb["note_part"] = "reduction box / transfer case (scan)"
-    for name, o in parts.items():
-        o.name = name
-        set_parent(o, gb)
-        OBJS[name] = o
-    OBJS["Motor"] = gb
-    return gb
-
-
-if os.path.exists(MOTOR_PARTS):
-    motor = motor_from_scan(MOTOR_PARTS, S2B() @ unit_matrix() @ S2B().inverted())
-else:                                                 # fall back to the drawn stand-in
-    motor = part("Motor", "motor", motor_unit())      # built at the local origin
+motor = part("Motor", "motor", motor_unit())        # built at the local origin
 motor["mass_kg"] = M3.v(MU["mass"])
-motor["note"] = ("Shinegle 7.5 kW AC motor + reduction box, cut from its scan, one piece per part. Placed by the fit check: "
+motor["note"] = ("Shinegle 7.5 kW AC motor + reduction box, drawn from its scan. Placed by the fit check: "
                  + M3.option_name(R["best"]) + ". See docs/motor-fit.md")
 mw = S2B() @ unit_matrix() @ S2B().inverted()
-if not os.path.exists(MOTOR_PARTS):
-    motor.matrix_world = mw
+motor.matrix_world = mw
 # mounts: three plates on the real mount holes, each with a tab straight down onto its own SHS beam
 MT = MODEL["mounts"]
 UM = unit_matrix()
@@ -771,8 +736,7 @@ for ob in list(bpy.data.objects):
         bpy.data.objects.remove(ob, do_unlink=True)
 os.makedirs(os.path.dirname(os.path.abspath(GLB_OUT)), exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(GLB_OUT), export_format="GLB", use_selection=False,
-                          export_apply=True, export_texcoords=True, export_normals=True,
-                          export_image_format="JPEG", export_jpeg_quality=85,
+                          export_apply=True, export_texcoords=False, export_normals=True,
                           export_materials="EXPORT", export_yup=True, export_extras=True,
                           export_animations=True, export_animation_mode="NLA_TRACKS",
                           export_force_sampling=True, export_optimize_animation_size=True)
