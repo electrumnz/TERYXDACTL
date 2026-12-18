@@ -91,6 +91,9 @@ VIEWS = {   # Blender frame: x forward, y left, z up
     "photo34": ((2.55, -2.75, 1.85), (0.25, 0.1, 0.70), 58),
     # close-ups for checking panel work
     "guard": ((2.7, -2.1, 1.6), (1.0, -0.45, 0.75), 30),
+    "lowfront": ((3.1, 0.15, 0.95), (1.0, 0, 0.72), 40),               # crouched in front (photo 36_13): nose face and mouth
+    "front34r": ((2.6, -1.3, 1.25), (1.0, -0.1, 0.75), 40),            # front right corner, low (photo 36_16)
+    "front34l": ((2.3, 1.7, 1.2), (1.0, 0.35, 0.78), 38),              # front left corner, low (photo 36_18): cheek and headlight
     "bed": ((-0.2, -3.0, 1.35), (-1.0, -0.6, 0.85), 26),             # close on the bed side: flare crease and latch pocket
     "bedrear": ((-2.5, -2.5, 1.95), (-1.05, -0.45, 0.80), 30),         # about where photo 37_10 was taken
     "dash": ((-0.55, -0.80, 1.55), (0.42, 0.12, 0.93), 50),              # from the passenger side, like the dash photos

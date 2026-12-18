@@ -44,12 +44,22 @@ Each panel is worked in the view that sees it square-on.
 - **Walls** between faces are a ramp of fixed width from a clean outline: a soft S by default, or
   (`compose(crisp=0.2)`) a straight wall with tight corners where the photos show a sharp edge that the
   scan rounds off (the bonnet's edge).
-- **Creases** (bonnet ridges, guard strakes, tailgate ribs) are added on top as straight-faced
-  sections placed from the scan's colour picture. Their lines are handed to the mesher
+- **Creases** (bonnet grooves, guard strakes, tailgate ribs) are added on top as drawn
+  sections placed from the scan's colour picture. The two lines along the bonnet are grooves pressed
+  in, not ridges: they notch the bonnet's back edge in the front photos. Their lines are handed to the mesher
   (`mesh(extra=..., line_step=, line_clear=)`) so triangles run along them. Without that the crest
   comes out as saw teeth and the panel looks crumpled.
 - **Edges**: the band along the panel's edge is measured in edge coordinates (distance in from the
   edge, place along it) and smoothed along the edge, so the rolled edge is one clean section.
+  `rim(crisp=...)` ends a stretch of edge in a crease instead of a roll (the bonnet's brow, with a flat
+  face below it: `apron_draw(flat=...)`), and `rim(fine=...)` smooths only lightly along the edge where
+  the section changes fast (the bonnet's front corners stand right beside the low guard fronts).
+- **The front of the clip** (x > 0.95) is measured from the FIRST surface a ray from above meets.
+  Taking the first red within three hits, as under the cage, went wrong there: glare washes the steep
+  guard fronts out to pink, the ray carried on and found the red inner skin 5 to 9 cm lower, and where
+  the scan's two sides disagreed by more than 2 cm the point was dropped. Both left the guard fronts
+  3 to 5 cm too high and the front corners melted. The top-view numbers for the whole panel hid it:
+  check the nose from the FRONT view and with sections as well.
 - **Apron**: what hangs below a top-view panel's edge (guard sides, legs, nose return) is one ribbon
   measured by level rays cast inward, carried on from the panel's own edge points. The red front is
   one moulding with no seams because of this.
@@ -90,6 +100,9 @@ Other ways a part is drawn, each for a reason:
   liners inside out: they looked fine in Cycles but go black or vanish in the web viewer. It also showed
   the arch liners poking up through the bed floor and past the guard lips; they are now tucked 8 mm
   under whatever panel is drawn above them (`b_misc.py`).
+- `persp.py out.png ex ey ez tx ty tz fov [--colour] Part...`: a quick perspective look at drawn parts
+  from any eye point, without Blender (seconds, not minutes). Use it from the spots Sam's photos were
+  taken from.
 - `sheet.py out.jpg names [front]`: scan | model | depth difference, same straight-on views
 - `over.py out.jpg names view`: model outlines over the scan picture. Use this for thin parts (cage
   tubes), where a depth compare against a fuzzy scan says nothing.
@@ -108,9 +121,11 @@ Other ways a part is drawn, each for a reason:
   number for them says little. For tubes, check with `section.py` that the tube sits inside the lump.
 - The scan drifts: its left and right sides sit up to 2 cm out of step in places (seat base covers,
   bed), so a part can read 2 cm off on each side and still be right in the middle.
-- The front's creases (bonnet edge, ridges, strakes, the angular cheeks beside the mouth) are softer
-  than the real thing. The scan's triangles there are 2 to 5 cm, so their exact section is from
-  photos. A close scan of the front clip would fix this.
-- Embossed lettering (bumper, tailgate) and stickers are not drawn.
+- The bonnet's brow and edge are drawn crisp, but the cheeks beside the mouth, the sill under each
+  headlight pocket and the guard strakes are still softer than the real thing, which has flat facets
+  with sharp folds between them. The scan's triangles there are 2 to 5 cm and its two sides sit 2 cm
+  out of step, so the folds cannot be placed from it. A close scan of the front clip would fix this.
+- Embossed lettering (bumper, tailgate) and stickers are not drawn. The scan's colour picture is too
+  blurred to trace them (about 3 mm a dot); they would have to be drawn from the photos.
 - The thinning check in `bundle.py` must use an exact closest-point distance. An earlier nearest-
   triangle-centre shortcut gave false failures on big flat triangles and left the model twice as heavy.
