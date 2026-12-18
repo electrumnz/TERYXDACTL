@@ -250,7 +250,7 @@ def front_sheet(d):
     dim_v(ax, 0, Y(my), rz + 85, f"{Y(my):.0f}\nmotor centre\nabove the\nrail tops", side=1, rot=0)
     top = max(Y(mm(p["box"][1])) for p in d["plates"].values())
     dim_h(ax, 0, mz, top + 30, f"{mz:.0f}  motor shaft towards the driver's side")
-    dim_h(ax, -rz + rw / 2, 0, -105, f"{rz - rw / 2:.0f}  rail to the centre line (guess until measured)")
+    dim_h(ax, -rz + rw / 2, 0, -105, f"{rz - rw / 2:.0f}  rail to the centre line (your estimate: tape it before cutting)")
     dim_h(ax, 0, rz - rw / 2, -105, f"{rz - rw / 2:.0f}")
     ax.axvline(0, color="#888", lw=0.8, ls="-.", zorder=1)
     ax.text(-4, top + 95, "vehicle centre line\n(in line with the diff)", fontsize=10, color="#555", va="top", ha="right")
@@ -315,7 +315,7 @@ def plan_sheet(d):
                 nx, nl = mm(b["nick"][0]), mm(b["nick"][1])
                 z_end = -rz - tw / 2 + th
                 ax.add_patch(Rectangle((z_end - nl, s - tw / 2), nl, nx, fc="white", ec=RED, lw=1.5, zorder=7))
-                ax.annotate(f"cut this corner off:\n{nx:.1f} x {nl:.0f}", (z_end - nl / 2, s - tw / 2 + nx / 2), (-300, 62), fontsize=10, color=RED,
+                ax.annotate(f"cut this\ncorner off:\n{nx:.1f} x {nl:.0f}", (z_end - nl / 2, s - tw / 2 + nx / 2), (-rz + tw / 2 + 14, 48), fontsize=10, color=RED,
                             arrowprops=dict(arrowstyle="->", color=RED), zorder=9)
             ax.text(-rz - tw / 2 - 8, s + tl / 2 - 10, "T bracket\n(75 wide)", fontsize=10.5, ha="right", va="top")
             dim_h(ax, -rz + rw / 2, -rz - tw / 2 + th, s + 48, f"{th - tw / 2 - rw / 2:.0f} in from the rail")
@@ -356,7 +356,7 @@ def plan_sheet(d):
         for zq in (za, zb):
             ax.text(zq, yv, f"{abs(zq):.0f} {'L' if zq < 0 else 'R'}", fontsize=9.5, ha="center", va="bottom" if k != "F" else "top",
                     bbox=dict(fc="white", ec="none", pad=0.6), zorder=12)
-    dim_h(ax, -rz + rw / 2, rz - rw / 2, lo + 28, f"{2 * rz - rw:.0f} between the rails (guess until measured). Beams are cut 4 mm shorter.")
+    dim_h(ax, -rz + rw / 2, rz - rw / 2, lo + 28, f"{2 * rz - rw:.0f} between the rails (your estimate: tape it first). Beams 4 shorter.")
     ax.text(-rz, hi + 8, "PASSENGER SIDE", fontsize=11, weight="bold", ha="center")
     ax.text(rz, hi + 8, "DRIVER'S SIDE", fontsize=11, weight="bold", ha="center")
     ax.text(-8, hi - 30, "centre line =\noutput shaft", fontsize=10, color="#555", va="top", ha="right")
@@ -418,7 +418,8 @@ def cut_sheet(d):
             ("6 mm plate: plate F", size("F") + ", U cut 90 wide"),
             ("40 x 40 x 4 angle, L brackets, driver's side", f"{sum(b['ncleat'] for b in d['beams'].values())} off, 46 long"),
             ("40 x 40 x 4 angle, upright for plate E's foot", "1 off, 100 long"),
-            ("Bowmac T bracket (75 wide), beam A passenger end", "1 off, one stem corner cut back 12.5 x 28"),
+            ("Bowmac T bracket (75 wide), beam A passenger end", "1 off" + "".join(
+                f", one stem corner cut back {mm(b['nick'][0]):.1f} x {mm(b['nick'][1]):.0f}" for b in d["beams"].values() if b.get("nick"))),
             ("Bowmac straight strap (50 wide), beams B and C passenger end", "2 off, as bought"),
             ("", ""),
             ("PACKERS AND SPACERS", ""),
@@ -439,7 +440,7 @@ def cut_sheet(d):
             ("Turn of the motor round the output shaft", f"{d['fit']['roll']:g} deg (holes 1 and 7 level)"),
             ("", ""),
             ("STILL GUESSED", ""),
-            ("Gap between the rails, rail wall thickness", "measure before cutting beams or tapping the rail top"),
+            ("Gap between the rails (600 is your estimate), rail wall thickness", "tape it before cutting beams or tapping the rail top"),
             ("Height of the diff input and the front shaft end", "beam B only clears the rear shaft if the diff input is as high as your photo"),
             ("Thread sizes in the motor and gearbox", "try a bolt"),
             ("Whether the bracket at hole 7 is strong enough", "look at it on the motor")]

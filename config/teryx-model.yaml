@@ -221,12 +221,16 @@ motor_unit:
 
 # The seat bay where the engine was, as obstacles the motor unit must clear.
 # Boxes: centre, size (x, y, z). Rail section is measured (Sam, 18 Dec 2026: "60 deep 40 wide for each side bar
-# on chassis"). Where the rails sit (670 mm between their inside faces, tops 370 mm up) is still a guess.
+# on chassis"). Sam (19 Dec 2026): "i think length of a b c beams is 600 approx", so the rails are 600 mm apart
+# between their inside faces (was a 670 guess). Not taped yet. The whole-vehicle scan (squared, seats out) reads the
+# opening at rail level as only about 520 wide by 590 long (walls at z +0.25 and -0.27, cross members at
+# x -0.58 and +0.01, rail tops about 345 up): scan drift is +-20 mm, so Sam's figure stands until he tapes it.
+# Rail tops 370 mm up is still a guess.
 bay:
   open: {centre: [-0.27, 0.55, 0.0], size: [0.65, 0.50, 0.65], src: scan}
   obstacles:
-    - {id: rail_l, centre: [-0.27, 0.34, -0.355], size: [1.6, 0.06, 0.04], what: "lower frame rail (left)"}
-    - {id: rail_r, centre: [-0.27, 0.34, 0.355], size: [1.6, 0.06, 0.04], what: "lower frame rail (right)"}
+    - {id: rail_l, centre: [-0.27, 0.34, -0.32], size: [1.6, 0.06, 0.04], what: "lower frame rail (left)"}
+    - {id: rail_r, centre: [-0.27, 0.34, 0.32], size: [1.6, 0.06, 0.04], what: "lower frame rail (right)"}
     # Sam (18 Dec 2026): no skid plate is fitted right now and one will go back on, so its height can move a bit.
     # It stays here at the stock line (a guess) so the unit is kept clear of where it will go.
     - {id: skid, centre: [-0.27, 0.30, 0.0], size: [1.2, 0.01, 0.62], what: "skid plate (top face)"}
@@ -274,7 +278,7 @@ mounts:
   beam: {size: 0.05, top: 0.37, note: "50x50x3 SHS, top level with the top of the chassis rails"}
   beam_gap: 0.005        # least air between a beam and the motor above it
   packer: 0.010
-  chassis: {rail_z: 0.355, rail_w: 0.04, end_gap: 0.002, ends: {left: side, right: top}, strip: 0.010, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
+  chassis: {rail_z: 0.32, rail_w: 0.04, end_gap: 0.002, ends: {left: side, right: top}, strip: 0.010, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
   # Sam (18 Dec 2026): "ive got 6m of plate, so should we put a plate running from beam c to beam b?" A long plate
   # along the passenger rail was drawn (commit ccd9cbb) and then dropped: it adds no strength (the motor already
   # ties the beams together) and Sam then said what he has for the beam-end plates, below. To bring it back add
