@@ -570,6 +570,8 @@ IN_Z = RAIL_Z - RAIL_W / 2                        # inside faces of the chassis 
 OUT_Z = RAIL_Z + RAIL_W / 2
 END_GAP = CH["end_gap"]                           # air between a beam's end and the rail
 CT, CL = CH["cleat"]                              # angle cleat: thickness, leg
+ENDS = CH.get("ends", {"left": "top", "right": "top"})                      # how each rail takes a fixing: its top, or its inside face
+STRIP = CH.get("strip", 0.010)                    # tapped strip inside a dropped beam's end
 
 
 def prime(y, z):
@@ -772,28 +774,37 @@ for name in sorted(BEAMS):
     mount_log.append(f"beam {name}: {LEN * 1000:.0f} mm long, rail to rail, top {ytop * 1000:.0f} mm up"
                      + (f" ({bd['drop'] * 1000:.0f} mm lower than the rail tops, to pass under the rear shaft)" if bd.get("drop") else ""))
     y0, y1 = ytop - BEAM + 0.002, ytop - 0.002
-    if abs(ytop - BTOP) < 1e-6:
-        # a beam level with the rail tops: at each end a flat plate lies across the beam and the rail, two bolts
-        # down through the beam (crush tubes, heads underneath) and two down into the top of the rail
-        sw, sl, st = CH["top_plate"]                                         # width along the vehicle, run along the beam, thickness
-        for sg in (-1, 1):
+    drop = BTOP - ytop
+    for sg in (-1, 1):
+        end = "left" if sg < 0 else "right"
+        if ENDS[end] == "top":
+            # this rail's top is free: a flat plate lies across the beam end and the rail, two bolts down at the
+            # beam, two down into the top of the rail. A beam level with the rails takes its bolts right through
+            # (crush tubes, heads underneath). A beam that sits lower gets a packer the height of the step, and
+            # its bolts stop in a tapped strip slid inside the tube, so nothing hangs under the beam.
+            sw, sl, st = CH["top_plate"]                                     # width along the vehicle, run along the beam, thickness
             flat(fix_pcs, xb - sw / 2, xb + sw / 2, BTOP, BTOP + st, sg * (IN_Z - sl), sg * (OUT_Z - 0.002), m="NewPart")
+            if drop > 1e-6:
+                flat(fix_pcs, xb - BEAM / 2, xb + BEAM / 2, ytop, BTOP, sg * (IN_Z - sl), sg * (IN_Z - END_GAP), m="NewPart", r=0.0005)
+                flat(fix_pcs, xb - 0.02, xb + 0.02, ytop - 0.003 - STRIP, ytop - 0.003, sg * (IN_Z - sl), sg * (IN_Z - END_GAP), m="Mount", r=0.0005)
+                b["npacker"] = b.get("npacker", 0) + 1
             for dz in (0.028, sl - 0.022):
                 zb = sg * (IN_Z - dz)
                 nbolts[0] += 1
-                fix_pcs.append((p_cyl((xb, BTOP - BEAM - 0.0064, zb), (xb, BTOP + st + 0.012, zb), 0.005, 8), "DarkAlloy"))
-                fix_pcs.append((p_cyl((xb, BTOP - BEAM - 0.0064, zb), (xb, BTOP - BEAM, zb), 0.009, 6), "DarkAlloy"))
-                fix_pcs.append((p_cyl((xb, BTOP + st, zb), (xb, BTOP + st + 0.008, zb), 0.009, 6), "DarkAlloy"))
+                foot = ytop - 0.003 - STRIP - 0.002 if drop > 1e-6 else BTOP - BEAM - 0.0064
+                fix_pcs.append((p_cyl((xb, foot, zb), (xb, BTOP + st + (0.0064 if drop > 1e-6 else 0.012), zb), 0.005, 8), "DarkAlloy"))
+                if drop <= 1e-6:
+                    fix_pcs.append((p_cyl((xb, BTOP - BEAM - 0.0064, zb), (xb, BTOP - BEAM, zb), 0.009, 6), "DarkAlloy"))
+                fix_pcs.append((p_cyl((xb, BTOP + st, zb), (xb, BTOP + st + (0.0064 if drop > 1e-6 else 0.008), zb), 0.009, 6), "DarkAlloy"))
             for dx in (-sw / 2 + 0.015, sw / 2 - 0.015):
                 nbolts[0] += 1
                 rail_bolts.append((p_cyl((xb + dx, BTOP - 0.02, sg * RAIL_Z), (xb + dx, BTOP + st + 0.0064, sg * RAIL_Z), 0.005, 8), "DarkAlloy"))
                 rail_bolts.append((p_cyl((xb + dx, BTOP + st, sg * RAIL_Z), (xb + dx, BTOP + st + 0.0064, sg * RAIL_Z), 0.009, 6), "DarkAlloy"))
             b["nplate"] = b.get("nplate", 0) + 1
-        continue
-    # a beam lower than the rail tops: a flat plate can't lie across it and the rail, and a nut under it would
-    # foul the skid plate. An angle cleat in each corner between the beam and the rail, one bolt through the
-    # beam and both cleats, one bolt from each cleat sideways through the rail.
-    for sg in (-1, 1):
+            continue
+        # this rail's top is taken (the battery tray sits on it): an angle cleat in each corner between the beam
+        # and the rail's inside face, one bolt through the beam and both cleats, one bolt from each cleat sideways
+        # through the rail. The beam's height is free to set on the vehicle.
         faces = []
         for f in (-1, 1):                                                    # which faces of the beam are free at this end
             plate_side = -side if lap != "front" else pi["out"]              # the face the plate lies on
@@ -812,39 +823,60 @@ for name in sorted(BEAMS):
         x_b = xb + (BEAM / 2 + (CT if 1 in faces else 0))
         long_bolt(fix_pcs, x_a, x_b, yl, zb)
         if len(faces) < 2:
-            mount_log.append(f"beam {name}, {'left' if sg < 0 else 'right'} end: only {len(faces)} cleat fits (the plate is in the way of the other)")
+            mount_log.append(f"beam {name}, {end} end: only {len(faces)} cleat fits (the plate is in the way of the other)")
 ncleat = sum(b.get("ncleat", 0) for b in BEAMS.values())
 nplate = sum(b.get("nplate", 0) for b in BEAMS.values())
+npacker = sum(b.get("npacker", 0) for b in BEAMS.values())
 if nplate:
     cuts.append((f"Top plates, 6 mm, {round(CH['top_plate'][0] * 1000)} wide ({nplate} off)", CH["top_plate"][1] + RAIL_W + END_GAP - 0.002))
+if npacker:
+    cuts.append((f"Packer, 50 wide x {round(max(BTOP - b['top'] for b in BEAMS.values()) * 1000)} thick ({npacker} off)", CH["top_plate"][1] - END_GAP))
+    cuts.append((f"Tapped strip inside the tube, 40 x {round(STRIP * 1000)} flat, two M10 threads ({npacker} off)", CH["top_plate"][1] - END_GAP))
 if ncleat:
     cuts.append((f"Angle cleats, 40 x 40 x 4 ({ncleat} off)", BEAM - 0.004))
-LOW = [n for n, b in BEAMS.items() if b.get("ncleat")]
-FLUSH = [n for n, b in BEAMS.items() if b.get("nplate")]
+SIDE_END = [k for k in ("left", "right") if ENDS[k] != "top"]
+TOP_END = [k for k in ("left", "right") if ENDS[k] == "top"]
 
-# plate E reaches the left chassis rail itself: a lug on the plate passes over the rail, and an angle cleat
-# (40 x 40 x 4) sits on the rail against the plate. No beam can pass under the E ears: the gearbox hangs there.
+# plate E reaches the chassis rail itself: no beam can pass under the E ears, because the gearbox hangs there.
+# Where the rail's top is free a lug on the plate passes over the rail and an angle cleat sits on the rail against
+# it. Where the top is taken (battery tray) the lug stops at the rail's inside face and a length of the same
+# angle stands upright in the corner: one leg bolted to the lug, the other bolted sideways through the rail.
 for key, pi in list(plate_info.items()):
     lug = (pi.get("pl") or {}).get("lug")
     if not lug:
         continue
     sg = lug["side"]
+    end = "left" if sg < 0 else "right"
     edge_z = pi["z_lo"] if sg < 0 else pi["z_hi"]
-    flat(mpcs, pi["x_in"], pi["x_out"], BTOP + 0.001, BTOP + lug["h"], edge_z, sg * (OUT_Z - 0.002), r=0.0005)
     ct, cl = lug["cleat"]                                                    # cleat thickness, leg
     back = pi["x_in"]                                                        # cleat on the motor side of the plate
-    cz0, cz1 = sg * (IN_Z + 0.002), sg * (OUT_Z - 0.002)
-    flat(mpcs, back, back - pi["out"] * ct, BTOP, BTOP + cl, cz0, cz1, m="Mount", r=0.0005)
-    flat(mpcs, back, back - pi["out"] * cl, BTOP, BTOP + ct, cz0, cz1, m="Mount", r=0.0005)
-    for cz in (sg * (IN_Z + 0.012), sg * (OUT_Z - 0.012)):                   # cleat to plate
+    if ENDS[end] == "top":
+        flat(mpcs, pi["x_in"], pi["x_out"], BTOP + 0.001, BTOP + lug["h"], edge_z, sg * (OUT_Z - 0.002), r=0.0005)
+        cz0, cz1 = sg * (IN_Z + 0.002), sg * (OUT_Z - 0.002)
+        flat(mpcs, back, back - pi["out"] * ct, BTOP, BTOP + cl, cz0, cz1, m="Mount", r=0.0005)
+        flat(mpcs, back, back - pi["out"] * cl, BTOP, BTOP + ct, cz0, cz1, m="Mount", r=0.0005)
+        for cz in (sg * (IN_Z + 0.012), sg * (OUT_Z - 0.012)):               # cleat to plate
+            nbolts[0] += 1
+            mpcs.append((p_cyl((pi["x_out"] + pi["out"] * 0.0064, BTOP + cl * 0.6, cz), (back - pi["out"] * (ct + 0.008), BTOP + cl * 0.6, cz), 0.004, 8), "DarkAlloy"))
+            mpcs.append((p_cyl((pi["x_out"] + pi["out"] * 0.0064, BTOP + cl * 0.6, cz), (pi["x_out"], BTOP + cl * 0.6, cz), 0.0075, 6), "DarkAlloy"))
+        bx = back - pi["out"] * (ct + (cl - ct) / 2)                         # cleat down into the chassis rail
         nbolts[0] += 1
-        mpcs.append((p_cyl((pi["x_out"] + pi["out"] * 0.0064, BTOP + cl * 0.6, cz), (back - pi["out"] * (ct + 0.008), BTOP + cl * 0.6, cz), 0.004, 8), "DarkAlloy"))
-        mpcs.append((p_cyl((pi["x_out"] + pi["out"] * 0.0064, BTOP + cl * 0.6, cz), (pi["x_out"], BTOP + cl * 0.6, cz), 0.0075, 6), "DarkAlloy"))
-    bx = back - pi["out"] * (ct + (cl - ct) / 2)                             # cleat down into the chassis rail
-    nbolts[0] += 1
-    rail_bolts.append((p_cyl((bx, BTOP - 0.02, sg * RAIL_Z), (bx, BTOP + ct + 0.0064, sg * RAIL_Z), 0.005, 8), "DarkAlloy"))
-    rail_bolts.append((p_cyl((bx, BTOP + ct, sg * RAIL_Z), (bx, BTOP + ct + 0.0064, sg * RAIL_Z), 0.009, 6), "DarkAlloy"))
-    mount_log.append(f"plate {key}: lug {abs(sg * OUT_Z - edge_z) * 1000:.0f} mm long out over the {'left' if sg < 0 else 'right'} chassis rail")
+        rail_bolts.append((p_cyl((bx, BTOP - 0.02, sg * RAIL_Z), (bx, BTOP + ct + 0.0064, sg * RAIL_Z), 0.005, 8), "DarkAlloy"))
+        rail_bolts.append((p_cyl((bx, BTOP + ct, sg * RAIL_Z), (bx, BTOP + ct + 0.0064, sg * RAIL_Z), 0.009, 6), "DarkAlloy"))
+        mount_log.append(f"plate {key}: lug {abs(sg * OUT_Z - edge_z) * 1000:.0f} mm long out over the {end} chassis rail")
+    else:
+        flat(mpcs, pi["x_in"], pi["x_out"], BTOP + 0.001, BTOP + lug["h"], edge_z, sg * (IN_Z - 0.002), r=0.0005)
+        ylo, yhi = BTOP - lug.get("down", 0.05), BTOP + lug["h"]
+        flat(mpcs, back, back - pi["out"] * ct, ylo, yhi, sg * (IN_Z - cl), sg * (IN_Z - 0.001), m="Mount", r=0.0005)     # leg on the lug
+        flat(mpcs, back, back - pi["out"] * cl, ylo, yhi, sg * (IN_Z - ct), sg * (IN_Z - 0.001), m="Mount", r=0.0005)     # leg on the rail
+        cz = sg * (IN_Z - ct - (cl - ct) / 2)
+        for cy in (BTOP + lug["h"] * 0.28, BTOP + lug["h"] * 0.76):          # cleat to lug, above the rail top
+            nbolts[0] += 1
+            mpcs.append((p_cyl((pi["x_out"] + pi["out"] * 0.0064, cy, cz), (back - pi["out"] * (ct + 0.008), cy, cz), 0.004, 8), "DarkAlloy"))
+            mpcs.append((p_cyl((pi["x_out"] + pi["out"] * 0.0064, cy, cz), (pi["x_out"], cy, cz), 0.0075, 6), "DarkAlloy"))
+        side_bolt(rail_bolts, back - pi["out"] * (ct + (cl - ct) / 2), BTOP - lug.get("down", 0.05) / 2 - 0.003, sg * (IN_Z - ct), sg * OUT_Z)
+        cuts.append(("Angle for plate E, 40 x 40 x 4, upright", yhi - ylo))
+        mount_log.append(f"plate {key}: lug {abs(sg * IN_Z - edge_z) * 1000:.0f} mm long to the inside face of the {end} chassis rail, upright angle {round((yhi - ylo) * 1000)} mm")
 x_all = [b["xb"] for b in BEAMS.values()]
 part("MotorMount", "motor", mpcs)
 part("MotorMountBeams", "motor", beam_pcs)
@@ -852,13 +884,13 @@ fixings = part("MotorMountFixings", "motor", fix_pcs)
 part("MotorMountRailBolts", "motor", rail_bolts)
 fixings["note"] = ("Motor mount, all bolted, no welding and no side members: three beams in 50 x 50 x 3 SHS run straight across the bay from one chassis rail to the other. Cut list: "
                    + "; ".join(f"{n} {round(l * 1000)} mm" for n, l in cuts)
-                   + ". Beams %s are level with the rail tops: at each end a 6 mm plate lies across the beam and the rail, two M10 8.8 down through the beam (crush tubes) and two down into the top of the rail." % " and ".join(FLUSH)
-                   + " Beam %s sits %d mm lower so it passes under the rear shaft: at each end two 40 x 40 x 4 angle cleats, one M10 through the beam and one from each cleat sideways through the rail."
-                   % (" and ".join(LOW), round(MT["beams"]["B"].get("drop", 0) * 1000))
+                   + ". Driver's side (left): the battery tray sits on the rail, so every beam end there has two 40 x 40 x 4 angle cleats, one M10 through the beam and one from each cleat sideways through the rail."
+                   + " Passenger side (right): the rail top is free, so a 6 mm plate lies across each beam end and the rail, two M10 8.8 down at the beam and two down into the top of the rail."
+                   + " Beam B sits %d mm lower so it passes under the rear shaft: its passenger end has a packer under the plate and its bolts stop in a tapped strip inside the tube." % round(MT["beams"]["B"].get("drop", 0) * 1000)
                    + " %d M10 bolts in all." % nbolts[0]
                    + " Beams A and B pass under the motor. Plate P bolts flat to the front of beam A over 10 mm packers; plate M hangs behind beam B and bolts flat to its back face."
                    + (" Plate F on the spare E hole bolts flat to the back of the front beam C, with a spacer at the hole." if FP else "")
-                   + " Plate E reaches out over the left chassis rail and sits on it with an angle cleat."
+                   + " Plate E reaches out to the inside face of the left chassis rail; an upright length of angle bolts it sideways through the rail."
                    + " The motor is turned up %d degrees round the output shaft so it clears beams A and B. Bay sizes are still guesses." % round(mfit["roll"]))
 print("MOUNTS", fixings["note"])
 print("MOUNTS beams at x", {k: round(b["xb"], 3) for k, b in BEAMS.items()}, "span x %.3f..%.3f" % (min(x_all) - BEAM / 2, max(x_all) + BEAM / 2))

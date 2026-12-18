@@ -208,12 +208,13 @@ motor_unit:
     max_rpm: {v: 6000, src: seller}
 
 # The seat bay where the engine was, as obstacles the motor unit must clear.
-# Boxes: centre, size (x, y, z). Sizes of the rails are guesses until measured.
+# Boxes: centre, size (x, y, z). Rail section is measured (Sam, 18 Dec 2026: "60 deep 40 wide for each side bar
+# on chassis"). Where the rails sit (670 mm between their inside faces, tops 370 mm up) is still a guess.
 bay:
   open: {centre: [-0.27, 0.55, 0.0], size: [0.65, 0.50, 0.65], src: scan}
   obstacles:
-    - {id: rail_l, centre: [-0.27, 0.34, -0.36], size: [1.6, 0.06, 0.05], what: "lower frame rail (left)"}
-    - {id: rail_r, centre: [-0.27, 0.34, 0.36], size: [1.6, 0.06, 0.05], what: "lower frame rail (right)"}
+    - {id: rail_l, centre: [-0.27, 0.34, -0.355], size: [1.6, 0.06, 0.04], what: "lower frame rail (left)"}
+    - {id: rail_r, centre: [-0.27, 0.34, 0.355], size: [1.6, 0.06, 0.04], what: "lower frame rail (right)"}
     # Sam (18 Dec 2026): no skid plate is fitted right now and one will go back on, so its height can move a bit.
     # It stays here at the stock line (a guess) so the unit is kept clear of where it will go.
     - {id: skid, centre: [-0.27, 0.30, 0.0], size: [1.2, 0.01, 0.62], what: "skid plate (top face)"}
@@ -240,20 +241,28 @@ bay:
 #   lower than the rail tops.
 # - Beam C is the front beam (it was tagged 2 in the 17 Dec pictures). Plate F picks up the spare hole E1 over a
 #   spacer and bolts flat to the back of beam C.
-# - Beams A and C are level with the rail tops. At each end a 6 mm flat plate lies across the beam and the
-#   rail: two bolts down through the beam, two down into the top of the rail (Sam, 18 Dec: he asked why the
-#   T plates had gone, and plates on top need fewer holes in the chassis, drilled from above).
-# - Beam B is lower than the rails, so a flat plate can't lie across it, and a nut under it would foul the skid
-#   plate. Each end: a 40x40x4 angle cleat in each corner between beam and rail, one bolt through the beam and
-#   both cleats, one bolt from each cleat sideways through the rail. Its height is free to set on the vehicle.
+# - What is on the rails (Sam, 18 Dec 2026: "The steering weel side, battery tray is there, sits on top of the
+#   rail, other side passenger has the old fuel tank location, that plate sits half way down the 60mm"). Both sit
+#   outboard of the bay (his photo 8_36_54). So chassis.ends: the driver's side (left) rail has no free top, the
+#   passenger side (right) rail has a free top but a plate on its outside face 30 mm down.
+# - Driver's side beam ends: a 40x40x4 angle cleat in each corner between the beam and the rail's inside face,
+#   one bolt through the beam and both cleats, one bolt from each cleat sideways through the rail (it comes out
+#   25 mm down, under the tray). Sam asked why L brackets had replaced plates on top; they stay only where the
+#   top is taken.
+# - Passenger side beam ends: a 6 mm flat plate across the beam end and the rail top, two bolts down at the
+#   beam, two down into the top of the rail. Nothing goes sideways through that rail, so the tank plate is clear.
+#   Beam B is 10 mm lower: a 10 mm packer under the plate, and its two bolts stop in a tapped strip slid inside
+#   the tube (a nut under B would hang below the rails, where the skid plate goes back on).
 # - Plate E (6 mm): no beam can pass under the E ears, because the gearbox hangs there. A lug on the plate
-#   reaches out over the left chassis rail and a 40x40x4 angle cleat joins them.
-# Every bay size here (rail spacing and height, skid height, shaft heights) is still a guess.
+#   reaches out to the inside face of the left chassis rail, and an upright length of 40x40x4 angle joins them:
+#   one leg bolted to the lug above the rail top, the other bolted sideways through the rail.
+# The rail section is measured (40 wide, 60 deep). Every other bay size here (rail spacing and height, skid height,
+# shaft heights) is still a guess.
 mounts:
   beam: {size: 0.05, top: 0.37, note: "50x50x3 SHS, top level with the top of the chassis rails"}
   beam_gap: 0.005        # least air between a beam and the motor above it
   packer: 0.010
-  chassis: {rail_z: 0.36, rail_w: 0.05, end_gap: 0.002, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
+  chassis: {rail_z: 0.355, rail_w: 0.04, end_gap: 0.002, ends: {left: side, right: top}, strip: 0.010, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
   plate: {thick: 0.010, note: "10 mm steel flat bar (P, M); 6 mm is enough for E"}
   beams:      # lap: back = the beam is behind its plate, over packers; front = the beam is under the motor and the plate hangs behind it
     A: {plate: P, lap: back, note: "rail to rail, under the front of the motor can"}
