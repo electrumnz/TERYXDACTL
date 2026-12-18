@@ -12,6 +12,7 @@
     python -m teryx speakerbox          speaker pod sizing and the Pi's bass EQ (docs/speaker-pods.md)
     python -m teryx shinegle-manual     write docs/shinegle-sg1810-tables.md from the SG1810 YAML files
     python -m teryx decode ...          Shinegle decoding kit (docs/shinegle-decode.md)
+    python -m teryx sci ...             listen-only kit for the programmer serial link (docs/shinegle-sci-sniff.md)
 """
 
 from __future__ import annotations
@@ -218,6 +219,53 @@ def cmd_decode(args) -> None:
         return
 
 
+def cmd_sci(args) -> None:
+    """Listen-only kit for the SG1810 programmer's serial link. Nothing here can transmit."""
+    from .sci import analyse as A
+    ports = {k: v for k, v in (("C", args.controller), ("H", args.handheld)) if v}
+    if args.what == "demo":
+        from .sci.demo import make_demo
+        path = make_demo(args.folder or "captures/sci-demo")
+        print(f"made a practice capture: {path}\nnext:  python -m teryx sci analyse {path}")
+        return
+    if args.what == "analyse":
+        if not args.file:
+            sys.exit("give the capture file, e.g. captures/sci/modeb.jsonl")
+        from pathlib import Path
+        res = A.analyse(args.file)
+        out = A.write_report(res, args.out or Path(args.file).with_suffix(".md"))
+        for line in A.kind_summary(res):
+            print(line)
+        if res.request_response:
+            print(res.request_response)
+        print(f"wrote {out}")
+        return
+    if not ports:
+        sys.exit("give --controller COM5 (adapter RX on J1-28) and/or --handheld COM6 (adapter RX on J1-29)")
+    from .sci import capture as C
+    if args.what == "baud":
+        print("Listening at each baud rate. Keep the handheld talking (Mode B status screen).")
+        res = C.find_baud(ports, args.seconds, args.parity)
+        best = res[0]
+        if best[1] < 0.3:
+            print("\nNo rate looks right. Check the adapter's ground and RX wire, key on, handheld showing data. "
+                  "Try --parity E.")
+        else:
+            print(f"\nBest guess: {best[0]} baud (score {best[1]:.2f}). Next:")
+            print(f"  python -m teryx sci record --baud {best[0]} " +
+                  " ".join(f"--{'controller' if k == 'C' else 'handheld'} {v}" for k, v in ports.items()) +
+                  " --out captures/sci/modeb.jsonl")
+        return
+    if args.what == "record":
+        if not args.baud:
+            sys.exit("give --baud (run  python -m teryx sci baud  first)")
+        out = args.out or "captures/sci/capture.jsonl"
+        cap = C.record(ports, args.baud, out, args.parity, seconds=args.seconds if args.timed else None)
+        print(f"saved {sum(len(d) for _, _, d in cap.chunks)} bytes and {len(cap.marks)} notes to {out}")
+        print(f"next:  python -m teryx sci analyse {out}")
+        return
+
+
 def cmd_rig_web(args) -> None:
     """The whole-Teryx simulator page (dash/web/rig/) on this laptop: dash + real firmware in the browser."""
     import functools
@@ -347,6 +395,19 @@ def main(argv=None) -> None:
     d = dsub.add_parser("install", help="make a .dbc the Shinegle layout Teryx OS uses")
     d.add_argument("dbc")
     sp.set_defaults(fn=cmd_decode)
+
+    sp = sub.add_parser("sci", help="listen-only kit for the SG1810 programmer serial link (never sends)")
+    sp.add_argument("what", choices=["demo", "baud", "record", "analyse"])
+    sp.add_argument("file", nargs="?", help="capture file for analyse")
+    sp.add_argument("--controller", help="port whose adapter RX is on J1-28 (controller Tx), e.g. COM5")
+    sp.add_argument("--handheld", help="port whose adapter RX is on J1-29 (handheld Tx), e.g. COM6")
+    sp.add_argument("--baud", type=int)
+    sp.add_argument("--parity", default="N", choices=["N", "E", "O"])
+    sp.add_argument("--seconds", type=float, default=2.0, help="per rate for baud; length for record --timed")
+    sp.add_argument("--timed", action="store_true", help="record for --seconds instead of until an empty line")
+    sp.add_argument("--out", help="output file")
+    sp.add_argument("--folder", help="folder for the demo capture")
+    sp.set_defaults(fn=cmd_sci)
 
     sp = sub.add_parser("rig-web", help="whole-Teryx simulator page: real dash + real firmware, in the browser")
     web_args(sp, 8090)

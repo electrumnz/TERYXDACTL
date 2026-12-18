@@ -193,7 +193,8 @@ the controller won't drive (it goes into parameter mode). We don't yet know
 *how* it detects the programmer (a pin pulled to ground, or bytes on the
 serial line). So the plan, in order:
 
-1. **Listen-only sniff.** Tap the Tx and Rx lines between the handheld and J3
+1. **Listen-only sniff.** The kit and the steps are in
+   [`shinegle-sci-sniff.md`](shinegle-sci-sniff.md) (`python -m teryx sci ...`). Tap the Tx and Rx lines between the handheld and J3
    (a Y lead, nothing replaced) with a cheap logic analyser or a USB serial
    adapter on its Rx pin only, through a resistor divider if it's 12 V logic.
    Record: key-on with the programmer plugged in (Mode A), and the Mode B
