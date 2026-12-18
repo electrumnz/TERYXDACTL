@@ -3,7 +3,7 @@
  "motor_unit": {
   "dir": -1,
   "side": -1,
-  "roll": 21,
+  "roll": 26.5,
   "x_face": -0.134,
   "axis_y": 0.424,
   "out_rear": [
@@ -26,13 +26,13 @@
    0.424,
    0.0
   ],
-  "ang_rear": 8.4,
+  "ang_rear": 7.3,
   "ang_front": 12.9,
   "len_rear": 0.165,
   "len_front": 0.107,
   "clear": 0.01,
   "clear_what": "gearbox to skid plate (top face)",
-  "shaft_gap": 0.031,
+  "shaft_gap": 0.013,
   "lowest": 0.315,
   "ok": true
  },
@@ -40,7 +40,7 @@
   {
    "dir": -1,
    "side": -1,
-   "roll": 21,
+   "roll": 26.5,
    "x_rear_face": -0.24,
    "axis_y": 0.424,
    "x_face": -0.134,
@@ -64,289 +64,216 @@
     0.424,
     0.0
    ],
-   "ang_rear": 8.4,
+   "ang_rear": 7.3,
    "ang_front": 12.9,
    "len_rear": 0.165,
    "len_front": 0.107,
    "clear": 0.01,
    "clear_what": "gearbox to skid plate (top face)",
-   "shaft_gap": 0.031,
+   "shaft_gap": 0.013,
    "lowest": 0.315,
    "ok": true,
-   "over_beams": 0.008,
-   "name": "motor towards the back, on the driver side (left), rolled up 21 deg"
-  },
-  {
-   "dir": -1,
-   "side": 1,
-   "roll": 20,
-   "x_rear_face": -0.24,
-   "axis_y": 0.425,
-   "x_face": -0.134,
-   "out_rear": [
-    -0.291,
-    0.425,
-    0.0
+   "over_beams": 0.011,
+   "pinned": true,
+   "level_holes": [
+    "E1",
+    "B7"
    ],
-   "out_front": [
-    -0.13,
-    0.425,
-    0.0
-   ],
-   "joint_rear": [
-    -0.336,
-    0.425,
-    0.0
-   ],
-   "joint_front": [
-    -0.085,
-    0.425,
-    0.0
-   ],
-   "ang_rear": 8.7,
-   "ang_front": 13.5,
-   "len_rear": 0.165,
-   "len_front": 0.107,
-   "clear": 0.011,
-   "clear_what": "gearbox to skid plate (top face)",
-   "shaft_gap": 0.031,
-   "lowest": 0.316,
-   "ok": true,
-   "over_beams": 0.007,
-   "name": "motor towards the back, on the passenger side (right), rolled up 20 deg"
-  },
-  {
-   "dir": -1,
-   "side": -1,
-   "roll": 40,
-   "x_rear_face": -0.24,
-   "axis_y": 0.43,
-   "x_face": -0.134,
-   "out_rear": [
-    -0.291,
-    0.43,
-    0.0
-   ],
-   "out_front": [
-    -0.13,
-    0.43,
-    0.0
-   ],
-   "joint_rear": [
-    -0.336,
-    0.43,
-    0.0
-   ],
-   "joint_front": [
-    -0.085,
-    0.43,
-    0.0
-   ],
-   "ang_rear": 10.4,
-   "ang_front": 16.0,
-   "len_rear": 0.166,
-   "len_front": 0.109,
-   "clear": 0.01,
-   "clear_what": "gearbox to skid plate (top face)",
-   "shaft_gap": 0.039,
-   "lowest": 0.315,
-   "ok": false,
-   "over_beams": 0.018,
-   "name": "motor towards the back, on the driver side (left), rolled up 40 deg"
-  },
-  {
-   "dir": -1,
-   "side": 1,
-   "roll": 40,
-   "x_rear_face": -0.24,
-   "axis_y": 0.43,
-   "x_face": -0.134,
-   "out_rear": [
-    -0.291,
-    0.43,
-    0.0
-   ],
-   "out_front": [
-    -0.13,
-    0.43,
-    0.0
-   ],
-   "joint_rear": [
-    -0.336,
-    0.43,
-    0.0
-   ],
-   "joint_front": [
-    -0.085,
-    0.43,
-    0.0
-   ],
-   "ang_rear": 10.4,
-   "ang_front": 16.0,
-   "len_rear": 0.166,
-   "len_front": 0.109,
-   "clear": 0.01,
-   "clear_what": "gearbox to skid plate (top face)",
-   "shaft_gap": 0.039,
-   "lowest": 0.315,
-   "ok": false,
-   "over_beams": 0.018,
-   "name": "motor towards the back, on the passenger side (right), rolled up 40 deg"
+   "name": "motor towards the back, on the driver side (left), rolled up 26.5 deg"
   },
   {
    "dir": 1,
    "side": 1,
    "roll": 20,
-   "x_rear_face": -0.3,
-   "axis_y": 0.479,
-   "x_face": -0.3,
+   "x_rear_face": -0.42,
+   "axis_y": 0.44,
+   "x_face": -0.42,
    "out_rear": [
-    -0.304,
-    0.479,
+    -0.424,
+    0.44,
     0.0
    ],
    "out_front": [
-    -0.142,
-    0.479,
+    -0.262,
+    0.44,
     0.0
    ],
    "joint_rear": [
-    -0.349,
-    0.479,
+    -0.469,
+    0.44,
     0.0
    ],
    "joint_front": [
-    -0.097,
-    0.479,
+    -0.217,
+    0.44,
     0.0
    ],
-   "ang_rear": 27.6,
-   "ang_front": 34.0,
-   "len_rear": 0.17,
-   "len_front": 0.141,
-   "clear": 0.01,
-   "clear_what": "motor can to cross member at the front of the bay",
+   "ang_rear": 9.2,
+   "ang_front": 9.6,
+   "len_rear": 0.031,
+   "len_front": 0.24,
+   "clear": 0.025,
+   "clear_what": "motor end cover to cross member at the front of the bay",
    "shaft_gap": 0.039,
-   "lowest": 0.37,
-   "ok": false,
-   "over_beams": 0.061,
+   "lowest": 0.331,
+   "ok": true,
+   "over_beams": 0.012,
    "name": "motor towards the front, on the passenger side (right), rolled up 20 deg"
   },
   {
    "dir": 1,
    "side": -1,
    "roll": 20,
-   "x_rear_face": -0.3,
-   "axis_y": 0.479,
-   "x_face": -0.3,
+   "x_rear_face": -0.42,
+   "axis_y": 0.44,
+   "x_face": -0.42,
    "out_rear": [
-    -0.304,
-    0.479,
+    -0.424,
+    0.44,
     0.0
    ],
    "out_front": [
-    -0.142,
-    0.479,
+    -0.262,
+    0.44,
     0.0
    ],
    "joint_rear": [
-    -0.349,
-    0.479,
+    -0.469,
+    0.44,
     0.0
    ],
    "joint_front": [
-    -0.097,
-    0.479,
+    -0.217,
+    0.44,
     0.0
    ],
-   "ang_rear": 27.6,
-   "ang_front": 34.0,
-   "len_rear": 0.17,
-   "len_front": 0.141,
-   "clear": 0.01,
-   "clear_what": "motor can to cross member at the front of the bay",
+   "ang_rear": 9.2,
+   "ang_front": 9.6,
+   "len_rear": 0.031,
+   "len_front": 0.24,
+   "clear": 0.025,
+   "clear_what": "motor end cover to cross member at the front of the bay",
    "shaft_gap": 0.039,
-   "lowest": 0.37,
-   "ok": false,
-   "over_beams": 0.061,
+   "lowest": 0.331,
+   "ok": true,
+   "over_beams": 0.012,
    "name": "motor towards the front, on the driver side (left), rolled up 20 deg"
   },
   {
    "dir": -1,
-   "side": -1,
-   "roll": 0,
-   "x_rear_face": -0.24,
-   "axis_y": 0.474,
-   "x_face": -0.134,
+   "side": 1,
+   "roll": 20,
+   "x_rear_face": -0.36,
+   "axis_y": 0.438,
+   "x_face": -0.254,
    "out_rear": [
-    -0.291,
-    0.474,
+    -0.411,
+    0.438,
     0.0
    ],
    "out_front": [
-    -0.13,
-    0.474,
+    -0.249,
+    0.438,
     0.0
    ],
    "joint_rear": [
-    -0.336,
-    0.474,
+    -0.456,
+    0.438,
     0.0
    ],
    "joint_front": [
-    -0.085,
-    0.474,
+    -0.205,
+    0.438,
     0.0
    ],
-   "ang_rear": 24.4,
-   "ang_front": 35.3,
-   "len_rear": 0.179,
-   "len_front": 0.128,
-   "clear": 0.011,
-   "clear_what": "motor end cover to cross member behind the seats",
-   "shaft_gap": 0.038,
-   "lowest": 0.367,
-   "ok": false,
-   "over_beams": 0.005,
-   "name": "motor towards the back, on the driver side (left)"
+   "ang_rear": 9.1,
+   "ang_front": 9.6,
+   "len_rear": 0.044,
+   "len_front": 0.228,
+   "clear": 0.012,
+   "clear_what": "motor end bell to cross member at the back of the bay",
+   "shaft_gap": 0.019,
+   "lowest": 0.329,
+   "ok": true,
+   "over_beams": 0.01,
+   "name": "motor towards the back, on the passenger side (right), rolled up 20 deg"
+  },
+  {
+   "dir": -1,
+   "side": 1,
+   "roll": 40,
+   "x_rear_face": -0.32,
+   "axis_y": 0.43,
+   "x_face": -0.214,
+   "out_rear": [
+    -0.371,
+    0.43,
+    0.0
+   ],
+   "out_front": [
+    -0.21,
+    0.43,
+    0.0
+   ],
+   "joint_rear": [
+    -0.416,
+    0.43,
+    0.0
+   ],
+   "joint_front": [
+    -0.165,
+    0.43,
+    0.0
+   ],
+   "ang_rear": 10.2,
+   "ang_front": 9.2,
+   "len_rear": 0.085,
+   "len_front": 0.187,
+   "clear": 0.01,
+   "clear_what": "gearbox to skid plate (top face)",
+   "shaft_gap": 0.012,
+   "lowest": 0.315,
+   "ok": true,
+   "over_beams": 0.018,
+   "name": "motor towards the back, on the passenger side (right), rolled up 40 deg"
   },
   {
    "dir": -1,
    "side": 1,
    "roll": 0,
-   "x_rear_face": -0.24,
-   "axis_y": 0.474,
-   "x_face": -0.134,
+   "x_rear_face": -0.32,
+   "axis_y": 0.485,
+   "x_face": -0.214,
    "out_rear": [
-    -0.291,
-    0.474,
+    -0.371,
+    0.485,
     0.0
    ],
    "out_front": [
-    -0.13,
-    0.474,
+    -0.21,
+    0.485,
     0.0
    ],
    "joint_rear": [
-    -0.336,
-    0.474,
+    -0.416,
+    0.485,
     0.0
    ],
    "joint_front": [
-    -0.085,
-    0.474,
+    -0.165,
+    0.485,
     0.0
    ],
-   "ang_rear": 24.4,
-   "ang_front": 35.3,
-   "len_rear": 0.179,
-   "len_front": 0.128,
+   "ang_rear": 25.6,
+   "ang_front": 24.7,
+   "len_rear": 0.093,
+   "len_front": 0.203,
    "clear": 0.011,
-   "clear_what": "motor end cover to cross member behind the seats",
-   "shaft_gap": 0.038,
-   "lowest": 0.367,
+   "clear_what": "motor end bell to cross member at the back of the bay",
+   "shaft_gap": 0.026,
+   "lowest": 0.378,
    "ok": false,
-   "over_beams": 0.005,
+   "over_beams": 0.008,
    "name": "motor towards the back, on the passenger side (right)"
   },
   {
@@ -376,9 +303,9 @@
     0.43,
     0.0
    ],
-   "ang_rear": 44.1,
+   "ang_rear": 25.8,
    "ang_front": 7.2,
-   "len_rear": 0.043,
+   "len_rear": 0.034,
    "len_front": 0.239,
    "clear": 0.01,
    "clear_what": "gearbox to skid plate (top face)",
@@ -415,9 +342,9 @@
     0.43,
     0.0
    ],
-   "ang_rear": 44.1,
+   "ang_rear": 25.8,
    "ang_front": 7.2,
-   "len_rear": 0.043,
+   "len_rear": 0.034,
    "len_front": 0.239,
    "clear": 0.01,
    "clear_what": "gearbox to skid plate (top face)",
@@ -432,38 +359,38 @@
    "side": 1,
    "roll": 0,
    "x_rear_face": -0.42,
-   "axis_y": 0.48,
+   "axis_y": 0.482,
    "x_face": -0.42,
    "out_rear": [
     -0.424,
-    0.48,
+    0.482,
     0.0
    ],
    "out_front": [
     -0.262,
-    0.48,
+    0.482,
     0.0
    ],
    "joint_rear": [
     -0.469,
-    0.48,
+    0.482,
     0.0
    ],
    "joint_front": [
     -0.217,
-    0.48,
+    0.482,
     0.0
    ],
-   "ang_rear": 68.8,
-   "ang_front": 18.7,
-   "len_rear": 0.086,
-   "len_front": 0.25,
-   "clear": 0.01,
+   "ang_rear": 50.0,
+   "ang_front": 19.1,
+   "len_rear": 0.048,
+   "len_front": 0.251,
+   "clear": 0.012,
    "clear_what": "motor end cover to cross member at the front of the bay",
    "shaft_gap": 0.039,
-   "lowest": 0.373,
+   "lowest": 0.375,
    "ok": false,
-   "over_beams": 0.011,
+   "over_beams": 0.005,
    "name": "motor towards the front, on the passenger side (right)"
   },
   {
@@ -471,38 +398,38 @@
    "side": -1,
    "roll": 0,
    "x_rear_face": -0.42,
-   "axis_y": 0.48,
+   "axis_y": 0.482,
    "x_face": -0.42,
    "out_rear": [
     -0.424,
-    0.48,
+    0.482,
     0.0
    ],
    "out_front": [
     -0.262,
-    0.48,
+    0.482,
     0.0
    ],
    "joint_rear": [
     -0.469,
-    0.48,
+    0.482,
     0.0
    ],
    "joint_front": [
     -0.217,
-    0.48,
+    0.482,
     0.0
    ],
-   "ang_rear": 68.8,
-   "ang_front": 18.7,
-   "len_rear": 0.086,
-   "len_front": 0.25,
-   "clear": 0.01,
+   "ang_rear": 50.0,
+   "ang_front": 19.1,
+   "len_rear": 0.048,
+   "len_front": 0.251,
+   "clear": 0.012,
    "clear_what": "motor end cover to cross member at the front of the bay",
    "shaft_gap": 0.039,
-   "lowest": 0.373,
+   "lowest": 0.375,
    "ok": false,
-   "over_beams": 0.011,
+   "over_beams": 0.005,
    "name": "motor towards the front, on the driver side (left)"
   }
  ],
@@ -513,7 +440,7 @@
   "total": 714.6,
   "cog": [
    -0.172,
-   0.704,
+   0.705,
    -0.005
   ],
   "sprung_corner_front": 125.9,

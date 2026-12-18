@@ -60,13 +60,13 @@
    },
    {
     "label": "Prop shaft gap to the motor can",
-    "value": "31 mm",
+    "value": "13 mm",
     "ok": true,
     "focus": "Motor"
    },
    {
     "label": "Rear shaft angle at the output knuckle",
-    "value": "8.4 deg",
+    "value": "7.3 deg",
     "ok": false,
     "focus": "PropRear"
    },
@@ -78,7 +78,7 @@
    },
    {
     "label": "Motor over mount beams A and B",
-    "value": "8 mm of air",
+    "value": "11 mm of air",
     "ok": true,
     "focus": "MotorMountBeams"
    },

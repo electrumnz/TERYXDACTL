@@ -37,15 +37,15 @@ Measured off Sam's scan of it (5 Dec 2026), squared up without bending it, and c
 
 ## Best place for it
 
-**Motor towards the back, on the driver side (left), rolled up 21 deg**, output shaft on the centre line, 424 mm off the ground, rear face of the box at x = -0.240 m.
+**Motor towards the back, on the driver side (left), rolled up 26.5 deg**, output shaft on the centre line, 424 mm off the ground, rear face of the box at x = -0.240 m.
 
 | Check | Result | OK? |
 |---|---|---|
 | Motor unit clearance to the bay | 10 mm (gearbox to skid plate (top face)) | yes |
-| Prop shaft gap to the motor can | 31 mm | yes |
-| Rear shaft angle at the output knuckle | 8.4 deg | **no** |
+| Prop shaft gap to the motor can | 13 mm | yes |
+| Rear shaft angle at the output knuckle | 7.3 deg | **no** |
 | Front shaft angle at the output knuckle | 12.9 deg | **no** |
-| Motor over mount beams A and B | 8 mm of air | yes |
+| Motor over mount beams A and B | 11 mm of air | yes |
 | Lowest point of the motor unit | 315 mm off the ground | yes |
 | Front CV angles (inner / outer), full travel + lock | 16.8 / 35.3 deg | yes |
 | Rear CV angles (inner / outer), full travel | 16.3 / 16.9 deg | yes |
@@ -66,13 +66,13 @@ the breather and drain plug before doing that).
 
 | Option | Fits? | Clearance | Shaft gap to can | Shaft angle rear / front | Lowest point |
 |---|---|---|---|---|---|
-| motor towards the back, on the driver side (left), rolled up 21 deg | yes | 10 mm | 31 mm | 8.4 / 12.9 deg | 315 mm |
-| motor towards the back, on the passenger side (right), rolled up 20 deg | yes | 11 mm | 31 mm | 8.7 / 13.5 deg | 316 mm |
-| motor towards the back, on the driver side (left), rolled up 40 deg | no | 10 mm | 39 mm | 10.4 / 16.0 deg | 315 mm |
-| motor towards the front, on the passenger side (right), rolled up 20 deg | no | 10 mm | 39 mm | 27.6 / 34.0 deg | 370 mm |
-| motor towards the back, on the driver side (left) | no | 11 mm | 38 mm | 24.4 / 35.3 deg | 367 mm |
-| motor towards the front, on the passenger side (right), rolled up 40 deg | no | 10 mm | 39 mm | 44.1 / 7.2 deg | 315 mm |
-| motor towards the front, on the passenger side (right) | no | 10 mm | 39 mm | 68.8 / 18.7 deg | 373 mm |
+| motor towards the back, on the driver side (left), rolled up 26.5 deg | yes | 10 mm | 13 mm | 7.3 / 12.9 deg | 315 mm |
+| motor towards the front, on the passenger side (right), rolled up 20 deg | yes | 25 mm | 39 mm | 9.2 / 9.6 deg | 331 mm |
+| motor towards the back, on the passenger side (right), rolled up 20 deg | yes | 12 mm | 19 mm | 9.1 / 9.6 deg | 329 mm |
+| motor towards the back, on the passenger side (right), rolled up 40 deg | yes | 10 mm | 12 mm | 10.2 / 9.2 deg | 315 mm |
+| motor towards the back, on the passenger side (right) | no | 11 mm | 26 mm | 25.6 / 24.7 deg | 378 mm |
+| motor towards the front, on the passenger side (right), rolled up 40 deg | no | 10 mm | 39 mm | 25.8 / 7.2 deg | 315 mm |
+| motor towards the front, on the passenger side (right) | no | 12 mm | 39 mm | 50.0 / 19.1 deg | 375 mm |
 
 ## Suspension and half shafts
 
@@ -90,7 +90,7 @@ with the suspension; only the half shafts do.
 | Static sag | 110 mm | 91 mm |
 | Worst CV angle, inner / outer | 16.8 / 35.3 deg (full travel and full lock) | 16.3 / 16.9 deg |
 
-Weight with the motor where it's placed above and two people aboard: 715 kg, 41% on the front. Centre of gravity 704 mm up.
+Weight with the motor where it's placed above and two people aboard: 715 kg, 41% on the front. Centre of gravity 705 mm up.
 
 ## Gearing
 
@@ -110,7 +110,7 @@ These set where the motor goes. Measure them on the Teryx, put them in `config/t
 run `python -m teryx model`, and the fit, the Blender model and the viewer all update.
 
 1. **Rear stub yoke centre**: how far forward of the rear axle, how high, and left/right of
-   centre (now [-0.5, 0.4, 0.0]).
+   centre (now [-0.5, 0.445, 0.0]).
 2. **Front prop shaft rear end**: same (now [0.02, 0.4, 0.0]). Is it a
    spline, a yoke or a U-joint at that end?
 3. **Frame rails in the bay**: size and position of the lower rails and the cross members at the

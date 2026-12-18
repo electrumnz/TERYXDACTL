@@ -76,11 +76,12 @@ drivetrain:
     lock: variable                # Sam: variable front diff lock, 2WD/4WD actuator on this case
   rear_final:
     pos: [-0.965, 0.33, 0.0]
-    input: [-0.84, 0.37, 0.0]
+    input: [-0.84, 0.445, 0.0]    # height read off Sam's 18 Dec photo from the bay: the splined input stub sits about
+                                  # 75 mm above the top of the low cross member at the back of the bay (+-25 mm). Tape it.
     ratio: {v: 4.375, src: spec}
     lock: none                    # stock rear is a straight final drive (no diff to lock): guess, check
   rear_stub:                      # short U-joint shaft off the rear final, front yoke
-    end: [-0.50, 0.40, 0.0]
+    end: [-0.50, 0.445, 0.0]      # level with the rear final's input (photo, 18 Dec 2026; was guessed at 0.40)
     joint_r: 0.040                # U-joint swing radius
     tube_r: 0.022
     src: photo
@@ -186,6 +187,9 @@ motor_unit:
     E: {face: -1, E3: [0.0773, 0.0301, 0.2256], E4: [0.078, -0.0282, 0.2244], E5: [0.0764, -0.0639, 0.1901]}
     extra:
       E1: {at: [0.0068, 0.0842, 0.0245], face: -1, sure: true}
+      # Sam's "hole 7" (18 Dec 2026): the hole in the four-armed bracket on the cover over the motor shaft. Centre
+      # read off the square-on scan view. How strong the bracket is does not show in the scan.
+      B7: {at: [0.0207, 0.019, 0.1555], face: -1, sure: false}
     M: {face: 1, M1: [0.4395, 0.0821, 0.2112], M2: [0.4395, 0.0697, 0.1439], M3: [0.4395, 0.0525, 0.0776], M4: [0.4395, 0.0484, 0.2115], M5: [0.4395, -0.0208, 0.2268], M6: [0.4395, -0.0514, 0.2408], M7: [0.4395, -0.0686, 0.1746], M8: [0.4395, -0.0473, 0.107], M9: [0.4395, -0.0811, 0.1072], M10: [0.4395, 0.0218, 0.0916]}
     patterns:     # what the measured holes turned out to be (least-squares fit; every hole within 1.5 mm of it)
       M_inner: {count: 6, pcd: 0.1417, first_deg: 102.5, centre: [0.0005, 0.1592]}
@@ -196,7 +200,15 @@ motor_unit:
       P: {boss_r: 0.0135, hole_r: 0.0046, depth: 0.019}
       E: {boss_r: 0.014, hole_r: 0.0055, depth: 0.027}
       E1: {boss_r: 0.010, hole_r: 0.0045, depth: 0.02}
+      B7: {boss_r: 0.010, hole_r: 0.0052, depth: 0.0035}    # a hole through the 4 mm bracket
       M: {hole_r: 0.0042, depth: 0.015}
+  # Sam (18 Dec 2026): "Can we rotate motor more to get 1 and 7 horizontal?" The unit is turned round the output
+  # shaft until these two holes are level, so one flat plate across both sits square on the front beam.
+  level_holes: [E1, B7]
+  # Where the unit sits is the layout Sam has been working to since 18 Dec (motor towards the back, on the driver's
+  # side, far face 134 mm behind mid-wheelbase). It is pinned here so a change to a guessed bay size cannot flip
+  # the motor round or slide it along. The fit check then only sets the height.
+  place: {dir: -1, side: -1, x_face: -0.134}
   spline_bore_r: {v: 0.0105, src: scan, note: "bore is about 21 mm across; the spline count does not show in the scan: count it"}
   feet_y: -0.118                   # lowest point of the case below the output axis (scan)
   terminals: {board: {x: 0.3375, deg: 104, len: 0.045, h: 0.012, w: 0.075}, stud_x: 0.3265, stud_offsets: [0.028, 0.0, -0.029], leads: [[[0.33, 0.105, 0.12], [0.36, 0.125, 0.115], [0.40, 0.12, 0.10], [0.43, 0.10, 0.08]]], src: scan, note: "U V W studs on a board on top of the can near the tail"}
@@ -218,7 +230,9 @@ bay:
     # Sam (18 Dec 2026): no skid plate is fitted right now and one will go back on, so its height can move a bit.
     # It stays here at the stock line (a guess) so the unit is kept clear of where it will go.
     - {id: skid, centre: [-0.27, 0.30, 0.0], size: [1.2, 0.01, 0.62], what: "skid plate (top face)"}
-    - {id: cross_rear, centre: [-0.63, 0.47, 0.0], size: [0.05, 0.05, 0.75], what: "cross member behind the seats"}
+    # Sam's 18 Dec photo from the bay looking back: the cross member at the back of the bay is LOW, level with the
+    # side rails and about as deep, and the rear final's input sits above it. (It was guessed 100 mm higher.)
+    - {id: cross_rear, centre: [-0.63, 0.34, 0.0], size: [0.05, 0.06, 0.75], what: "cross member at the back of the bay"}
     - {id: cross_front, centre: [0.07, 0.40, 0.0], size: [0.05, 0.05, 0.75], what: "cross member at the front of the bay"}
     - {id: seat_l, centre: [-0.18, 0.75, -0.30], size: [0.48, 0.08, 0.44], what: "driver seat base"}
     - {id: seat_r, centre: [-0.18, 0.75, 0.30], size: [0.48, 0.08, 0.44], what: "passenger seat base"}
@@ -234,11 +248,10 @@ bay:
 #   outputs as low as the skid plate lets them go.
 # - Three beams in 50x50x3 SHS run straight across the bay from one chassis rail to the other. There are no
 #   side members and no cradle frame any more.
-# - Beam A passes under the front of the motor can. Plate P (10 mm) bolts flat to its front face over 10 mm
-#   packers (the packers clear the heads of the motor bolts), M10 through the beam into holes tapped in the plate.
-# - Beam B passes under the motor's end bell. Plate M (10 mm) hangs down behind it and bolts flat to its back
-#   face, M10 right through the beam and the plate. B also has to pass under the rear shaft, so it sits `drop`
-#   lower than the rail tops.
+# - Beam A passes under the front of the motor can. Plate P bolts flat to its front face over 10 mm packers
+#   (the packers clear the heads of the motor bolts), M10 through the beam, packer and plate with a nut.
+# - Beam B passes under the motor's end bell. Plate M hangs down behind it and bolts flat to its back face,
+#   M10 right through the beam and the plate. B also passes under the rear shaft.
 # - Beam C is the front beam (it was tagged 2 in the 17 Dec pictures). Plate F picks up the spare hole E1 over a
 #   spacer and bolts flat to the back of beam C.
 # - What is on the rails (Sam, 18 Dec 2026: "The steering weel side, battery tray is there, sits on top of the
@@ -251,8 +264,7 @@ bay:
 #   top is taken.
 # - Passenger side beam ends: a 6 mm flat plate across the beam end and the rail top, two bolts down at the
 #   beam, two down into the top of the rail. Nothing goes sideways through that rail, so the tank plate is clear.
-#   Beam B is 10 mm lower: a 10 mm packer under the plate, and its two bolts stop in a tapped strip slid inside
-#   the tube (a nut under B would hang below the rails, where the skid plate goes back on).
+#   (A beam set lower than the rails would get a packer under the plate and a tapped strip inside the tube.)
 # - Plate E (6 mm): no beam can pass under the E ears, because the gearbox hangs there. A lug on the plate
 #   reaches out to the inside face of the left chassis rail, and an upright length of 40x40x4 angle joins them:
 #   one leg bolted to the lug above the rail top, the other bolted sideways through the rail.
@@ -263,24 +275,31 @@ mounts:
   beam_gap: 0.005        # least air between a beam and the motor above it
   packer: 0.010
   chassis: {rail_z: 0.355, rail_w: 0.04, end_gap: 0.002, ends: {left: side, right: top}, strip: 0.010, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
-  plate: {thick: 0.010, note: "10 mm steel flat bar (P, M); 6 mm is enough for E"}
+  # Sam (18 Dec 2026): "plates are 6mm its all they had in stock, 200 wide". Every plate is 6 mm and has to cut out
+  # of 200 wide bar. 6 mm is too thin to tap for M10, so lap bolts go right through with a nut.
+  plate: {thick: 0.006, bar_w: 0.200, note: "6 mm x 200 steel flat bar"}
   beams:      # lap: back = the beam is behind its plate, over packers; front = the beam is under the motor and the plate hangs behind it
     A: {plate: P, lap: back, note: "rail to rail, under the front of the motor can"}
-    B: {plate: M, lap: front, drop: 0.010, note: "rail to rail, under the end bell and under the rear shaft"}
+    # Sam (18 Dec 2026): "Move all beams to be flush with top of chassis rails, you can lift motor with plates at
+    # plate p, e, f". B no longer drops; it clears the rear shaft only if the rear final's input is as high as the
+    # 18 Dec photo suggests (drivetrain.rear_final).
+    B: {plate: M, lap: front, note: "rail to rail, under the end bell and under the rear shaft"}
   # Ring-shaped plates. centre: (y, z) of the shaft the plate goes round, motor frame. span: the part of the ring
   # that is plate (deg in the motor frame, 0 = +z, 90 = +y). The outline is squared up to the vehicle, not to the
   # motor: it covers the holes plus `pad` (up, towards the output shaft's side, towards the motor's side), and
   # runs straight down to the beam or member it bolts to.
   plates:
     P: {centre: [0.0, 0.0], r_in: 0.055, span: [80, 278], pad: [0.022, 0.06, 0.022]}
-    E: {centre: [0.0, 0.1597], r_in: 0.058, span: [-85, 45], pad: [0.02, 0.03, 0.03], thick: 0.006,
+    E: {centre: [0.0, 0.1597], r_in: 0.058, span: [-85, 45], pad: [0.02, 0.03, 0.03],
         lug: {side: -1, h: 0.05, cleat: [0.004, 0.04]}}
     M: {centre: [0.0, 0.1597], r_in: 0.057, span: [0, 360], pad: [0.02, 0.02, 0.016], reach: 0.075,
         note: "reach: holes further sideways than this from the motor shaft are left empty, which keeps the plate inside a 180 mm bar and clear of the rear shaft"}
   # Sam (17 Dec 2026): a plate on the spare E hole (E1, the tapped boss above the output on the far cover), straight
   # onto the front beam, with spacers on the transfer case side. The plate lies flat on the back of beam C,
   # `gap` clear of the cover, with a hole round the output; the beam sits where the plate puts it.
-  front_plate: {beam: C, holes: [E1], thick: 0.010, gap: 0.006, centre: [0.0, 0.0], r_in: 0.045, pad_up: 0.02, half_w: 0.055}
+  # 18 Dec: it also picks up hole 7 (B7), which the turn puts level with E1. half_w: plate past the output on the
+  # side away from the motor. pad_z: plate past the outermost hole. gap leaves room for the lap bolts' nuts.
+  front_plate: {beam: C, holes: [E1, B7], thick: 0.006, gap: 0.012, centre: [0.0, 0.0], r_in: 0.045, pad_up: 0.02, half_w: 0.055, pad_z: 0.014}
 
 # Everything else, one entry per part. shape: box (size x y z), cyl (r, len,
 # axis), tube (from, to, r). `layer` groups parts in the viewer. `wiring`

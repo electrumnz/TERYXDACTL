@@ -386,9 +386,11 @@ def mount_beams(m: dict) -> list[dict]:
     return out
 
 
-def fit_option(m: dict, dir_: int, side: int, roll: float, near: dict | None = None) -> dict:
+def fit_option(m: dict, dir_: int, side: int, roll: float, near: dict | None = None,
+               x_face: float | None = None) -> dict:
     """Best place along x and height for one orientation, and what it gives.
-    near: an earlier result; only look close to its place along x (used to fine-tune the roll)."""
+    near: an earlier result; only look close to its place along x (used to fine-tune the roll).
+    x_face: the place along x is fixed (motor_unit.place); only the height is searched."""
     mu, dt, bay = m["motor_unit"], m["drivetrain"], m["bay"]
     gb_t = mu["gearbox"]["x1"]
     rear_end, front_end = dt["rear_stub"]["end"], dt["front_prop"]["end"]
@@ -401,6 +403,8 @@ def fit_option(m: dict, dir_: int, side: int, roll: float, near: dict | None = N
     xs = [rear_end[0] + 0.06 + 0.02 * i for i in range(35)]       # rearmost face position
     if near:
         xs = [near["x_rear_face"] + 0.02 * i for i in (-1, 0, 1)]
+    if x_face is not None:
+        xs = [x_face if dir_ > 0 else x_face - gb_t]
 
     def evaluate(axis_y, x_r):
         # x_r is the rearmost gearbox face; work out the local origin face for this direction
@@ -480,6 +484,20 @@ def fit_option(m: dict, dir_: int, side: int, roll: float, near: dict | None = N
     return best
 
 
+def level_roll(m: dict, dir_: int, side: int) -> float | None:
+    """The turn round the output shaft that puts motor_unit.level_holes level with each other (Sam, 18 Dec 2026:
+    "rotate motor more to get 1 and 7 horizontal"), to the nearest half degree. None if no holes are named."""
+    names = m["motor_unit"].get("level_holes")
+    if not names:
+        return None
+    a, b = (m["motor_unit"]["mount_holes"]["extra"][n]["at"] for n in names)
+
+    def off(r):
+        f = unit_frame(dir_, side, r, 0.0, 0.0)
+        return abs(f(a)[1] - f(b)[1])
+    return min((r / 2 for r in range(0, 121)), key=off)
+
+
 def fit_all(m: dict) -> list[dict]:
     opts = [fit_option(m, d, s, r) for d, s, r in product((1, -1), (1, -1), (0, 20, 40))]
     # mirror-image options score the same; prefer the one with the box the right way up
@@ -487,7 +505,21 @@ def fit_all(m: dict) -> list[dict]:
     key = lambda o: (not o["ok"], o.get("score", (True,) * 6), o["dir"] * o["side"] < 0)   # noqa: E731
     opts.sort(key=key)
     best = opts[0]
-    if best.get("ok") and mount_beams(m):
+    place = m["motor_unit"].get("place")
+    if place:
+        # the layout is pinned (which way round, which side, where along x). The turn is either set by two holes
+        # that have to sit level, or searched a degree at a time; the height is searched.
+        d, sd = place["dir"], place["side"]
+        lv = level_roll(m, d, sd)
+        tries = [fit_option(m, d, sd, r, x_face=place.get("x_face")) for r in ([lv] if lv is not None else range(0, 41))]
+        tries = [t for t in tries if not t.get("none")]
+        if tries:
+            pinned = min(tries, key=key)
+            pinned["pinned"] = True
+            if lv is not None:
+                pinned["level_holes"] = list(m["motor_unit"]["level_holes"])
+            opts = [pinned] + [o for o in opts if (o["dir"], o["side"]) != (d, sd)]
+    elif best.get("ok") and mount_beams(m):
         # fine-tune the roll of the winner, a degree at a time: with beams under the motor the best roll is the
         # one that just lifts the motor over them while the outputs stay as low as the skid plate allows
         tries = [fit_option(m, best["dir"], best["side"], r, near=best)
@@ -500,7 +532,7 @@ def fit_all(m: dict) -> list[dict]:
 def option_name(o: dict) -> str:
     end = "towards the front" if o["dir"] > 0 else "towards the back"
     side = "passenger side (right)" if o["side"] > 0 else "driver side (left)"
-    roll = f", rolled up {o['roll']} deg" if o["roll"] else ""
+    roll = f", rolled up {o['roll']:g} deg" if o["roll"] else ""
     return f"motor {end}, on the {side}{roll}"
 
 
