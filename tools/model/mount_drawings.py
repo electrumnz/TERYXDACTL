@@ -31,7 +31,12 @@ BOLT = {"P": "about 9 mm across on the scan: check the thread with a bolt (likel
 WHERE = {"P": "Bolts to the four flat bosses round the output on the MOTOR side of the gearbox.\nHangs down in front of beam A and bolts to its front face over 10 mm packers.",
          "E": "Bolts to the three ears at the motor end of the gearbox's front face.\nIts foot reaches out to the inside of the driver's side rail.",
          "M": "Bolts to the back of the motor's end bell (8 of its 10 holes, tail 1 to tail 10 here; M1 to M10 on the marked-up photos).\nHangs down behind beam B and bolts flat to its back face.",
-         "F": "Picks up holes 1 and 7 on the gearbox's front face, on spacers.\nBolts flat to the back face of the front beam C."}
+         "F": "Picks up holes 1 and 7 on the gearbox's front face.\nBolts flat to the back face of the front beam C."}
+
+
+def spacer_text(v):
+    """'0 mm' in the build log means the plate sits straight on the boss"""
+    return "none, the plate sits flat on the boss" if v.split()[0] in ("0", "-0") else v + " long spacer"
 
 
 def mm(v):
@@ -193,10 +198,12 @@ def plate_sheet(d, key):
     if key == "F":
         sp = [ln for ln in d["log"] if ln.startswith("plate F hole")]
         ty -= 0.03
-        fig.text(tx, ty, "Spacers between the gearbox and the plate:\n" + "\n".join(
-            f"  {NAMES[ln.split()[3].rstrip(':')]}: {ln.split('spacer ')[1].replace(' long', '')}" for ln in sp), fontsize=12, va="top")
+        fig.text(tx, ty, "Between the gearbox and the plate:\n" + "\n".join(
+            f"  {NAMES[ln.split()[3].rstrip(':')]}: {spacer_text(ln.split('spacer ')[1].replace(' long', ''))}" for ln in sp), fontsize=12, va="top")
         ty -= 0.09
-        fig.text(tx, ty, "The U cut lets the plate come off without\npulling the front shaft. Do not open it upward\n(hole 1 is right above the shaft) or downward\n(the beam bolts are there).", fontsize=11, va="top")
+        fig.text(tx, ty, wrap("The U cut clears the raised ring round the output shaft (about 51 radius on the scan), so the plate sits flat on hole 1's boss. Lay a straight edge across the ring and hole 1 to check before you cut.\n"
+             "It also lets the plate come off without pulling the front shaft. Do not open it upward (hole 1 is right above the shaft) or downward (the beam bolts are there).\n"
+             "Behind the plate there is about 14 mm to the gearbox at b1 and b2: room for an M10 nut, no more."), fontsize=11, va="top")
     if key == "P":
         ty -= 0.03
         fig.text(tx, ty, wrap("Open on the right as drawn: the motor bolts onto the gearbox there. Cut the inside edge to clear the motor by a few mm, using the card template.\n"
@@ -424,8 +431,8 @@ def cut_sheet(d):
             ("", ""),
             ("PACKERS AND SPACERS", ""),
             ("Plate P to beam A", f"3 off, {mm(d['packer']):.0f} thick, on the beam bolts"),
-            ("Plate F, hole 1", sp.get("E1", "") + " long spacer"),
-            ("Plate F, hole 7", sp.get("B7", "") + " long spacer"),
+            ("Plate F, hole 1", spacer_text(sp.get("E1", "0 mm"))),
+            ("Plate F, hole 7", spacer_text(sp.get("B7", "0 mm"))),
             ("Crush tubes inside the beams (my suggestion)", "one on every bolt that goes through a beam, so the 3 mm wall does not squash"),
             ("", ""),
             ("BOLTS", ""),

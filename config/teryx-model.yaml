@@ -328,7 +328,11 @@ mounts:
   # (right = passenger side). It cannot open up (hole 1 sits 16 mm off the shaft's centre line, right above it) or
   # down (that cuts through where the plate bolts to beam C). Open to the passenger side it only removes a 10 mm
   # strip, and the plate comes off without pulling the front shaft.
-  front_plate: {beam: C, holes: [E1, B7], thick: 0.006, gap: 0.012, centre: [0.0, 0.0], r_in: 0.045, slot: right, pad_up: 0.02, half_w: 0.055, pad_z: 0.014}
+  # Sam (19 Dec 2026): "Plate f hole 1, cut out u shape to clear output shaft so hole 1 is flat to plate."
+  # flat_on: the plate's back face sits on that hole's boss (no spacer there; `gap` is then not used). The only thing
+  # on the case that stands further out than hole 1's boss inside the plate's outline is the raised ring round the
+  # output, out to 51.3 mm radius, so the U cut is r_in 54 (108 wide). Beam C moves back 19 mm with the plate.
+  front_plate: {beam: C, holes: [E1, B7], thick: 0.006, gap: 0.012, flat_on: E1, centre: [0.0, 0.0], r_in: 0.054, slot: right, pad_up: 0.02, half_w: 0.055, pad_z: 0.014}
 
 # Everything else, one entry per part. shape: box (size x y z), cyl (r, len,
 # axis), tube (from, to, r). `layer` groups parts in the viewer. `wiring`

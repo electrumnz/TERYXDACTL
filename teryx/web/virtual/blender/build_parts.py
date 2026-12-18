@@ -755,6 +755,28 @@ if FP:
                     and math.hypot(q.y - fc[0], q.z - fc[1]) > FP["r_in"]):
                 cover_x = min(cover_x, q.x)
     back_x = cover_x - FP["gap"]                                             # motor frame: the plate's face nearest the case
+    if FP.get("flat_on"):
+        # Sam (19 Dec 2026): "Plate f hole 1, cut out u shape to clear output shaft so hole 1 is flat to plate."
+        # The plate's back face sits on that hole's boss, and the U cut has to clear everything on the case that
+        # stands further out than the boss (the raised ring round the output).
+        back_x = MU["mount_holes"]["extra"][FP["flat_on"]]["at"][0]
+        r_need, proud = 0.0, 0.0                                              # what stands further out than that boss, under the plate
+        _za = min(fc[1] - FP["half_w"], min(h_[1] for h_ in fh.values()) - FP.get("pad_z", 0.02))
+        _zb = max(fc[1] + FP["half_w"], max(h_[1] for h_ in fh.values()) + FP.get("pad_z", 0.02))
+        for _n in ("Motor", "GearCover", "GearFasteners"):
+            _o = bpy.data.objects[_n]
+            for _v in _o.data.vertices:
+                q = to_unit @ (_o.matrix_world @ _v.co)
+                if q.x < back_x - 0.0003 and y0 < q.y < y1 and _za < q.z < _zb:
+                    r_ = math.hypot(q.y - fc[0], q.z - fc[1])
+                    r_need = max(r_need, r_)
+                    if r_ > FP["r_in"] - 0.001:
+                        proud = max(proud, back_x - q.x)
+        if proud > 0:
+            mount_log.append(f"** PLATE F CANNOT SIT FLAT ON {FP['flat_on']}: the case stands {1000 * proud:.1f} mm proud of that boss "
+                             f"outside the U cut (out to r {1000 * r_need:.1f} mm, U cut is r {1000 * FP['r_in']:.1f})")
+        else:
+            mount_log.append(f"plate F sits flat on {FP['flat_on']}: the raised ring round the output reaches r {1000 * r_need:.0f} mm, U cut is r {1000 * FP['r_in']:.0f}")
     pz = FP.get("pad_z", 0.02)
     fbox = [y0, y1, min(fc[1] - FP["half_w"], min(q[1] for q in fh.values()) - pz),
             max(fc[1] + FP["half_w"], max(q[1] for q in fh.values()) + pz)]
@@ -771,7 +793,8 @@ if FP:
         hv = MU["mount_holes"]["extra"][hk]["at"]
         hs = MU["mount_holes"]["sizes"][hk]
         sp = hv[0] - back_x                                                  # spacer between the boss and the plate
-        mpcs.append((p_cyl(UM @ Vector((hv[0], hv[1], hv[2])), UM @ Vector((back_x, hv[1], hv[2])), hs["boss_r"], 16), "Mount"))
+        if sp > 0.0005:
+            mpcs.append((p_cyl(UM @ Vector((hv[0], hv[1], hv[2])), UM @ Vector((back_x, hv[1], hv[2])), hs["boss_r"], 16), "Mount"))
         mpcs.append((p_cyl(UM @ Vector((hv[0] + min(0.012, hs.get("depth", 0.012) - 0.001), hv[1], hv[2])), UM @ Vector((back_x - th, hv[1], hv[2])), hs["hole_r"] * 0.95, 10), "DarkAlloy"))
         mpcs.append((p_cyl(UM @ Vector((back_x - th, hv[1], hv[2])), UM @ Vector((back_x - th - hs["hole_r"] * 1.3, hv[1], hv[2])), hs["hole_r"] * 1.7, 6), "DarkAlloy"))
         fhv.append(UM @ Vector((back_x - th, hv[1], hv[2])))
@@ -1077,7 +1100,9 @@ fixings["note"] = ("Motor mount, all bolted, no welding and no side members: thr
                    + " Plates are %d mm, cut from %d wide bar; lap bolts go right through with a nut." % (round(MT["plate"]["thick"] * 1000), round((BAR_W or 0) * 1000))
                    + " %d M10 bolts in all." % nbolts[0] + (" %d M12 bolts in the bought brackets." % nb12[0] if nb12[0] else "")
                    + " Beams A and B pass under the motor. Plate P bolts flat to the front of beam A over 10 mm packers; plate M hangs behind beam B and bolts flat to its back face."
-                   + (" Plate F picks up %s and bolts flat to the back of the front beam C, with a spacer at each hole." % " and ".join(FP["holes"]) if FP else "")
+                   + ((" Plate F picks up %s and bolts flat to the back of the front beam C. " % " and ".join(FP["holes"])
+                       + ("It sits flat on %s's boss, its U cut clearing the raised ring round the output, with a spacer at the other hole." % FP["flat_on"]
+                          if FP.get("flat_on") else "There is a spacer at each hole.")) if FP else "")
                    + " Plate E reaches out to the inside face of the left chassis rail; an upright length of angle bolts it sideways through the rail."
                    + " The motor is turned up %g degrees round the output shaft%s. Bay sizes other than the rail section are still guesses." % (mfit["roll"], ", which puts holes %s level" % " and ".join(MU["level_holes"]) if MU.get("level_holes") else " so it clears beams A and B"))
 print("MOUNTS", fixings["note"])
