@@ -572,6 +572,8 @@ END_GAP = CH["end_gap"]                           # air between a beam's end and
 CT, CL = CH["cleat"]                              # angle cleat: thickness, leg
 ENDS = CH.get("ends", {"left": "top", "right": "top"})                      # how each rail takes a fixing: its top, or its inside face
 STRIP = CH.get("strip", 0.010)                    # tapped strip inside a dropped beam's end
+TIE = MT.get("tie_plate")                         # one long plate over the rail and every beam end on one side
+TIE_ON = bool(TIE) and ENDS.get(TIE["side"]) == "top" and all(abs(v.get("drop", 0)) < 1e-6 for v in MT["beams"].values())
 
 
 def prime(y, z):
@@ -787,12 +789,17 @@ for name in sorted(BEAMS):
             # (crush tubes, heads underneath). A beam that sits lower gets a packer the height of the step, and
             # its bolts stop in a tapped strip slid inside the tube, so nothing hangs under the beam.
             sw, sl, st = CH["top_plate"]                                     # width along the vehicle, run along the beam, thickness
-            flat(fix_pcs, xb - sw / 2, xb + sw / 2, BTOP, BTOP + st, sg * (IN_Z - sl), sg * (OUT_Z - 0.002), m="NewPart")
+            tie = TIE_ON and TIE["side"] == end                               # this end sits under the one long plate
+            if tie:
+                sl = TIE["width"] - (OUT_Z - 0.002 - IN_Z)                    # how far the long plate runs in along the beam
+                b["tied"] = True
+            else:
+                flat(fix_pcs, xb - sw / 2, xb + sw / 2, BTOP, BTOP + st, sg * (IN_Z - sl), sg * (OUT_Z - 0.002), m="NewPart")
             if drop > 1e-6:
                 flat(fix_pcs, xb - BEAM / 2, xb + BEAM / 2, ytop, BTOP, sg * (IN_Z - sl), sg * (IN_Z - END_GAP), m="NewPart", r=0.0005)
                 flat(fix_pcs, xb - 0.02, xb + 0.02, ytop - 0.003 - STRIP, ytop - 0.003, sg * (IN_Z - sl), sg * (IN_Z - END_GAP), m="Mount", r=0.0005)
                 b["npacker"] = b.get("npacker", 0) + 1
-            for dz in (0.028, sl - 0.022):
+            for dz in (0.028, sl - (TIE["inner"] if tie else 0.022)):
                 zb = sg * (IN_Z - dz)
                 nbolts[0] += 1
                 foot = ytop - 0.003 - STRIP - 0.002 if drop > 1e-6 else BTOP - BEAM - 0.0064
@@ -804,7 +811,8 @@ for name in sorted(BEAMS):
                 nbolts[0] += 1
                 rail_bolts.append((p_cyl((xb + dx, BTOP - 0.02, sg * RAIL_Z), (xb + dx, BTOP + st + 0.0064, sg * RAIL_Z), 0.005, 8), "DarkAlloy"))
                 rail_bolts.append((p_cyl((xb + dx, BTOP + st, sg * RAIL_Z), (xb + dx, BTOP + st + 0.0064, sg * RAIL_Z), 0.009, 6), "DarkAlloy"))
-            b["nplate"] = b.get("nplate", 0) + 1
+            if not tie:
+                b["nplate"] = b.get("nplate", 0) + 1
             continue
         # this rail's top is taken (the battery tray sits on it): an angle cleat in each corner between the beam
         # and the rail's inside face, one bolt through the beam and both cleats, one bolt from each cleat sideways
@@ -835,6 +843,25 @@ for name in sorted(BEAMS):
         long_bolt(fix_pcs, x_a, x_b, yl, zb)
         if len(faces) < 2:
             mount_log.append(f"beam {name}, {end} end: only {len(faces)} cleat fits")
+tie_len = 0.0
+if TIE_ON and any(b.get("tied") for b in BEAMS.values()):
+    # the one long plate: lies on the rail top and on every beam, from just behind the rearmost beam to just ahead
+    # of the front one, its outside edge along the outside of the rail
+    sg = -1 if TIE["side"] == "left" else 1
+    xs_ = [b["xb"] for b in BEAMS.values() if b.get("tied")]
+    tx0, tx1 = min(xs_) - BEAM / 2 - TIE["over"], max(xs_) + BEAM / 2 + TIE["over"]
+    tz_out, tz_in = OUT_Z - 0.002, OUT_Z - 0.002 - TIE["width"]
+    st = CH["top_plate"][2]
+    flat(fix_pcs, tx0, tx1, BTOP, BTOP + st, sg * tz_in, sg * tz_out, m="NewPart")
+    tie_len = tx1 - tx0
+    cuts.append((f"Tie plate along the {'passenger' if sg > 0 else 'driver'}'s side rail, {round(st * 1000)} mm, {round(TIE['width'] * 1000)} wide", tie_len))
+    mount_log.append(f"tie plate: {tie_len * 1000:.0f} x {TIE['width'] * 1000:.0f} mm, x {tx0 * 1000:.0f}..{tx1 * 1000:.0f}, z {sg * tz_in * 1000:.0f}..{sg * tz_out * 1000:.0f}, "
+                     f"{(tz_in - max(pi['z_hi'] if sg > 0 else -pi['z_lo'] for pi in plate_info.values())) * 1000:.0f} mm clear of the nearest mount plate")
+    if BAR_W_ := MT["plate"].get("bar_w"):
+        if TIE["width"] > BAR_W_ + 5e-4:
+            mount_log.append(f"tie plate: ** {TIE['width'] * 1000:.0f} mm IS WIDER THAN THE {BAR_W_ * 1000:.0f} mm BAR **")
+elif TIE:
+    mount_log.append("tie plate: ** NOT DRAWN: it needs a rail whose top is free and every beam level with the rail tops **")
 ncleat = sum(b.get("ncleat", 0) for b in BEAMS.values())
 nplate = sum(b.get("nplate", 0) for b in BEAMS.values())
 npacker = sum(b.get("npacker", 0) for b in BEAMS.values())
@@ -902,7 +929,8 @@ part("MotorMountRailBolts", "motor", rail_bolts)
 fixings["note"] = ("Motor mount, all bolted, no welding and no side members: three beams in 50 x 50 x 3 SHS run straight across the bay from one chassis rail to the other. Cut list: "
                    + "; ".join(f"{n} {round(l * 1000)} mm" for n, l in cuts)
                    + ". Driver's side (left): the battery tray sits on the rail, so every beam end there has two 40 x 40 x 4 angle cleats, one M10 through the beam and one from each cleat sideways through the rail."
-                   + " Passenger side (right): the rail top is free, so a 6 mm plate lies across each beam end and the rail, two M10 8.8 down at the beam and two down into the top of the rail."
+                   + (" Passenger side (right): the rail top is free, so ONE %d mm plate, %d wide and %d long, lies along the rail over all three beam ends. It ties the beams into one frame and leaves a shelf beside the motor. Two M10 8.8 down through each beam and two down into the top of the rail beside each beam." % (round(CH["top_plate"][2] * 1000), round(TIE["width"] * 1000), round(tie_len * 1000)) if tie_len
+                      else " Passenger side (right): the rail top is free, so a 6 mm plate lies across each beam end and the rail, two M10 8.8 down at the beam and two down into the top of the rail.")
                    + (" Beam B sits %d mm lower so it passes under the rear shaft: its passenger end has a packer under the plate and its bolts stop in a tapped strip inside the tube." % round(MT["beams"]["B"].get("drop", 0) * 1000) if npacker else " All three beams are flush with the rail tops.")
                    + " Plates are %d mm, cut from %d wide bar; lap bolts go right through with a nut." % (round(MT["plate"]["thick"] * 1000), round((BAR_W or 0) * 1000))
                    + " %d M10 bolts in all." % nbolts[0]

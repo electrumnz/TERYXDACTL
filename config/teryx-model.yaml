@@ -275,6 +275,12 @@ mounts:
   beam_gap: 0.005        # least air between a beam and the motor above it
   packer: 0.010
   chassis: {rail_z: 0.355, rail_w: 0.04, end_gap: 0.002, ends: {left: side, right: top}, strip: 0.010, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
+  # Sam (18 Dec 2026): "ive got 6m of plate, so should we put a plate running from beam c to beam b?" One length of
+  # the 200 bar lies along the rail whose top is free (passenger side), over the rail and the ends of all three
+  # beams, in place of a separate plate at each beam end. It cannot go under the motor (the gearbox hangs below the
+  # beam tops between C and A) or on the driver's side (battery tray). over: how far it runs past the end beams.
+  # inner: where its second bolt sits on each beam, in from the plate's inside edge.
+  tie_plate: {side: right, width: 0.200, over: 0.015, inner: 0.025, note: "one plate tying beams C, A and B together along the passenger rail; doubles as a shelf"}
   # Sam (18 Dec 2026): "plates are 6mm its all they had in stock, 200 wide". Every plate is 6 mm and has to cut out
   # of 200 wide bar. 6 mm is too thin to tap for M10, so lap bolts go right through with a nut.
   plate: {thick: 0.006, bar_w: 0.200, note: "6 mm x 200 steel flat bar"}
