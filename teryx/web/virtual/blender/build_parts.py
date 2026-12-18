@@ -804,6 +804,7 @@ for name in sorted(BEAMS):
                 down += [(sg_ * (RAIL_Z + TEE["width"] / 2 - TEE["height"] + h_) - z00) / (z01 - z00) for h_ in TEE["holes"]]
     spots = lap_spots(pi, yl, n_max=3, avoid=down)
     b["lap_z"] = [(U0 @ Vector((0, 0, zq))).z for zq in spots]
+    b["lap_spots"], b["lap_y"] = list(spots), yl
     side = math.copysign(1, xb - pi["x_out"]) if lap != "front" else -pi["out"]   # which way the beam lies from the plate
     for lz in b["lap_z"]:
         if lap == "front":                                                   # head on the beam's free face, nut behind the plate
@@ -1080,6 +1081,35 @@ fixings["note"] = ("Motor mount, all bolted, no welding and no side members: thr
                    + " Plate E reaches out to the inside face of the left chassis rail; an upright length of angle bolts it sideways through the rail."
                    + " The motor is turned up %g degrees round the output shaft%s. Bay sizes other than the rail section are still guesses." % (mfit["roll"], ", which puts holes %s level" % " and ".join(MU["level_holes"]) if MU.get("level_holes") else " so it clears beams A and B"))
 print("MOUNTS", fixings["note"])
+if os.environ.get("TERYX_MOUNT_JSON"):
+    # everything tools/model/mount_drawings.py needs to draw the plates and the layout, in the squared-up frame
+    # each plate is drawn in: y up from the output shaft's centre, z across (see frame.z_axis for which way)
+    import json as _json
+
+    def _pl(k_, pi_):
+        names = dict(pi_["used"]) if "used" in pi_ else dict(zip(FP["holes"], pi_["holes_p"]))
+        size_key = {n_: (n_ if k_ == "F" else k_) for n_ in names}
+        bm_ = next((b_ for b_ in BEAMS.values() if b_["plate"] == k_), None)
+        return dict(thick=pi_["th"], box=list(pi_["box"]), outline=[list(q) for q in pi_["outline"]], inner=[list(q) for q in pi_["inner"]],
+                    full=bool(pi_["full"]), centre=list(pi_["c"]) if "c" in pi_ else list(prime(*FP["centre"])),
+                    r_in=(pi_["pl"]["r_in"] if "pl" in pi_ else FP["r_in"]), slot=(FP.get("slot") if k_ == "F" else None),
+                    holes={n_: dict(at=list(q), hole_r=MU["mount_holes"]["sizes"][size_key[n_]]["hole_r"]) for n_, q in names.items()},
+                    x_in=pi_["x_in"], x_out=pi_["x_out"], z_lo=pi_["z_lo"], z_hi=pi_["z_hi"],
+                    beam=(bm_["name"] if bm_ else None), lap=(bm_["bd"].get("lap") if bm_ else None),
+                    lap_spots=(bm_.get("lap_spots", []) if bm_ else []), lap_y=((bm_["lap_y"] - O_Y) if bm_ and "lap_y" in bm_ else None),
+                    lug=(pi_.get("pl") or {}).get("lug"))
+    _json.dump(dict(frame=dict(x_axis=list(U0.to_3x3() @ Vector((1, 0, 0))), y_axis=list(U0.to_3x3() @ Vector((0, 1, 0))), z_axis=list(U0.to_3x3() @ Vector((0, 0, 1))),
+                               origin=list(U0 @ Vector((0, 0, 0))), O_Y=O_Y),
+                    fit={k_: mfit[k_] for k_ in ("dir", "side", "roll", "x_face", "axis_y") if k_ in mfit},
+                    btop=BTOP, beam=BEAM, beam_len=LEN, rail=dict(z=RAIL_Z, w=RAIL_W, in_z=IN_Z, out_z=OUT_Z), ends=ENDS,
+                    packer=MT.get("packer"), strap=STRAP, tee=TEE,
+                    beams={k_: dict(xb=b_["xb"], top=b_["top"], plate=b_["plate"], lap=b_["bd"].get("lap"), lap_z=b_.get("lap_z", []),
+                                    lap_y=b_.get("lap_y"), nick=b_.get("nick"), ntee=b_.get("ntee", 0), nstrap=b_.get("nstrap", 0), ncleat=b_.get("ncleat", 0))
+                           for k_, b_ in BEAMS.items()},
+                    plates={k_: _pl(k_, pi_) for k_, pi_ in plate_info.items()},
+                    motor_axis=list(UM @ Vector((0, 0, MU["shaft_centres"] if "shaft_centres" in MU else 0.1597))),
+                    bolts=dict(m10=nbolts[0], m12=nb12[0]), cuts=[[n_, l_] for n_, l_ in cuts], log=list(mount_log)),
+               open(os.environ["TERYX_MOUNT_JSON"], "w"), indent=1)
 print("MOUNTS beams at x", {k: round(b["xb"], 3) for k, b in BEAMS.items()}, "span x %.3f..%.3f" % (min(x_all) - BEAM / 2, max(x_all) + BEAM / 2))
 for ln in mount_log:
     print("MOUNT", ln)
