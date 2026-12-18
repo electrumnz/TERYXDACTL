@@ -124,8 +124,10 @@ and how it is checked: [tools/model/vehicle/README.md](../tools/model/vehicle/RE
     python3.13 teryx/web/virtual/blender/build_teryx.py
 
 How close it is (drawn surface against the mean of the scan's two sides):
-all red panels together 1.8 mm in the middle, 75% of the surface within
-5 mm and 95% within 20 mm. Tailgate 93% within 5 mm, bed floor 95%, front
-clip 78%, bed sides 64% (the scan's own two sides differ by 7 mm there).
+all red panels together 1.7 mm in the middle, 77% of the surface within
+5 mm and 97% within 20 mm. Tailgate 93% within 5 mm, bed floor 96%, front
+clip 81%, bed sides 64% (the scan's own two sides differ by 7 mm there).
+Seen from the front, the nose and guard fronts sit 6 mm from the scan in
+the middle (they were 11 mm out before the 18 Dec fix).
 The roof, windscreen and cage tubes scan as thick lumps, so those follow
 the scan's outline and the photos. Seats were out when the scan was made.
