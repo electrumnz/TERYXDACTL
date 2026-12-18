@@ -48,10 +48,20 @@ original art: no film logos, fonts or props.
   so the view stays clear), and a grille plate over each speaker with three
   claw slashes cut through it, glowing red behind.
 
-These renders are rough 3D blocks to show the layout and the idea. Once a look
-is picked it gets properly sculpted (and Higgsfield can dress it up as a
-photo-real concept when there are credits again: the account has under 1
-credit right now).
+### Photo-real versions (fal.ai, GPT Image 2 edit, 19 Dec)
+
+Each render above went in as the reference image (`cad/dash/fal_concepts.py`, needs `FAL_KEY`), so the
+screen, speakers, wheel and cage stay where the layout puts them, and the AI reshaped the dash around them.
+They are art, not CAD: the fossil driver view invents an extra grille under the wheel, and the armour
+driver view puts a dino badge on the wheel hub that isn't part of the design.
+
+| Jaws | Fossil | Armour |
+|---|---|---|
+| ![](../img/dash/ai_jaws_cab.jpg) | ![](../img/dash/ai_fossil_cab.jpg) | ![](../img/dash/ai_armour_cab.jpg) |
+| ![](../img/dash/ai_jaws_driver.jpg) | ![](../img/dash/ai_fossil_driver.jpg) | ![](../img/dash/ai_armour_driver.jpg) |
+
+The plain renders are rough 3D blocks to show the layout and the idea. Once a look
+is picked it gets properly sculpted.
 
 ## Layout and what it checks
 
