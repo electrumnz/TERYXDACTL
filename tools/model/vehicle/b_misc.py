@@ -76,7 +76,18 @@ for i in range(1,n-1): T+=[(0,i,i+1),(n,n+i+1,n+i)]
 save_part("BedFrontWall",V,np.array(T),BLACK,"body")
 # what the scan sees through the nose opening: a wall well back at x 0.70 (radiator / bulkhead)
 # and dark inner walls each side of it (frame and suspension live there; not drawn), so nothing shows through under the guards
-save_part("NoseBackPanel",*join(box((0.695,0.66,0.0),(0.01,0.50,0.80)),box((0.95,0.62,0.40),(0.52,0.42,0.01)),box((0.95,0.62,-0.40),(0.52,0.42,0.01))),(10,10,11),"body")
+def inner_wall(z, x0=0.69, x1=1.21, y0=0.41, y1=0.83, th=0.01, n=53):
+    """a thin dark wall standing fore and aft; its top edge is tucked under the red panel above it, station by station,
+    so it never pokes out through the guard where the guard falls away to its front tip"""
+    xs=np.linspace(x0,x1,n); top=np.minimum(tuck(np.c_[xs,np.full(n,y1),np.full(n,z-th/2)],gap=0.012)[0][:,1],tuck(np.c_[xs,np.full(n,y1),np.full(n,z+th/2)],gap=0.012)[0][:,1])
+    top=np.maximum(ndi.minimum_filter1d(top,3),y0+0.02)
+    V=np.vstack([np.c_[xs,np.full(n,y0),np.full(n,z-th/2)],np.c_[xs,top,np.full(n,z-th/2)],np.c_[xs,top,np.full(n,z+th/2)],np.c_[xs,np.full(n,y0),np.full(n,z+th/2)]]); T=[]
+    for i in range(n-1):
+        for a in range(4):
+            p0,p1,q0,q1=a*n+i,a*n+i+1,((a+1)%4)*n+i,((a+1)%4)*n+i+1; T+=[(p0,p1,q1),(p0,q1,q0)]
+    for i in (0,n-1): T+=[(i,n+i,2*n+i),(i,2*n+i,3*n+i)]
+    return V,np.array(T)
+save_part("NoseBackPanel",*join(box((0.695,0.66,0.0),(0.01,0.50,0.80)),inner_wall(0.40),inner_wall(-0.40)),(10,10,11),"body")
 # hitch: the scan only catches the stub (x -1.40..-1.44, y 0.30-0.41, 6 cm wide); tongue and ball are from Sam's rear photo
 h=[box((-1.44,0.355,0.0),(0.16,0.06,0.06)),box((-1.555,0.335,0.0),(0.11,0.018,0.06)),
    lathe([(0.0,0.012),(0.03,0.012),(0.038,0.022),(0.058,0.025),(0.074,0.018),(0.080,0.0)],(-1.585,0.344,0.0),(0,1,0),n=16)]

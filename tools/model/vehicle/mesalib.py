@@ -204,7 +204,12 @@ class Panel:
         if s.sym_axis is not None:
             mir = s.ring * ([1, -1] if s.sym_axis == 1 else [-1, 1]); _, j = cKDTree(s.ring).query(mir); out = (out + out[j]) / 2
         s.rU = out; return out
-    def rim(s, W=0.13, dstep=0.002, med=9, sig=4.0, blend=0.03, face_in=0.02, uniform=(), across=0.0):
+    def rim(s, W=0.13, dstep=0.002, med=9, sig=4.0, blend=0.03, face_in=0.02, uniform=(), across=0.0, crisp=None, crisp_fit=(0.05, 0.09), fine=None, fine_med=5, fine_sig=2.0):
+        # fine: function ring -> bool. Along those stretches the section changes quickly from one station to the next (a corner
+        # where a high box meets a low guard), so it is smoothed along the edge only lightly (fine_med, fine_sig stations).
+        # crisp: function ring -> bool. Along those stretches the panel does not roll over at its edge: it runs straight on
+        # (the line through its own surface crisp_fit metres in from the edge) and stops in a sharp crease. The scan rounds
+        # every crease off to its triangle size (2 to 5 cm); Sam's photos show which edges are really creases.
         """uniform: list of functions ring -> bool mask; along each such stretch the rim takes ONE section (the median), like an extrusion"""
         """the band within W of the edge: measured, smoothed along the edge only, blended into the faces"""
         N = len(s.ring); nd = int(W / dstep) + 1; rt = cKDTree(s.ring); _, jn = rt.query(s.G); jn = jn.reshape(s.U.shape)
@@ -219,7 +224,10 @@ class Panel:
             B[:, k] = np.interp(idx, idx[g], B[g, k], period=N) if g.sum() >= 10 else np.nan
         for k in range(nd):
             if not np.isfinite(B[:, k]).all(): B[:, k] = B[:, k - 1] if k else np.nanmean(B)
-        B = ndi.median_filter(B, size=(med, 1), mode='wrap'); B = ndi.gaussian_filter1d(B, sig, axis=0, mode='wrap')
+        B0 = B; B = ndi.median_filter(B0, size=(med, 1), mode='wrap'); B = ndi.gaussian_filter1d(B, sig, axis=0, mode='wrap')
+        if fine is not None:
+            Bf = ndi.gaussian_filter1d(ndi.median_filter(B0, size=(fine_med, 1), mode='wrap'), fine_sig, axis=0, mode='wrap')
+            wf = ndi.gaussian_filter1d(fine(s.ring).astype(float), 4.0, mode='wrap')[:, None]; B = B * (1 - wf) + Bf * wf
         if s.sym_axis is not None:
             mir = s.ring * ([1, -1] if s.sym_axis == 1 else [-1, 1]); _, jm = rt.query(mir); B = (B + B[jm]) / 2
         B = ndi.median_filter(B, size=(1, 3), mode='nearest')
@@ -231,6 +239,12 @@ class Panel:
             mk = fnu(s.ring)
             if mk.sum() > 5:
                 prof = np.median(B[mk], 0); wgt = ndi.gaussian_filter1d(mk.astype(float), 3.0, mode='wrap')[:, None]; B = B * (1 - wgt) + prof[None, :] * wgt
+        if crisp is not None:
+            mk = crisp(s.ring); ka, kb = int(crisp_fit[0] / dstep), int(crisp_fit[1] / dstep); dk = np.arange(nd) * dstep
+            wgt = ndi.gaussian_filter1d(mk.astype(float), 2.0, mode='wrap')
+            for i in np.where(wgt > 0.01)[0]:
+                c1, c0 = np.polyfit(dk[ka:kb + 1], B[i, ka:kb + 1], 1); c1 = max(c1, 0.0)
+                line = B[i, ka] + c1 * (dk[:ka] - dk[ka]); B[i, :ka] = B[i, :ka] * (1 - wgt[i]) + np.maximum(line, B[i, :ka]) * wgt[i]
         for k in range(int(0.010 / dstep), -1, -1): B[:, k] = np.minimum(B[:, k], B[:, k + 1])   # a rolled edge never climbs back at the very edge
         s.B = B
         dd = np.clip(s.dOut / dstep, 0, nd - 1); k0 = np.floor(dd).astype(int); k1 = np.minimum(k0 + 1, nd - 1); f = dd - k0
@@ -286,11 +300,13 @@ class Panel:
                 j += 1
             if last is not None and ys[last] < s.rU[i] - 0.02: yL[i] = ys[last]
         s.apron_yL_raw = yL.copy(); return s
-    def apron_draw(s, yL, order=3, sig=8.0, K=12, flange=0.010, med=15):
+    def apron_draw(s, yL, order=3, sig=8.0, K=12, flange=0.010, med=15, flat=None):
+        # flat: (N,) bool. At those stations the ribbon is a flat face: one straight line from the panel's edge to the
+        # lower edge, fitted to the middle of what the scan shows (its rounded top and bottom left out)
         """yL: (N,) lower edge height per edge point (nan = no apron there), already tidied by the caller.
         The ribbon itself is built in mesh(), from the height where the top's rolled edge really ends."""
-        s.apron_yL = np.asarray(yL, float); s.apron_kw = dict(order=order, sig=sig, K=K, flange=flange, med=med); return s
-    def _apron_rows(s, top, order=3, sig=8.0, K=12, flange=0.010, med=15):
+        s.apron_yL = np.asarray(yL, float); s.apron_kw = dict(order=order, sig=sig, K=K, flange=flange, med=med, flat=flat); return s
+    def _apron_rows(s, top, order=3, sig=8.0, K=12, flange=0.010, med=15, flat=None):
         ring = s.ring; N = len(ring); Dm = s.apron_chart; ys = s.apron_ys; nrm = s.apron_n
         yL = np.minimum(s.apron_yL, top - 0.010); has = np.isfinite(yL); rU_keep = s.rU; s.rU = top
         C = np.full((N, order), np.nan)
@@ -298,6 +314,9 @@ class Panel:
             t = s.rU[i] - ys; g = np.isfinite(Dm[i]) & (t > 0.004) & (ys >= yL[i] - 0.004)
             if g.sum() < order + 2: continue
             T = (t[g] / max(s.rU[i] - yL[i], 1e-3)); A = np.stack([T**k for k in range(1, order + 1)], 1); d = Dm[i, g]; w = np.ones(len(d))
+            if flat is not None and flat[i]:
+                mid = (T > 0.25) & (T < 0.85)
+                if mid.sum() >= 3: C[i] = 0; C[i, 0] = np.median(d[mid] / T[mid]); continue
             for _ in range(5):
                 c = np.linalg.lstsq(A * w[:, None], d * w, rcond=None)[0]; w = 1 / np.maximum(np.abs(A @ c - d) / 0.004, 1.0)
             C[i] = c
