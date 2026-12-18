@@ -824,7 +824,7 @@ if LIFT > 0:
             rpcs.append((p_box((t, t, z1 - z0 - 2 * t), (xx, y1 - t / 2, s * (z0 + z1) / 2), r=0.002), "Steel"))  # top cross bars
     riser = part("SeatRisers", "added", rpcs)
     riser["note"] = ("Guessed riser frames, 25 mm SHS, that carry the outboard half of each seat %d mm up level with "
-                     "the top of the battery box. The box depth is a guess until Sam measures it." % round(LIFT * 1000))
+                     "the top of the battery box." % round(LIFT * 1000))
     print("SEATS lifted %.3f m onto the battery box" % LIFT)
 
 # bay limits as see-through boxes (off by default in the viewer)
