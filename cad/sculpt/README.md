@@ -32,7 +32,7 @@ the mouth.
 | Part | What it is | Prints |
 |---|---|---|
 | mask | Snout, upper teeth, eyes. Goes on last, over the speaker | Flat back on the bed, snout up |
-| box | Sealed box: flat mounting plate with the 180 mm hole and 4 pilot holes, chin lug, gland and vent underneath | Front face on the bed. Open at the back, so any supports come out |
+| box | Sealed box: flat mounting plate with the 185 mm hole and 6 pilot holes, chin lug, gland and vent underneath | Front face on the bed. Open at the back, so any supports come out |
 | seat | Solid block that closes the back of the box and holds the cage tube | Flat face down |
 | cover | Back of the skull. Clamps the tube with 4 hidden M6 bolts | Flat face down |
 
@@ -111,3 +111,11 @@ loses the bass.
 
 - The speaker's rim thickness and terminal spot (see above).
 - `TUBE_D`: 47.6 mm. Measure your cage tube.
+
+## Where it mounts
+
+The default (`--mount upright`) grips the upright rear cage post beside each
+headrest, with the speaker firing forward into the cab. On the squared vehicle
+scan that post sits at x -0.565 m, z +-0.70 m and runs straight up from about
+1.2 m to 1.8 m. The tube size is still the 47.6 mm (1 7/8 in) guess, so measure
+it before printing. `--mount cross` gives the old layout for a horizontal bar.

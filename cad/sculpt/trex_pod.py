@@ -280,20 +280,21 @@ def fit_check(parts, head_t, labels, tree):
 
 
 # ----------------------------------------------------------------- build
-def build(scale):
+def build(scale, mount="upright"):
     head_t, labels = load_head(scale)
     assert head_t.is_watertight, "AI mesh not watertight"
     head = to_manifold(head_t)
     lo, hi = head_t.bounds
     info = {"scale": scale, "size_mm": (hi - lo).round(0).tolist()}
 
-    # cage tube: left-right through the back of the skull
+    # cage tube through the back of the skull: "upright" = a vertical cage post
+    # beside the headrest (Sam, 18 Dec), "cross" = a left-right rail
     Rb = TUBE_D / 2 + RUBBER
     tube_z = hi[2] - 0.24 * (hi[2] - lo[2])
     sec = head_t.section(plane_origin=[0, 0, tube_z], plane_normal=[0, 0, 1])
     tube_y = sec.vertices[:, 1].min() + 0.45 * np.ptp(sec.vertices[:, 1])
-    bore = cyl(Rb, 2000, "x").translate([0, tube_y, tube_z])
-    info.update(tube_y=round(float(tube_y), 1), tube_z=round(float(tube_z), 1))
+    bore = cyl(Rb, 2000, "y" if mount == "upright" else "x").translate([0, tube_y if mount != "upright" else 0.0, tube_z])
+    info.update(mount=mount, tube_y=round(float(tube_y), 1), tube_z=round(float(tube_z), 1))
 
     front = head.trim_by_plane([0, 0, -1], 0.0)
     back = head.trim_by_plane([0, 0, 1], 0.0)
@@ -333,10 +334,16 @@ def build(scale):
         box = box - c; seat = seat - c
 
     # cover bolts: 4 x M6 along Z, each side of the tube
-    pts = sec.vertices[np.abs(sec.vertices[:, 1] - tube_y) < 6]
-    xm = np.abs(pts[:, 0]).max()
-    yb = Rb + 10
-    cb = [(sx * (xm - 28), tube_y + sy * yb) for sx in (-1, 1) for sy in (-1, 1)]
+    if mount == "upright":           # bolts each side of the post, high and low
+        xb = Rb + 10
+        pts = sec.vertices[np.abs(np.abs(sec.vertices[:, 0]) - xb) < 6]
+        y0, y1 = pts[:, 1].min(), pts[:, 1].max()
+        cb = [(sx * xb, y0 + f * (y1 - y0)) for sx in (-1, 1) for f in (0.2, 0.8)]
+    else:
+        pts = sec.vertices[np.abs(sec.vertices[:, 1] - tube_y) < 6]
+        xm = np.abs(pts[:, 0]).max()
+        yb = Rb + 10
+        cb = [(sx * (xm - 28), tube_y + sy * yb) for sx in (-1, 1) for sy in (-1, 1)]
     for x, y in cb:
         seat = seat - cyl(M6_INSERT[0] / 2, 2 * M6_INSERT[1], "z").translate([x, y, tube_z - GAP / 2])
         cover = cover - cyl(3.3, 600, "z").translate([x, y, tube_z]) \
@@ -512,11 +519,13 @@ def main(argv=None):
                     help="default: Bambu H2C printing with both nozzles (300 x 320 x 325)")
     ap.add_argument("--out", default=os.path.join(HERE, "out"))
     ap.add_argument("--no-split", action="store_true")
+    ap.add_argument("--mount", choices=["upright", "cross"], default="upright",
+                    help="upright: vertical cage post beside the headrest (default); cross: left-right rail")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     for f in os.listdir(a.out):
         if f.endswith((".print.stl", ".3mf")): os.remove(os.path.join(a.out, f))
-    head_t, labels, parts, cav_t, info = build(a.scale)
+    head_t, labels, parts, cav_t, info = build(a.scale, a.mount)
     tree = cKDTree(head_t.triangles_center)
     cav_t.export(os.path.join(a.out, "trex_air_space.stl"))
     info["bed"] = a.bed; info["pieces"] = {}
