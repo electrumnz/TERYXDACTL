@@ -18,9 +18,15 @@ scan with the dash off fixes (list at the bottom).
 
 ```
 pip install numpy trimesh manifold3d rtree shapely scipy bpy
-python cad/dash/trex_dash.py          # layout + checks -> cad/dash/out/info.json (+ STLs)
+python cad/dash/trex_dash.py          # layout, print pieces + checks -> cad/dash/out/ (info.json, piece_*.stl)
 python cad/dash/render_concepts.py    # concept renders -> cad/img/dash/
+python cad/dash/render_parts.py       # parts sheet -> cad/img/dash/parts_*.jpg
+python cad/dash/export_web.py         # phone viewer GLBs -> dash/web/printed-dash/
 ```
+
+**On the phone:** once merged, the looks spin in 3D at
+https://electrumnz.github.io/TERYXDACTL/printed-dash/ (Jaws, Fossil, Armour, Layout; Cab, Driver, Side,
+Outside cameras; Car on/off). Flat colours only there: the skin textures are Blender-only.
 
 ## Three looks on the same layout
 
@@ -59,10 +65,10 @@ From `out/info.json` (this run):
 
 | Check | Result |
 |---|---|
-| Driver speaker pocket | **10.7 L** net (13.2 L gross, less 8% for ribs and wadding), kept clear of the steering column and the Aqua EPS column and motor |
-| Passenger speaker pocket | **11.8 L** net (14.3 L gross) |
+| Driver speaker tub | **9.6 L** of air less the speaker's back (4 mm walls, 12 mm baffle), shaped round the steering column and the Aqua EPS column and motor. Bracing takes ~3%, wadding gives about that back |
+| Passenger speaker tub | **10.7 L** |
 | Speaker aim | 18 deg up, 9 deg in, face centre 935 mm up, 458 mm out from the middle |
-| Speaker outline vs its pocket | passenger 0, driver 26 cm3 within 10 mm of the EPS motor (the motor's place is itself a guess) |
+| Speaker outline vs its tub | passenger 5 cm3 (touching), driver 77 cm3: the magnet runs into the wall that dodges the EPS motor. The motor's spot in the model is a guess: the real column position (scan) decides, and the driver speaker may move up 20-30 mm |
 | Steering wheel | 119 mm clear. From the driver's seat the left speaker sits behind the lower half of the wheel (see the driver views); the sound gets through the open wheel fine, but it is mostly hidden from the driver |
 | Windscreen lower bar / glass | 22 mm / 122 mm clear |
 | Cowl strip | butts it (2.6 mm overlap: the joint is a rubber seal line, set from the scan) |
@@ -75,44 +81,53 @@ From `out/info.json` (this run):
 The steering column, the EPS column and its motor pass **through** the dash,
 just like the stock one. The pockets are cut round them.
 
-## Part split for the H2C
+## Print parts (overnight pass, 18-19 Dec)
 
-![split](../img/dash/split_cab.jpg)
+![parts](../img/dash/parts_seats.jpg)
+![parts](../img/dash/parts_firewall.jpg)
 
-Six bays across the car, cut at the style lines (the cheek seams beside the
-speakers and the edges of the screen brow), each split into a **face** piece
-and a **top deck** piece at 1060 mm. All 12 pieces fit 300 x 320 x 325 (both
-nozzles, so the AMS colours work), checked by turning each piece every 15 deg:
+**16 prints, all checked to fit the H2C** (300 x 320 x 325, both nozzles, turned every 15 deg to find a way):
 
 | Piece | Size (mm) | ASA (g) |
 |---|---|---|
-| face 0 / 5 (outer corners, speaker) | 281 x 302 x 320 | 809 each |
-| face 1 / 4 (inner cheeks) | 222 x 287 x 320 | 516 each |
-| face 2 / 3 (screen brow halves) | 238-261 x ~300 x 320 | 527 / 573 |
-| top 0-5 | up to 200 x 227 x 247 | 208-317 each |
+| face 0 / 5 (outer corners, speaker opening) | 281 x 302 x 320 | 772 each |
+| face 1 / 4 (inner cheeks) | 222 x 287 x 320 | 533 each |
+| face 2 / 3 (screen brow halves, with the screen panel) | 239-261 x ~300 x 320 | 535 / 505 |
+| top 0-5 (top deck) | up to 200 x 227 x 247 | 283-398 each |
+| speaker tub, lower half (x2) | 191 x 213 x 238 | 1086 / 891 |
+| speaker tub, upper half (x2) | 176 x 213 x 223 | 662 / 653 |
 
-About **5.4 kg of ASA** for the skin (3 mm walls + 15% for ribs and bosses),
-plus the two speaker tubs and the bolt-on teeth/ribs/spikes. The outer
-corners use the whole 320 of the bed, so they may get one more cut once the
-real shape is in.
+About **9.1 kg of ASA** in all: 5.8 kg of skin (3 mm walls + 10% for ribs) and 3.3 kg of
+speaker tubs (4 mm walls, solid, which is what you want round a speaker). The outer corners use the
+full 320 of the bed, so they may get one more cut once the real shape is in. Teeth, ribs, spikes and
+grille plates come on top of this once a look is picked.
 
-How it goes together (plan):
+How it goes together:
 
-- **Backbone**: one aluminium cross-car bar (25 x 25 box, same stock as the
-  Pi heat bridge) bolted to the stock dash mounting points. Every printed
-  piece bolts to it. A 1.15 m printed beam on its own would sag in the sun.
-- **Joints**: 12 mm flanges inside every cut, M5 heat-set inserts about every
-  80 mm, two pins per joint to line it up, seams hidden under the teeth row,
-  the brow edge and the cheek seams.
-- **Speaker pockets**: sealed tubs printed on their own, 12 mm baffle with
-  the 185 mm cut-out and 6 x M4 inserts on the 202 mm circle, TPU gasket,
-  wadding inside. They bolt into the corner pieces from behind, so a speaker
-  can come out without pulling the dash.
-- **Dressing** (teeth, ribs, spikes, grille plates): separate multi-colour
-  prints (bone, red, charcoal) that screw on from behind.
-- **Materials**: ASA for everything that sees sun, TPU for seals. No PLA.
-- **AI HAT+ 2**: the Pi box room behind the screen is sized for the HAT stack
-  and its cooler; the screen brow piece unbolts for access.
+- **Skin**: six bays across the car (cut at the cheek seams and the brow edges, all on style lines)
+  and a face/top split at 1060 mm. Every cut has a 4 mm lip on each side, 13 mm deep, bolted back
+  to back: **49 x M5 bolts + nyloc nuts and 44 x 4 mm pins**, taking turns every 40 mm. The back is
+  open against the firewall (20 mm return all round) so the loom and the Pi box can be reached.
+- **Speaker tubs**: sealed boxes that sit inside the corner pieces. 12 mm baffle with the 185 mm
+  cut-out and **6 x M4 heat-set inserts on the 202 mm circle** for the speaker, 4 x M5 inserts to
+  bolt the tub to the skin from behind, M12 gland at the bottom for the lead. Too tall for the bed,
+  so each tub is cut level through the speaker centre with an inner lip, 9 x M4 inserts, and a TPU
+  gasket (or a bead of sealant) between the halves. A speaker comes out from the front without
+  pulling the dash.
+- **Screen**: a recess round the bezel, then a flat 4 mm panel with the listing's 217 x 135 cut-out
+  for the screen's own clips to clamp, like the stock-style panel in `cad/parts/dash_panel.scad`. The
+  screen is 2.8 kg, so its VESA back plate (`cad/parts/back_plate.scad`) takes the weight onto the
+  backbone, and the Pi box bolts to that plate as before, inside the 200 x 170 x 160 room that keeps
+  space for the AI HAT+ 2.
+- **Backbone**: still to place. A 25 x 25 aluminium bar across the car can't go straight through:
+  the speaker tubs fill the corners and the screen + Pi fill the middle. Once the scan shows the stock
+  mount points, the plan is short aluminium brackets from those points to the skin's open back
+  return and the tub bolts, plus clamps at each end onto the cage (no drilling).
+- **Materials**: ASA for everything, TPU for gaskets and seals. No PLA.
+
+### Split at a glance
+
+![split](../img/dash/split_cab.jpg)
 
 ## What Sam needs to scan and measure with the dash off
 
@@ -150,3 +165,14 @@ Things only Sam can pick:
 - Which look (or a mix: e.g. Jaws mouths with the Armour spikes).
 - Keep a key switch on the dash, or PIN lock only?
 - Glovebox on the passenger side: yes or no?
+
+## Guesses still in the numbers
+
+All in the GUESSES block at the top of `trex_dash.py`, plus:
+
+- firewall line x 610 mm, dash bottom edge 740 mm, cowl joint (2.6 mm overlap)
+- leg zones (hip, knee, ankle) for both seats
+- where the Aqua EPS column and motor end up (they're the model's guess)
+- screen bezel thickness 6 mm and panel thickness 4 mm (the clips' range isn't in the listing)
+- M5 heat-set insert hole 6.4 mm (check the packet in Sam's insert kit)
+- speaker Thiele-Small numbers (Kenwood don't publish them), so ~10 L is a target, not a tuned number

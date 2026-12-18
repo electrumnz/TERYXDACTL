@@ -133,20 +133,142 @@ def speaker(side, env=True):
     return place(kw.envelope() if env else kw.build(), R, c)
 
 
-def pocket_air(side, keepouts):
-    """Sealed box behind the speaker: everything inside the dash corner, behind the baffle plane."""
+# ---- print parts: speaker tubs and joints (GUESS sizes for inserts: check the kit Sam bought)
+TUB_WALL = 4.0           # sealed tub wall (ASA, 100% infill round the baffle)
+BAFFLE = 12.0            # baffle thickness behind the mounting face
+FLANGE_W = 10.0          # joint flange: how far it reaches in from the skin
+FLANGE_T = 4.0           # joint flange thickness
+SKIN_GAP = WALL + FLANGE_W + 1.0   # tub stays this far inside the skin's outside, so it clears the flanges
+M4_INSERT = (5.6, 8.0)   # hole d, depth (cad/measurements.scad m4_insert_d)
+M5_INSERT = (6.4, 10.0)  # GUESS: typical M5 heat-set insert hole
+M5_CLEAR = 5.5
+PIN_D = 4.2              # 4 mm steel pin or printed peg
+JOINT_PITCH = 80.0       # bolt / pin spacing along a joint
+GLAND_D = 12.5           # M12 gland for the speaker lead
+SCR_PANEL = (217, 135, 4.0, 6.0)   # screen cut-out w, h (listing), panel thickness, bezel thickness GUESS
+
+
+def _region(side, inset, z_inner, keep, keep_grow):
+    from shapely.geometry import Polygon
+    pts = list(Polygon(outline(False)).buffer(-inset, join_style=2).exterior.coords)[:-1]
+    za, zb = sorted([side * z_inner, side * (CAGE_IN_Z - inset)])
+    r = extrude_profile(pts, za, zb)
+    for k in keep:
+        lo, hi = k
+        r = r - mf.Manifold.cube((hi - lo + 2 * keep_grow).tolist()).translate((lo - keep_grow).tolist())
+    return r
+
+
+def _inset(air, outer):
+    """air must stay TUB_WALL inside outer: drop air within TUB_WALL of outer's skin (approx: shrink by voxel test)."""
+    # manifold has no exact 3D offset here, so take outer shrunk by a Minkowski difference with a small cube
+    shrunk = outer.minkowski_difference(mf.Manifold.cube([2 * TUB_WALL] * 3, center=True)) if hasattr(outer, "minkowski_difference") else outer
+    return air ^ shrunk
+
+
+def tub(side, keep):
+    """Sealed speaker tub: separate print that bolts in behind the corner piece. Returns (solid, air)."""
     R, c = speaker_pose(side)
-    n = -R[:, 2]                                   # firing direction
-    z0, z1 = sorted([side * (CAGE_IN_Z - WALL), side * 352])
-    blk = extrude_profile(outline(False), z0, z1)
-    inner = mf.Manifold.cube([FIREWALL_X - WALL - (FASCIA_X - 60), 1110 - (DASH_BOTTOM_Y + WALL), z1 - z0]) \
-        .translate([FASCIA_X - 60, DASH_BOTTOM_Y + WALL, z0])
-    air = blk ^ inner
-    # behind the baffle (baffle 12 mm thick, its front is the mounting face)
-    air = air.trim_by_plane((-n).tolist(), float(np.dot(-n, c)) + 12.0)
-    for k in keepouts:
-        air = air - k
-    return air
+    n = -R[:, 2]
+    gap = WALL + 1.0
+    outer = _region(side, gap, 352 + FLANGE_T + 2, keep, 10.0)
+    outer = outer.trim_by_plane((-n).tolist(), float(np.dot(-n, c)))           # front of the baffle = mounting face
+    # notch round the skin's face/top joint flange (a band FLANGE_W deep at y = SPLIT_Y)
+    from shapely.geometry import Polygon
+    band = Polygon(outline(False)).difference(Polygon(outline(False)).buffer(-SKIN_GAP, join_style=2))
+    band = band.intersection(Polygon([(0, SPLIT_Y[0] - FLANGE_T / 2 - 3), (2000, SPLIT_Y[0] - FLANGE_T / 2 - 3),
+                                      (2000, SPLIT_Y[0] + FLANGE_T / 2 + 3), (0, SPLIT_Y[0] + FLANGE_T / 2 + 3)]))
+    geoms = getattr(band, "geoms", [band])
+    for g in geoms:
+        if g.area > 1:
+            outer = outer - extrude_profile(list(g.exterior.coords)[:-1], -CAGE_IN_Z - 5, CAGE_IN_Z + 5)
+    # whatever is left above the notch is only a thin wedge under the top lip: drop it
+    outer = outer.trim_by_plane([0, -1, 0], -(SPLIT_Y[0] - FLANGE_T / 2 - 3))
+    air = _region(side, gap + TUB_WALL, 352 + FLANGE_T + 2 + TUB_WALL, keep, 10.0 + TUB_WALL)
+    air = air ^ outer.trim_by_plane((-n).tolist(), float(np.dot(-n, c)) + BAFFLE)
+    air = air - (_region(side, -50, 0, [], 0) - _region(side, gap + TUB_WALL, 0, [], 0))   # keep the wall where notched
+    air = _inset(air, outer)
+    solid = outer - air
+    # cut-out, 6 insert holes on the 202 circle, 4 M5 inserts to bolt it to the skin, gland at the bottom
+    hole = mf.Manifold.cylinder(80, kw.CUTOUT_D / 2, kw.CUTOUT_D / 2, 128).translate([0, 0, -40])
+    for x, y in kw.holes():
+        hole = hole + mf.Manifold.cylinder(M4_INSERT[1], M4_INSERT[0] / 2, M4_INSERT[0] / 2, 24).translate([x, y, 0])
+    for a in (60, 120, 240, 300):
+        x, y = 128 * np.cos(np.radians(a)), 128 * np.sin(np.radians(a))
+        hole = hole + mf.Manifold.cylinder(M5_INSERT[1], M5_INSERT[0] / 2, M5_INSERT[0] / 2, 24).translate([x, y, 0])
+    solid = solid - place(hole, R, c)
+    lo, hi = to_tm(air).bounds
+    g = mf.Manifold.cylinder(60, GLAND_D / 2, GLAND_D / 2, 32).rotate([90, 0, 0]).translate([0, 0, 0])
+    gx, gz = lo[0] + 0.6 * (hi[0] - lo[0]), side * 470
+    solid = solid - g.translate([gx, lo[1] + 30, gz])
+    return solid, air, outer
+
+
+def _ring_points(solid, axis, at, inset, pitch):
+    """Points along the middle of a joint flange: the solid's section at the cut, pulled in by inset."""
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    tm = to_tm(solid)
+    normal = np.eye(3)[axis]
+    sec = tm.section(plane_origin=normal * at, plane_normal=normal)
+    if sec is None:
+        return []
+    keep = [i for i in range(3) if i != axis]
+    polys = []
+    for loop in sec.discrete:
+        p = Polygon(loop[:, keep])
+        if p.is_valid and p.area > 50:
+            polys.append(p)
+    if not polys:
+        return []
+    shape = unary_union(polys)
+    pts = []
+    for g in getattr(shape, "geoms", [shape]):
+        inner = g.exterior.buffer(0).buffer(0) if False else g.buffer(-inset, join_style=2)
+        for gg in getattr(inner, "geoms", [inner]):
+            if gg.is_empty:
+                continue
+            ring = gg.exterior
+            n = max(3, int(ring.length // pitch))
+            for k in range(n):
+                q = ring.interpolate(k * ring.length / n)
+                v = np.zeros(3); v[axis] = at; v[keep[0]], v[keep[1]] = q.x, q.y
+                pts.append(v)
+    return pts
+
+
+def _flange(solid_outer, axis, at, width, t):
+    """Lip inside a part at a cut plane: the outer solid minus itself shrunk by width, in a slab t thick."""
+    shrunk = solid_outer.minkowski_difference(mf.Manifold.cube([2 * width] * 3, center=True))
+    lo = [-3000.0] * 3; size = [6000.0] * 3
+    lo[axis] = at - t / 2; size[axis] = t
+    return (solid_outer - shrunk) ^ mf.Manifold.cube(size).translate(lo)
+
+
+def _bolts(pts, axis, d, length, at_offset=0.0):
+    m = mf.Manifold()
+    for p in pts:
+        c = mf.Manifold.cylinder(length, d / 2, d / 2, 20, True)
+        if axis == 0:
+            c = c.rotate([0, 90, 0])
+        elif axis == 1:
+            c = c.rotate([90, 0, 0])
+        m = m + c.translate((np.asarray(p, float) + np.eye(3)[axis] * at_offset).tolist())
+    return m
+
+
+def split_tub(side, solid, outer):
+    """Tubs are too tall for the bed: cut level through the speaker centre, inward lips, M4 inserts below,
+    clearance holes above, TPU gasket (or sealant) between."""
+    at = SPK_Y
+    lip = _flange(outer, 1, at, TUB_WALL + 10.0, 2 * FLANGE_T)
+    whole = solid + lip
+    pts = _ring_points(outer, 1, at, TUB_WALL + 5.0, 60.0)
+    R, c = speaker_pose(side)
+    pts = [p for p in pts if abs(np.dot(p - c, R[:, 2])) > 20 or np.hypot(*(p - c)[[0, 2]]) > kw.CUTOUT_D / 2 + 12]
+    low = whole.trim_by_plane([0, -1, 0], -at) - _bolts(pts, 1, M4_INSERT[0], 2 * M4_INSERT[1], -M4_INSERT[1])
+    high = whole.trim_by_plane([0, 1, 0], at) - _bolts(pts, 1, 4.5, 2 * FLANGE_T + 2, FLANGE_T)
+    return low, high, len(pts)
 
 
 def keepout_boxes(parts, names, grow=10.0):
@@ -267,39 +389,72 @@ def main():
     ctx = {k: v for k, v in parts.items() if k.startswith("Body_") or k in ("EpsColumn", "EpsMotor", "ControlBox")}
 
     shell_out = dash_body()
-    # hollow it: inside = same outline pulled in by the wall, and the back left open for service
+    # hollow it: inside = same outline pulled in by the wall
     from shapely.geometry import Polygon
     inner2d = Polygon(outline(False)).buffer(-WALL, join_style=2)
     inner = extrude_profile(list(inner2d.exterior.coords)[:-1], -CAGE_IN_Z + WALL, CAGE_IN_Z - WALL)
     inner2dm = Polygon(outline(True)).buffer(-WALL, join_style=2)
     inner = inner + extrude_profile(list(inner2dm.exterior.coords)[:-1], -190 + WALL, 190 - WALL)
     shell = shell_out - inner
-    # openings: screen, speakers, switch strip
-    shell = shell - screen_cut()
+    # open back (against the firewall, for service), leaving a 20 mm return all round for stiffness and mounting
+    back_open = mf.Manifold.cube([1000, 1040 - (DASH_BOTTOM_Y + 20), 2 * (CAGE_IN_Z - 20)]) \
+        .translate([FIREWALL_X - WALL - 1, DASH_BOTTOM_Y + 20, -(CAGE_IN_Z - 20)])
+    # joint lips inside every cut (each piece gets its own FLANGE_T lip, bolted back to back)
+    joints = []
+    for z in SPLIT_Z[1:-1]:
+        shell = shell + _flange(shell_out, 2, z, WALL + FLANGE_W, 2 * FLANGE_T)
+        joints.append((2, z, _ring_points(shell_out, 2, z, WALL + FLANGE_W / 2, JOINT_PITCH)))
+    for y in SPLIT_Y:
+        shell = shell + _flange(shell_out, 1, y, WALL + FLANGE_W, 2 * FLANGE_T)
+        joints.append((1, y, _ring_points(shell_out, 1, y, WALL + FLANGE_W / 2, JOINT_PITCH)))
+    # screen: recess walls round the bezel and a flat panel behind it with the 217 x 135 cut-out; the
+    # screen's own clips clamp this panel, its VESA back plate takes the weight (cad/parts/back_plate.scad)
+    w, h, d = SCR
+    pw, ph, pt, bt = SCR_PANEL
+    R, c = screen_pose()
+    sleeve = mf.Manifold.cube([bt + pt + 60, h + 2 * 8, w + 2 * 8]).translate([-60, -h / 2 - 8, -w / 2 - 8])   # 4 mm walls round the 4 mm recess gap
+    sleeve = sleeve - mf.Manifold.cube([300, ph + 2, pw + 2]).translate([bt + pt, -ph / 2 - 1, -pw / 2 - 1])
+    shell = shell + (place(sleeve, R, c) ^ shell_out)
+    shell = shell - place(mf.Manifold.cube([200 + bt, h + 8, w + 8]).translate([-200, -h / 2 - 4, -w / 2 - 4]), R, c)
+    shell = shell - place(mf.Manifold.cube([200, ph + 2, pw + 2]).translate([bt, -ph / 2 - 1, -pw / 2 - 1]), R, c)
+    shell = shell - back_open
+    # speaker openings
     for s in (-1, 1):
         R, c = speaker_pose(s)
         hole = place(mf.Manifold.cylinder(200, kw.CUTOUT_D / 2 + 25, kw.CUTOUT_D / 2 + 25, 96).translate([0, 0, -150]), R, c)
         shell = shell - hole
+    # joint holes: bolts and pins take turns
+    nbolt = npin = 0
+    for axis, at, pts in joints:
+        pts = [p for p in pts if (shell ^ mf.Manifold.sphere(3, 12).translate(p.tolist())).volume() > 50]   # lip still there
+        bolts = pts[0::2]; pins = pts[1::2]
+        shell = shell - _bolts(bolts, axis, M5_CLEAR, 2 * FLANGE_T + 4) - _bolts(pins, axis, PIN_D, 2 * FLANGE_T + 4)
+        nbolt += len(bolts); npin += len(pins)
 
-    info = {"units": "mm, vehicle frame (x forward, y up, z right, driver z<0)", "speakers": {}, "clearance_mm": {}}
-    keep = keepout_boxes(parts, ["EpsColumn", "EpsMotor", "SteeringColumn"]) + [pi_keep()]
+    info = {"units": "mm, vehicle frame (x forward, y up, z right, driver z<0)", "speakers": {}, "clearance_mm": {},
+            "joints": {"M5_bolts": nbolt, "pins": npin}}
+    keep = [tuple(np.array(parts[n].bounds) * 1000) for n in ("EpsColumn", "EpsMotor", "Body_SteeringColumn") if n in parts]
+    pk = to_tm(pi_keep()).bounds; keep.append((pk[0], pk[1]))
+    tub_parts = []
     for s, nm in ((-1, "driver"), (1, "passenger")):
-        air = pocket_air(s, keep)
-        spk_back = place(kw.behind().trim_by_plane([0, 0, 1], 12.0), *speaker_pose(s))   # past the 12 mm baffle
+        sol, air, outer = tub(s, keep)
+        spk_back = place(kw.behind().trim_by_plane([0, 0, 1], BAFFLE), *speaker_pose(s))   # past the baffle
         net = (air - spk_back).volume() / 1e6
-        clash = (spk_back - air).volume() / 1e3   # cm3 of speaker back that pokes out of the pocket
+        clash = (spk_back - air).volume() / 1e3   # cm3 of speaker back that pokes out of the tub's air
+        lo, hi, nb = split_tub(s, sol, outer)
         R, c = speaker_pose(s)
         d = -R[:, 2]
         info["speakers"][nm] = {
-            "net_air_L": round(net * 0.92, 1),     # 8% off for ribs, bracing, wadding
-            "gross_air_L": round(air.volume() / 1e6, 1),
-            "speaker_back_outside_pocket_cm3": round(clash, 1),
+            "net_air_L": round(net, 2),            # tub air less the speaker's back; bracing takes ~3%, wadding gives some back
+            "speaker_back_outside_air_cm3": round(clash, 1),
+            "tub_bolts_M4": nb,
             "face_centre_mm": [round(v) for v in c],
             "aim_up_deg": round(float(np.degrees(np.arcsin(d[1]))), 1),
             "aim_in_deg": round(float(np.degrees(np.arctan2(-s * d[2], -d[0]))), 1),
         }
         to_tm(air).export(os.path.join(OUT, f"pocket_air_{nm}.stl"))
         to_tm(speaker(s, env=False)).export(os.path.join(OUT, f"speaker_{nm}.stl"))
+        tub_parts += [(f"tub_{nm}_low", lo), (f"tub_{nm}_high", hi)]
 
     body_tm = to_tm(shell_out)
     # the steering column, the Aqua EPS column and its motor go THROUGH the dash (as on the stock one):
@@ -316,17 +471,17 @@ def main():
         info["clearance_mm"][f"speaker {nm} to legs"] = round(min(gap(to_tm(speaker(s)), to_tm(l), 3000) for l in legs), 1)
     info["clearance_mm"]["pi+hat room to firewall"] = round(FIREWALL_X - to_tm(pi_keep()).bounds[1][0], 1)
 
-    pieces = split(shell)
+    pieces = split(shell) + tub_parts
     info["pieces"] = []
     for nm, p in pieces:
         tm = to_tm(p)
         ok, ext = best_fit(tm)
         info["pieces"].append({"name": nm, "fits_H2C": ok, "size_mm": [round(e) for e in ext],
-                               "mass_g_ASA": round(tm.volume / 1000 * 1.07 * 1.15)})   # +15% ribs/bosses
+                               "mass_g_ASA": round(tm.volume / 1000 * 1.07 * (1.0 if nm.startswith("tub") else 1.10))})   # +10% ribs on skin
         tm.export(os.path.join(OUT, f"piece_{nm}.stl"))
     to_tm(shell).export(os.path.join(OUT, "dash_shell.stl"))
     # solid version with the same openings, for the concept renders (smoothed there)
-    solid = shell_out - screen_cut()
+    solid = shell_out - place(mf.Manifold.cube([200 + SCR_PANEL[3], SCR[1] + 8, SCR[0] + 8]).translate([-200, -SCR[1] / 2 - 4, -SCR[0] / 2 - 4]), *screen_pose())
     for s in (-1, 1):
         R, c = speaker_pose(s)
         solid = solid - place(mf.Manifold.cylinder(200, kw.CUTOUT_D / 2 + 25, kw.CUTOUT_D / 2 + 25, 96).translate([0, 0, -150]), R, c)

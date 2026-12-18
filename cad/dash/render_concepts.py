@@ -261,7 +261,6 @@ def rib_bars(side, r, n=5, proud=32, thick=14):
         half = math.sqrt(max(r * r - y * y, 1)) + 12
         pts = [[x, y + 10 * math.cos(math.pi * x / (2 * half)) * 0.0, -proud - 14 * math.cos(math.pi * x / (2 * half))] for x in np.linspace(-half, half, 24)]
         P = np.array([on_speaker(side, p) for p in pts])
-        t = trimesh.creation.sweep_polygon if False else None
         # tube along P
         ring = 12; V = []; F = []
         for i, p in enumerate(P):
@@ -411,11 +410,13 @@ def build_look(look):
                 stl_obj(f"Leg{i}", p, leg, smooth=True)
         bpy.data.objects["DashShell"].hide_render = True
     elif look == "split":
-        import glob, colorsys, json
+        import glob, colorsys
         bpy.data.objects["DashShell"].hide_render = True
         files = sorted(glob.glob(os.path.join(OUT, "piece_*.stl")))
         for i, f in enumerate(files):
             nm = os.path.basename(f)[6:-4]
+            if nm.startswith("tub"):
+                continue          # tubs sit inside the corner pieces; see render_parts.py
             bay = int(nm.split("_")[1]); top = nm.startswith("top")
             rgb = colorsys.hsv_to_rgb((bay / 6.0 + (0.5 if top else 0.0)) % 1.0, 0.55, 0.8)
             t = trimesh.load(f)
