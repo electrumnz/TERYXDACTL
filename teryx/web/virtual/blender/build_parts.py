@@ -438,8 +438,14 @@ part("PropFront", "drivetrain", [(p_cyl(ff["input"], fp["end"], fp["tube_r"]), "
      + ujoint(ff["input"], fp["joint_r"]) + ujoint(fp["end"], fp["joint_r"]))
 mfit = FIT["motor_unit"]
 if "out_rear" in mfit:
-    part("CouplerRear", "drivetrain", [(p_cyl(mfit["out_rear"], stub["end"], 0.02), "NewPart")])
-    part("CouplerFront", "drivetrain", [(p_cyl(mfit["out_front"], fp["end"], 0.02), "NewPart")])
+    # each coupler: a straight yoke out of the box, a U-joint, then the shaft angling off to the Kawasaki yoke
+    _jr = MODEL["motor_unit"].get("output_joint", {}).get("r", 0.04)
+    for _n, _o, _j, _e in (("CouplerRear", mfit["out_rear"], mfit.get("joint_rear", mfit["out_rear"]), stub["end"]),
+                           ("CouplerFront", mfit["out_front"], mfit.get("joint_front", mfit["out_front"]), fp["end"])):
+        _pcs = [(p_cyl(_j, _e, 0.02), "NewPart")]
+        if _j != _o:
+            _pcs += [(p_cyl(_o, _j, 0.022), "NewPart")] + ujoint(_j, _jr)
+        part(_n, "drivetrain", _pcs)
 
 
 # ------------------------------------------------------------------ the motor unit, in its own frame
@@ -765,9 +771,28 @@ for name in sorted(BEAMS):
         mount_log.append(f"beam {name}: ** ONLY {len(spots)} BOLT(S) FIT IN PLATE {b['plate']} **")
     mount_log.append(f"beam {name}: {LEN * 1000:.0f} mm long, rail to rail, top {ytop * 1000:.0f} mm up"
                      + (f" ({bd['drop'] * 1000:.0f} mm lower than the rail tops, to pass under the rear shaft)" if bd.get("drop") else ""))
-    # each end: an angle cleat in each corner between the beam and the rail, one bolt through the beam and
-    # both cleats, one bolt from each cleat sideways through the rail. Nothing hangs below the beam.
     y0, y1 = ytop - BEAM + 0.002, ytop - 0.002
+    if abs(ytop - BTOP) < 1e-6:
+        # a beam level with the rail tops: at each end a flat plate lies across the beam and the rail, two bolts
+        # down through the beam (crush tubes, heads underneath) and two down into the top of the rail
+        sw, sl, st = CH["top_plate"]                                         # width along the vehicle, run along the beam, thickness
+        for sg in (-1, 1):
+            flat(fix_pcs, xb - sw / 2, xb + sw / 2, BTOP, BTOP + st, sg * (IN_Z - sl), sg * (OUT_Z - 0.002), m="NewPart")
+            for dz in (0.028, sl - 0.022):
+                zb = sg * (IN_Z - dz)
+                nbolts[0] += 1
+                fix_pcs.append((p_cyl((xb, BTOP - BEAM - 0.0064, zb), (xb, BTOP + st + 0.012, zb), 0.005, 8), "DarkAlloy"))
+                fix_pcs.append((p_cyl((xb, BTOP - BEAM - 0.0064, zb), (xb, BTOP - BEAM, zb), 0.009, 6), "DarkAlloy"))
+                fix_pcs.append((p_cyl((xb, BTOP + st, zb), (xb, BTOP + st + 0.008, zb), 0.009, 6), "DarkAlloy"))
+            for dx in (-sw / 2 + 0.015, sw / 2 - 0.015):
+                nbolts[0] += 1
+                rail_bolts.append((p_cyl((xb + dx, BTOP - 0.02, sg * RAIL_Z), (xb + dx, BTOP + st + 0.0064, sg * RAIL_Z), 0.005, 8), "DarkAlloy"))
+                rail_bolts.append((p_cyl((xb + dx, BTOP + st, sg * RAIL_Z), (xb + dx, BTOP + st + 0.0064, sg * RAIL_Z), 0.009, 6), "DarkAlloy"))
+            b["nplate"] = b.get("nplate", 0) + 1
+        continue
+    # a beam lower than the rail tops: a flat plate can't lie across it and the rail, and a nut under it would
+    # foul the skid plate. An angle cleat in each corner between the beam and the rail, one bolt through the
+    # beam and both cleats, one bolt from each cleat sideways through the rail.
     for sg in (-1, 1):
         faces = []
         for f in (-1, 1):                                                    # which faces of the beam are free at this end
@@ -789,7 +814,13 @@ for name in sorted(BEAMS):
         if len(faces) < 2:
             mount_log.append(f"beam {name}, {'left' if sg < 0 else 'right'} end: only {len(faces)} cleat fits (the plate is in the way of the other)")
 ncleat = sum(b.get("ncleat", 0) for b in BEAMS.values())
-cuts.append((f"Angle cleats at the beam ends, 40 x 40 x 4 ({ncleat} off)", BEAM - 0.004))
+nplate = sum(b.get("nplate", 0) for b in BEAMS.values())
+if nplate:
+    cuts.append((f"Top plates, 6 mm, {round(CH['top_plate'][0] * 1000)} wide ({nplate} off)", CH["top_plate"][1] + RAIL_W + END_GAP - 0.002))
+if ncleat:
+    cuts.append((f"Angle cleats, 40 x 40 x 4 ({ncleat} off)", BEAM - 0.004))
+LOW = [n for n, b in BEAMS.items() if b.get("ncleat")]
+FLUSH = [n for n, b in BEAMS.items() if b.get("nplate")]
 
 # plate E reaches the left chassis rail itself: a lug on the plate passes over the rail, and an angle cleat
 # (40 x 40 x 4) sits on the rail against the plate. No beam can pass under the E ears: the gearbox hangs there.
@@ -821,10 +852,11 @@ fixings = part("MotorMountFixings", "motor", fix_pcs)
 part("MotorMountRailBolts", "motor", rail_bolts)
 fixings["note"] = ("Motor mount, all bolted, no welding and no side members: three beams in 50 x 50 x 3 SHS run straight across the bay from one chassis rail to the other. Cut list: "
                    + "; ".join(f"{n} {round(l * 1000)} mm" for n, l in cuts)
-                   + ". Each beam end: a 40 x 40 x 4 angle cleat in each corner between the beam and the rail, one M10 8.8 bolt through the beam and both cleats (crush tube inside the beam),"
-                   + " and one M10 from each cleat sideways through the rail. %d M10 bolts in all." % nbolts[0]
-                   + " Beams A and B pass under the motor. Plate P bolts flat to the back of beam A over 10 mm packers; plate M hangs behind beam B and bolts flat to its back face;"
-                   + " beam B sits %d mm lower than the rail tops so it passes under the rear shaft." % round(MT["beams"]["B"].get("drop", 0) * 1000)
+                   + ". Beams %s are level with the rail tops: at each end a 6 mm plate lies across the beam and the rail, two M10 8.8 down through the beam (crush tubes) and two down into the top of the rail." % " and ".join(FLUSH)
+                   + " Beam %s sits %d mm lower so it passes under the rear shaft: at each end two 40 x 40 x 4 angle cleats, one M10 through the beam and one from each cleat sideways through the rail."
+                   % (" and ".join(LOW), round(MT["beams"]["B"].get("drop", 0) * 1000))
+                   + " %d M10 bolts in all." % nbolts[0]
+                   + " Beams A and B pass under the motor. Plate P bolts flat to the front of beam A over 10 mm packers; plate M hangs behind beam B and bolts flat to its back face."
                    + (" Plate F on the spare E hole bolts flat to the back of the front beam C, with a spacer at the hole." if FP else "")
                    + " Plate E reaches out over the left chassis rail and sits on it with an angle cleat."
                    + " The motor is turned up %d degrees round the output shaft so it clears beams A and B. Bay sizes are still guesses." % round(mfit["roll"]))

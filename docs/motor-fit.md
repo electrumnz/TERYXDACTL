@@ -43,14 +43,14 @@ Measured off Sam's scan of it (5 Dec 2026), squared up without bending it, and c
 |---|---|---|
 | Motor unit clearance to the bay | 10 mm (gearbox to skid plate (top face)) | yes |
 | Prop shaft gap to the motor can | 31 mm | yes |
-| Rear shaft angle off the output | 6.6 deg | **no** |
-| Front shaft angle off the output | 9.1 deg | **no** |
+| Rear shaft angle at the output knuckle | 8.4 deg | **no** |
+| Front shaft angle at the output knuckle | 12.9 deg | **no** |
 | Motor over mount beams A and B | 8 mm of air | yes |
 | Lowest point of the motor unit | 315 mm off the ground | yes |
 | Front CV angles (inner / outer), full travel + lock | 16.8 / 35.3 deg | yes |
 | Rear CV angles (inner / outer), full travel | 16.3 / 16.9 deg | yes |
-| New rear coupler shaft, output to the rear stub's yoke | 210 mm long | |
-| New front shaft, output to the front prop shaft's end | 151 mm long | |
+| New rear coupler shaft, knuckle at the output to the rear stub's yoke | 165 mm between joint centres | |
+| New front shaft, knuckle at the output to the front prop shaft's end | 107 mm between joint centres | |
 
 Both outputs are splined bores, so both shafts need a male spline at the box end to match it,
 and a yoke or spline at the other end to match the Kawasaki parts. A driveline shop can make
@@ -66,13 +66,13 @@ the breather and drain plug before doing that).
 
 | Option | Fits? | Clearance | Shaft gap to can | Shaft angle rear / front | Lowest point |
 |---|---|---|---|---|---|
-| motor towards the back, on the driver side (left), rolled up 21 deg | yes | 10 mm | 31 mm | 6.6 / 9.1 deg | 315 mm |
-| motor towards the back, on the passenger side (right), rolled up 20 deg | yes | 11 mm | 31 mm | 6.8 / 9.5 deg | 316 mm |
-| motor towards the back, on the driver side (left), rolled up 40 deg | yes | 10 mm | 39 mm | 8.2 / 11.3 deg | 315 mm |
-| motor towards the front, on the passenger side (right), rolled up 20 deg | no | 11 mm | 31 mm | 18.2 / 5.1 deg | 316 mm |
-| motor towards the front, on the passenger side (right), rolled up 40 deg | no | 10 mm | 39 mm | 21.5 / 6.1 deg | 315 mm |
-| motor towards the back, on the driver side (left) | no | 11 mm | 38 mm | 19.5 / 26.3 deg | 367 mm |
-| motor towards the front, on the passenger side (right) | no | 10 mm | 39 mm | 46.5 / 15.8 deg | 373 mm |
+| motor towards the back, on the driver side (left), rolled up 21 deg | yes | 10 mm | 31 mm | 8.4 / 12.9 deg | 315 mm |
+| motor towards the back, on the passenger side (right), rolled up 20 deg | yes | 11 mm | 31 mm | 8.7 / 13.5 deg | 316 mm |
+| motor towards the back, on the driver side (left), rolled up 40 deg | no | 10 mm | 39 mm | 10.4 / 16.0 deg | 315 mm |
+| motor towards the front, on the passenger side (right), rolled up 20 deg | no | 10 mm | 39 mm | 27.6 / 34.0 deg | 370 mm |
+| motor towards the back, on the driver side (left) | no | 11 mm | 38 mm | 24.4 / 35.3 deg | 367 mm |
+| motor towards the front, on the passenger side (right), rolled up 40 deg | no | 10 mm | 39 mm | 44.1 / 7.2 deg | 315 mm |
+| motor towards the front, on the passenger side (right) | no | 10 mm | 39 mm | 68.8 / 18.7 deg | 373 mm |
 
 ## Suspension and half shafts
 

@@ -336,8 +336,12 @@ def unit_samples(mu: dict, step: float = 0.012) -> list[tuple[list, str]]:
         for rr in (can["r"] * 0.5, can["r"] * 0.9):
             ring(x1, rr, 0, can["z"], "motor can")
     ob = mu["output_boss"]
-    for xx in (gb["x0"] - ob.get("len_far", ob["len"]), gb["x1"] + ob["len"]):
+    oj = mu.get("output_joint")
+    for xx, d in ((gb["x0"] - ob.get("len_far", ob["len"]), -1), (gb["x1"] + ob["len"], 1)):
         ring(xx, ob["r"], 0, 0, "output boss", 16)
+        if oj:                                                   # the U-joint just outside the boss, as wide as it swings
+            for dx in (-0.015, 0.015):
+                ring(xx + d * (oj["offset"] + dx), oj["r"], 0, 0, "output knuckle", 16)
     return pts
 
 
@@ -410,6 +414,9 @@ def fit_option(m: dict, dir_: int, side: int, roll: float, near: dict | None = N
         out_f = add(out_f, [near_ if dir_ > 0 else far, 0, 0])
         if out_f[0] >= front_end[0] - 0.08:
             return None
+        # a U-joint at each output: the shaft runs straight out to the joint and only angles off from there
+        jo = mu.get("output_joint", {}).get("offset", 0.0)
+        jnt_r, jnt_f = add(out_r, [-jo, 0, 0]), add(out_f, [jo, 0, 0])
         # clearances to the bay, and to the mount beams that pass under the unit
         clear, worst, over_beam = 9.0, "", 9.0
         for (p, what), bs in zip(samples, over):
@@ -425,8 +432,8 @@ def fit_option(m: dict, dir_: int, side: int, roll: float, near: dict | None = N
                     if clear < 0.0:
                         return None
         # shafts: from each output to the stub / prop end, angle off the output axis
-        ang_r = angle_between(sub(rear_end, out_r), [-1, 0, 0])
-        ang_f = angle_between(sub(front_end, out_f), [1, 0, 0])
+        ang_r = angle_between(sub(rear_end, jnt_r), [-1, 0, 0])
+        ang_f = angle_between(sub(front_end, jnt_f), [1, 0, 0])
         # the shaft that runs beside the motor can: gap to the can
         can = mu["can"]
         cx0 = can.get("x0", gb_t)
@@ -435,11 +442,11 @@ def fit_option(m: dict, dir_: int, side: int, roll: float, near: dict | None = N
         c0, c1 = f([cx0, 0, can["z"]]), f([cx1, 0, can["z"]])
         # beside the can the shaft is a plain spinning tube; its U-joint is at the far end
         sh = dt["front_prop"] if dir_ > 0 else dt["rear_stub"]
-        sh0, sh1 = (out_f, front_end) if dir_ > 0 else (out_r, rear_end)
+        sh0, sh1 = (jnt_f, front_end) if dir_ > 0 else (jnt_r, rear_end)
         shaft_gap = min(seg_seg_dist(sh0, sh1, c0, c1, 20) - can["r"] - sh["tube_r"],
                         seg_point_dist(sh1, c0, c1) - can["r"] - sh["joint_r"])
-        len_r = norm(sub(rear_end, out_r))
-        len_f = norm(sub(front_end, out_f))
+        len_r = norm(sub(rear_end, jnt_r))                         # joint centre to joint centre
+        len_f = norm(sub(front_end, jnt_f))
         low = min(f(p)[1] for p, _ in samples)
         # lowest shaft angles first (that is the outputs as low as they go), then the least roll (motor lowest)
         score = (clear < 0.01, shaft_gap < 0.01, max(ang_r, ang_f) > ok_ang,
@@ -447,6 +454,7 @@ def fit_option(m: dict, dir_: int, side: int, roll: float, near: dict | None = N
         res = {
             "dir": dir_, "side": side, "roll": roll, "x_rear_face": round(x_r, 3), "axis_y": round(axis_y, 3),
             "x_face": round(x_face, 3), "out_rear": [round(c, 3) for c in out_r], "out_front": [round(c, 3) for c in out_f],
+            "joint_rear": [round(c, 3) for c in jnt_r], "joint_front": [round(c, 3) for c in jnt_f],
             "ang_rear": round(ang_r, 1), "ang_front": round(ang_f, 1),
             "len_rear": round(len_r, 3), "len_front": round(len_f, 3),
             "clear": round(clear, 3), "clear_what": worst, "shaft_gap": round(shaft_gap, 3),
@@ -599,7 +607,7 @@ def fit_json(r: dict) -> dict:
         }
     return {
         "frame": "metres; x forward, y up, z right; origin on the ground mid-wheelbase",
-        "motor_unit": {k: b[k] for k in ("dir", "side", "roll", "x_face", "axis_y", "out_rear", "out_front",
+        "motor_unit": {k: b[k] for k in ("dir", "side", "roll", "x_face", "axis_y", "out_rear", "out_front", "joint_rear", "joint_front",
                                          "ang_rear", "ang_front", "len_rear", "len_front", "clear", "clear_what",
                                          "shaft_gap", "lowest", "ok") if k in b},
         "options": [{k: o[k] for k in o if k != "score"} | {"name": option_name(o)} for o in r["options"]],
@@ -651,9 +659,9 @@ def manifest(r: dict) -> dict:
          "ok": b["clear"] >= 0.01, "focus": "Motor"},
         {"label": "Prop shaft gap to the motor can", "value": f"{b['shaft_gap'] * 1000:.0f} mm", "ok": b["shaft_gap"] >= 0.01,
          "focus": "Motor"},
-        {"label": "Rear shaft angle off the output", "value": f"{b['ang_rear']} deg",
+        {"label": "Rear shaft angle at the output knuckle", "value": f"{b['ang_rear']} deg",
          "ok": b["ang_rear"] <= dt["ujoint_good_deg"], "focus": "PropRear"},
-        {"label": "Front shaft angle off the output", "value": f"{b['ang_front']} deg",
+        {"label": "Front shaft angle at the output knuckle", "value": f"{b['ang_front']} deg",
          "ok": b["ang_front"] <= dt["ujoint_good_deg"], "focus": "PropFront"},
         *([{"label": "Motor over mount beams " + " and ".join(x["name"] for x in mount_beams(r["model"])),
             "value": f"{b['over_beams'] * 1000:.0f} mm of air", "ok": b["over_beams"] >= 0.005, "focus": "MotorMountBeams"}]
@@ -742,8 +750,8 @@ def doc(r: dict) -> str:
         w("|---|---|---|")
         for it in manifest(r)["fit"]["items"]:
             w(f"| {it['label']} | {it['value']} | {'yes' if it['ok'] else '**no**'} |")
-        w(f"| New rear coupler shaft, output to the rear stub's yoke | {mm(b['len_rear'])} long | |")
-        w(f"| New front shaft, output to the front prop shaft's end | {mm(b['len_front'])} long | |")
+        w(f"| New rear coupler shaft, knuckle at the output to the rear stub's yoke | {mm(b['len_rear'])} between joint centres | |")
+        w(f"| New front shaft, knuckle at the output to the front prop shaft's end | {mm(b['len_front'])} between joint centres | |")
     w("")
     w("Both outputs are splined bores, so both shafts need a male spline at the box end to match it,")
     w("and a yoke or spline at the other end to match the Kawasaki parts. A driveline shop can make")

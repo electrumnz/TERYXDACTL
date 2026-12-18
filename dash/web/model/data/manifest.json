@@ -65,14 +65,14 @@
     "focus": "Motor"
    },
    {
-    "label": "Rear shaft angle off the output",
-    "value": "6.6 deg",
+    "label": "Rear shaft angle at the output knuckle",
+    "value": "8.4 deg",
     "ok": false,
     "focus": "PropRear"
    },
    {
-    "label": "Front shaft angle off the output",
-    "value": "9.1 deg",
+    "label": "Front shaft angle at the output knuckle",
+    "value": "12.9 deg",
     "ok": false,
     "focus": "PropFront"
    },

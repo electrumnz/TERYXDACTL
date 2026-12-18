@@ -169,6 +169,10 @@ motor_unit:
     src: scan
   outputs: {faces: both, src: photo}   # splined bores on BOTH faces of the gearbox, same axis
   output_boss: {r: 0.0425, len: 0.0515, len_far: 0.004}   # how far the output stands out: motor side, far side
+  # Sam (18 Dec 2026): "as it leaves the transfer case output, there'll be a ... U knuckle ... so it doesn't come out
+  # on an angle straight away." A U-joint at each output: the shaft runs straight out of the box to the joint, and
+  # only angles off from there. offset: from the end of the boss to the joint's centre. r: the joint's swing radius.
+  output_joint: {offset: 0.045, r: 0.040, src: guess}
   # Mounting holes: [x of the flat face, y, z]. face says which way the flat looks (+1 toward the motor's tail).
   # P: 4 tapped bosses on the box's motor side round the output. Tops are flat and within 2 mm of one plane.
   # E: 3 plain-holed, spot-faced ears on the far side of the box at the motor end, on a 71 mm radius about the
@@ -210,6 +214,8 @@ bay:
   obstacles:
     - {id: rail_l, centre: [-0.27, 0.34, -0.36], size: [1.6, 0.06, 0.05], what: "lower frame rail (left)"}
     - {id: rail_r, centre: [-0.27, 0.34, 0.36], size: [1.6, 0.06, 0.05], what: "lower frame rail (right)"}
+    # Sam (18 Dec 2026): no skid plate is fitted right now and one will go back on, so its height can move a bit.
+    # It stays here at the stock line (a guess) so the unit is kept clear of where it will go.
     - {id: skid, centre: [-0.27, 0.30, 0.0], size: [1.2, 0.01, 0.62], what: "skid plate (top face)"}
     - {id: cross_rear, centre: [-0.63, 0.47, 0.0], size: [0.05, 0.05, 0.75], what: "cross member behind the seats"}
     - {id: cross_front, centre: [0.07, 0.40, 0.0], size: [0.05, 0.05, 0.75], what: "cross member at the front of the bay"}
@@ -234,9 +240,12 @@ bay:
 #   lower than the rail tops.
 # - Beam C is the front beam (it was tagged 2 in the 17 Dec pictures). Plate F picks up the spare hole E1 over a
 #   spacer and bolts flat to the back of beam C.
-# - Each beam end: a 40x40x4 angle cleat in each corner between beam and rail, one bolt through the beam and
-#   both cleats, one bolt from each cleat sideways through the rail. Nothing hangs under a beam, and the height
-#   of each beam is free to set on the vehicle.
+# - Beams A and C are level with the rail tops. At each end a 6 mm flat plate lies across the beam and the
+#   rail: two bolts down through the beam, two down into the top of the rail (Sam, 18 Dec: he asked why the
+#   T plates had gone, and plates on top need fewer holes in the chassis, drilled from above).
+# - Beam B is lower than the rails, so a flat plate can't lie across it, and a nut under it would foul the skid
+#   plate. Each end: a 40x40x4 angle cleat in each corner between beam and rail, one bolt through the beam and
+#   both cleats, one bolt from each cleat sideways through the rail. Its height is free to set on the vehicle.
 # - Plate E (6 mm): no beam can pass under the E ears, because the gearbox hangs there. A lug on the plate
 #   reaches out over the left chassis rail and a 40x40x4 angle cleat joins them.
 # Every bay size here (rail spacing and height, skid height, shaft heights) is still a guess.
@@ -244,7 +253,7 @@ mounts:
   beam: {size: 0.05, top: 0.37, note: "50x50x3 SHS, top level with the top of the chassis rails"}
   beam_gap: 0.005        # least air between a beam and the motor above it
   packer: 0.010
-  chassis: {rail_z: 0.36, rail_w: 0.05, end_gap: 0.002, cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
+  chassis: {rail_z: 0.36, rail_w: 0.05, end_gap: 0.002, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
   plate: {thick: 0.010, note: "10 mm steel flat bar (P, M); 6 mm is enough for E"}
   beams:      # lap: back = the beam is behind its plate, over packers; front = the beam is under the motor and the plate hangs behind it
     A: {plate: P, lap: back, note: "rail to rail, under the front of the motor can"}
