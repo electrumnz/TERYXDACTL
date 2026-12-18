@@ -778,6 +778,55 @@ for p in MODEL["parts"]:
     if p.get("note"):
         ob["note"] = p["note"]
 
+# ------------------------------------------------------------------ seats up on the battery box
+# Sam (18 Dec 2026): the battery box sits between the seats on top of their supports and the seats go on top of it.
+# Lift every seat piece (cushion, back, belt) by the box's height over the supports; a riser frame carries the
+# outboard half of each seat, which overhangs the box. The risers stand on the seat supports and come up level with
+# the rubber pad on the box lid.
+LIFT = M3.seat_lift(MODEL)
+if LIFT > 0:
+    for name, ob in list(OBJS.items()):
+        if name.startswith(("Body_SeatL", "Body_SeatR", "Body_SeatBelt")):
+            ob.location.z += LIFT                # Blender z is our y (up)
+    # the box takes the console's place and sits between the seat supports: drop the console and cut the seat
+    # supports back to the box sides (5 mm clear)
+    box = next(p for p in MODEL["parts"] if p["id"] == MODEL["seats"]["sit_on"])
+    half_w = box["size"][2] / 2 + 0.005
+    if "Body_Console" in OBJS:
+        bpy.data.objects.remove(OBJS.pop("Body_Console"), do_unlink=True)
+    for nm, s in (("Body_SeatBaseL", -1), ("Body_SeatBaseR", 1)):
+        ob = OBJS.get(nm)
+        if ob is None:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        # sim z = -Blender y; keep the outboard side of the plane |z| = half_w
+        cut = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
+                                     plane_co=(0, -s * half_w, 0), plane_no=(0, s, 0), clear_inner=False, clear_outer=True)
+        edges = [e for e in cut["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if edges:
+            bmesh.ops.edgeloop_fill(bm, edges=edges)
+        bm.to_mesh(ob.data)
+        bm.free()
+    RS = MODEL["seats"]["riser"]
+    t, (z0, z1), (x0, x1) = RS["tube"], RS["z"], RS["x"]
+    y0 = M3.v(MODEL["seats"]["base_top"])
+    y1 = y0 + LIFT
+    rpcs = []
+    for s in (-1, 1):
+        zs = [s * (z0 + t / 2), s * (z1 - t / 2)]
+        for zz in zs:
+            for xx in (x0 + t / 2, x1 - t / 2):
+                rpcs.append((p_box((t, LIFT - 2 * t, t), (xx, (y0 + y1) / 2, zz), r=0.002), "Steel"))      # posts
+            for yy in (y0 + t / 2, y1 - t / 2):
+                rpcs.append((p_box((x1 - x0, t, t), ((x0 + x1) / 2, yy, zz), r=0.002), "Steel"))         # rails fore-aft
+        for xx in (x0 + t / 2, x1 - t / 2):
+            rpcs.append((p_box((t, t, z1 - z0 - 2 * t), (xx, y1 - t / 2, s * (z0 + z1) / 2), r=0.002), "Steel"))  # top cross bars
+    riser = part("SeatRisers", "added", rpcs)
+    riser["note"] = ("Guessed riser frames, 25 mm SHS, that carry the outboard half of each seat %d mm up level with "
+                     "the top of the battery box." % round(LIFT * 1000))
+    print("SEATS lifted %.3f m onto the battery box" % LIFT)
+
 # bay limits as see-through boxes (off by default in the viewer)
 bay_pcs = [(p_box(ob["size"], ob["centre"], r=0.0), "Bay") for ob in MODEL["bay"]["obstacles"]]
 part("BayLimits", "bay", bay_pcs)

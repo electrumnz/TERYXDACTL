@@ -466,6 +466,15 @@ def cv_angles(c: Corner, diff_z: float = 0.13, outer_in: float = 0.10) -> dict:
 
 
 # ------------------------------------------------------------------ masses and springs
+def seat_lift(m: dict) -> float:
+    """how far the seats go up to sit on the part named in seats.sit_on (the battery box), 0 if they stay put"""
+    st = m.get("seats")
+    if not st or not st.get("sit_on"):
+        return 0.0
+    box = next(p for p in m["parts"] if p["id"] == st["sit_on"])
+    return max(0.0, box["pos"][1] + box["size"][1] / 2 + v(st.get("pad", 0)) - v(st["base_top"]))
+
+
 def masses(m: dict, motor_pos=None) -> dict:
     items = []
     for p in m["parts"]:
@@ -474,7 +483,9 @@ def masses(m: dict, motor_pos=None) -> dict:
             raise ValueError(f"part {p['id']} has no position")
         items.append((p["id"], p["mass"], pos))
     items.append(("motor_unit", v(m["motor_unit"]["mass"]), motor_pos or [-0.3, 0.45, 0.07]))
-    items.append(("people", m["vehicle"]["people"]["mass"], m["vehicle"]["people"]["pos"]))
+    ppl = list(m["vehicle"]["people"]["pos"])
+    ppl[1] += seat_lift(m)                       # the seats sit on the battery box
+    items.append(("people", m["vehicle"]["people"]["mass"], ppl))
     sprung = sum(i[1] for i in items)
     cog = [sum(i[1] * i[2][k] for i in items) / sprung for k in range(3)]
     uf, ur = v(m["unsprung"]["front"]), v(m["unsprung"]["rear"])

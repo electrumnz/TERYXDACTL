@@ -99,6 +99,8 @@ VIEWS = {   # Blender frame: x forward, y left, z up
     "dash": ((-0.55, -0.80, 1.55), (0.42, 0.12, 0.93), 50),              # from the passenger side, like the dash photos
     "seats": ((0.1, -2.7, 2.5), (-0.2, 0, 0.85), 38),
     "step": ((0.6, -3.1, 1.0), (-0.05, -0.6, 0.55), 38),
+    "battery": ((1.5, -2.4, 2.4), (-0.27, 0, 0.8), 36),               # battery box between the seats, high from the driver's front corner
+    "batteryside": ((-0.27, -9, 0.85), (-0.27, 0, 0.85), None),       # side on, close: box, seats and motor (hide the near side to see in)
 }
 os.makedirs(a.out, exist_ok=True)
 for v in a.views.split(","):
@@ -110,7 +112,7 @@ for v in a.views.split(","):
         cam_d.angle = math.radians(fov)
     else:
         cam_d.type = "ORTHO"
-        cam_d.ortho_scale = 3.6 if v == "side" else 2.4 if v in ("front", "rear") else 3.6
+        cam_d.ortho_scale = 3.6 if v == "side" else 2.4 if v in ("front", "rear") else 1.9 if v == "batteryside" else 3.6
     sc.render.filepath = os.path.join(a.out, f"{v}.png")
     bpy.ops.render.render(write_still=True)
     print("wrote", sc.render.filepath)

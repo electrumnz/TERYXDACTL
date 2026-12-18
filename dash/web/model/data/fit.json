@@ -370,32 +370,32 @@
   "unsprung_rear": 27,
   "total": 714.6,
   "cog": [
-   -0.172,
-   0.702,
+   -0.088,
+   0.741,
    -0.005
   ],
-  "sprung_corner_front": 125.9,
-  "sprung_corner_rear": 180.4,
-  "front_share": 0.411
+  "sprung_corner_front": 139.2,
+  "sprung_corner_rear": 167.1,
+  "front_share": 0.454
  },
  "springs": {
   "front": {
-   "corner_mass": 125.9,
-   "wheel_rate_n_m": 11183,
+   "corner_mass": 139.2,
+   "wheel_rate_n_m": 12365,
    "motion_ratio": 0.673,
-   "spring_rate_n_mm": 24.7,
-   "damping_n_s_m": 712,
+   "spring_rate_n_mm": 27.3,
+   "damping_n_s_m": 787,
    "static_sag": 0.11,
    "travel": 0.19,
    "bump": 0.086,
    "droop": 0.104
   },
   "rear": {
-   "corner_mass": 180.4,
-   "wheel_rate_n_m": 19389,
+   "corner_mass": 167.1,
+   "wheel_rate_n_m": 17960,
    "motion_ratio": 0.683,
-   "spring_rate_n_mm": 41.5,
-   "damping_n_s_m": 1122,
+   "spring_rate_n_mm": 38.5,
+   "damping_n_s_m": 1039,
    "static_sag": 0.091,
    "travel": 0.19,
    "bump": 0.086,
