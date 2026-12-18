@@ -275,12 +275,27 @@ mounts:
   beam_gap: 0.005        # least air between a beam and the motor above it
   packer: 0.010
   chassis: {rail_z: 0.355, rail_w: 0.04, end_gap: 0.002, ends: {left: side, right: top}, strip: 0.010, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
-  # Sam (18 Dec 2026): "ive got 6m of plate, so should we put a plate running from beam c to beam b?" One length of
-  # the 200 bar lies along the rail whose top is free (passenger side), over the rail and the ends of all three
-  # beams, in place of a separate plate at each beam end. It cannot go under the motor (the gearbox hangs below the
-  # beam tops between C and A) or on the driver's side (battery tray). over: how far it runs past the end beams.
-  # inner: where its second bolt sits on each beam, in from the plate's inside edge.
-  tie_plate: {side: right, width: 0.200, over: 0.015, inner: 0.025, note: "one plate tying beams C, A and B together along the passenger rail; doubles as a shelf"}
+  # Sam (18 Dec 2026): "ive got 6m of plate, so should we put a plate running from beam c to beam b?" A long plate
+  # along the passenger rail was drawn (commit ccd9cbb) and then dropped: it adds no strength (the motor already
+  # ties the beams together) and Sam then said what he has for the beam-end plates, below. To bring it back add
+  #   tie_plate: {side: right, width: 0.200, over: 0.015, inner: 0.025}
+  # Sam (18 Dec 2026): "Bowmac Strap B85 Hot Dip Galvanised" "thats what i got for the paltes" "i think i have qty 6".
+  # MiTek Bowmac B85 (MiTek structural brackets brochure; Sam read the same sizes off the listing): flat strap
+  # 50 wide x 315 long x 4.5 thick, hot dip galvanised, four holes for M12 bolts on its centre line, 23 and 73 mm
+  # from each end. On a rail whose top is free, one strap lies along the top of each beam and out over the rail:
+  # its end hole sits on the rail's centre line, the others are over the beam.
+  strap: {name: "Bowmac B85", size: [0.050, 0.315, 0.0045], holes: [0.023, 0.073, 0.242, 0.292], bolt_r: 0.006, have: 6, src: "MiTek brochure + Sam"}
+  # Sam (18 Dec 2026): "BOWMAC B38 Hot Dip Galvanised Strap" "i think i got 2 of these too". MiTek Bowmac B38 (same
+  # brochure): flat T bracket in 75 wide x 5 thick, head 315 long, 275 from the top of the head to the end of the
+  # stem, six M12 holes: 23 and 73 mm from each end of the head and from the end of the stem. The head lies along
+  # the rail top (its holes on the rail's centre line), the stem along the top of the beam.
+  # Sam (18 Dec 2026): "i was gna use the b38s on A beam cz i think it takes the majority of the force on plate P".
+  # Agreed: plate P is the main mount (four bosses round the output). The passenger end of A takes one; the corner
+  # of its stem is cut back level with the beam's front face where plate P stands (nick). The driver's end keeps
+  # its angle cleats: a T there would sit on the battery tray, run into plate E's upright angle, and put a bolt
+  # head under the motor's front bell where there is 14 mm of air. Two heads do not fit end to end on next-door
+  # beams (315 long, beams 213 and 244 apart), so B and C take straps.
+  tee: {name: "Bowmac B38", width: 0.075, head: 0.315, height: 0.275, thick: 0.005, holes: [0.023, 0.073], bolt_r: 0.006, have: 2, beams: [A], src: "MiTek brochure + Sam"}
   # Sam (18 Dec 2026): "plates are 6mm its all they had in stock, 200 wide". Every plate is 6 mm and has to cut out
   # of 200 wide bar. 6 mm is too thin to tap for M10, so lap bolts go right through with a nut.
   plate: {thick: 0.006, bar_w: 0.200, note: "6 mm x 200 steel flat bar"}
@@ -305,7 +320,11 @@ mounts:
   # `gap` clear of the cover, with a hole round the output; the beam sits where the plate puts it.
   # 18 Dec: it also picks up hole 7 (B7), which the turn puts level with E1. half_w: plate past the output on the
   # side away from the motor. pad_z: plate past the outermost hole. gap leaves room for the lap bolts' nuts.
-  front_plate: {beam: C, holes: [E1, B7], thick: 0.006, gap: 0.012, centre: [0.0, 0.0], r_in: 0.045, pad_up: 0.02, half_w: 0.055, pad_z: 0.014}
+  # Sam (18 Dec 2026): "plate F i wont do a hole, i will do a U shape cut, thoughts?" slot: the side the U opens to
+  # (right = passenger side). It cannot open up (hole 1 sits 16 mm off the shaft's centre line, right above it) or
+  # down (that cuts through where the plate bolts to beam C). Open to the passenger side it only removes a 10 mm
+  # strip, and the plate comes off without pulling the front shaft.
+  front_plate: {beam: C, holes: [E1, B7], thick: 0.006, gap: 0.012, centre: [0.0, 0.0], r_in: 0.045, slot: right, pad_up: 0.02, half_w: 0.055, pad_z: 0.014}
 
 # Everything else, one entry per part. shape: box (size x y z), cyl (r, len,
 # axis), tube (from, to, r). `layer` groups parts in the viewer. `wiring`

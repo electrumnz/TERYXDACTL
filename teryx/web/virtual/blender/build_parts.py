@@ -475,16 +475,40 @@ def case_reach(mu, x0, x1, centre, ang):
     return reach
 
 
-def p_ring_plate(loc_xf, x_face, side, thick, centre, r_in, box, span, seg=40, y_min=None, hug=None):
+def p_ring_plate(loc_xf, x_face, side, thick, centre, r_in, box, span, seg=40, y_min=None, hug=None, slot=None):
     """flat plate in the motor frame: the ring between a hole of r_in round centre (y, z) and the box
     (y0, y1, z0, z1), over the angle span (deg, 0 = +z, 90 = +y), from x_face out to x_face + side*thick.
-    y_min (sim): pull the outer edge in so no part of the plate hangs below it"""
+    y_min (sim): pull the outer edge in so no part of the plate hangs below it.
+    slot (deg): the hole is a U instead, 2*r_in wide with straight sides, open to the box edge that way; span is
+    worked out from it and the outline handed back is the plate's true closed shape"""
     cy, cz = centre
     y0, y1, z0, z1 = box
+    slot_degs = []
+    if slot is not None:
+        d = math.radians(slot)
+        ends = []
+        for sgn in (1, -1):                                 # where each straight side of the U meets the edge of the box
+            py, pz_ = cy + sgn * r_in * math.cos(d), cz - sgn * r_in * math.sin(d)
+            dy, dz = math.sin(d), math.cos(d)
+            us = []
+            if dy > 1e-6: us.append((y1 - py) / dy)
+            if dy < -1e-6: us.append((y0 - py) / dy)
+            if dz > 1e-6: us.append((z1 - pz_) / dz)
+            if dz < -1e-6: us.append((z0 - pz_) / dz)
+            u = min(us)
+            ends.append(math.degrees(math.atan2(py + u * dy - cy, pz_ + u * dz - cz)))
+        a_hi = slot + (ends[0] - slot) % 360.0              # the side at slot + 90
+        a_lo = slot - (slot - ends[1]) % 360.0              # the side at slot - 90
+        span = [a_hi + 0.4, a_lo + 360.0 - 0.4]
+        slot_degs = [slot + 90.0, slot + 270.0]             # where the straight sides run into the round end
     a0, a1 = span
     full = (a1 - a0) >= 359.9
     n = seg if full else max(6, int(seg * (a1 - a0) / 360))
     degs = [a0 + (a1 - a0) * i / n for i in range(n if full else n + 1)]
+    for sd in slot_degs:
+        sd = a0 + (sd - a0) % 360.0
+        if a0 < sd < a1 and all(abs(sd - d_) > 0.5 for d_ in degs):
+            degs.append(sd)
     for yc_, zc_ in ((y0, z0), (y0, z1), (y1, z0), (y1, z1)):      # an exact point at each corner of the box
         a = a0 + (math.degrees(math.atan2(yc_ - cy, zc_ - cz)) - a0) % 360.0
         if a < a1 - 0.5 and all(abs(a - d) > 0.5 for d in degs) and (full or a > a0 + 0.5):
@@ -502,6 +526,11 @@ def p_ring_plate(loc_xf, x_face, side, thick, centre, r_in, box, span, seg=40, y
         if hug is not None:                                 # inner edge follows the case, 3 mm clear of it
             ri = max(r_in, max(hug(a + d) for d in (-0.05, 0.0, 0.05)) + 0.003)
         t = max(min(ts), ri + 0.005)
+        if slot is not None:
+            rel = abs((math.degrees(a) - slot + 180.0) % 360.0 - 180.0)
+            if rel < 90.0 - 1e-6:                           # on a straight side of the U
+                ri = r_in / max(math.sin(math.radians(rel)), 1e-6)
+            t = max(min(ts), ri + 0.0002)
         if y_min is not None:
             while t > ri + 0.01 and (loc_xf @ Vector((x_face, cy + t * dy, cz + t * dz))).y < y_min:
                 t -= 0.002
@@ -523,6 +552,8 @@ def p_ring_plate(loc_xf, x_face, side, thick, centre, r_in, box, span, seg=40, y
         for i in (0, m - 1):
             bm.faces.new((vi[0][i], vi[1][i], vo[1][i], vo[0][i]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if slot is not None:
+        return _xf(bm, loc_xf), list(outer) + list(reversed(inner)), list(inner)
     return _xf(bm, loc_xf), list(outer), list(inner)
 
 
@@ -572,6 +603,9 @@ END_GAP = CH["end_gap"]                           # air between a beam's end and
 CT, CL = CH["cleat"]                              # angle cleat: thickness, leg
 ENDS = CH.get("ends", {"left": "top", "right": "top"})                      # how each rail takes a fixing: its top, or its inside face
 STRIP = CH.get("strip", 0.010)                    # tapped strip inside a dropped beam's end
+STRAP = MT.get("strap")                           # a bought strap (Bowmac B85) in place of a cut plate at a beam end
+TEE = MT.get("tee")                               # a bought flat T bracket (Bowmac B38) at the beam ends it fits
+nb12 = [0]                                        # M12 bolts, in the straps' and T brackets' own holes
 TIE = MT.get("tie_plate")                         # one long plate over the rail and every beam end on one side
 TIE_ON = bool(TIE) and ENDS.get(TIE["side"]) == "top" and all(abs(v.get("drop", 0)) < 1e-6 for v in MT["beams"].values())
 
@@ -619,7 +653,7 @@ def _edge_gap(y, z, poly):
     return best
 
 
-def lap_spots(pi, y_abs, n_max=3, gap=0.045, hole_clear=0.025, edge=0.014):
+def lap_spots(pi, y_abs, n_max=3, gap=0.045, hole_clear=0.025, edge=0.014, avoid=(), avoid_clear=0.016):
     """where the lap bolts go along a plate's bottom strip, at height y_abs: inside the plate, clear of its
     edges and of the motor's own bolts. Returns positions across (z, squared-up frame)."""
     yq = y_abs - O_Y
@@ -627,7 +661,8 @@ def lap_spots(pi, y_abs, n_max=3, gap=0.045, hole_clear=0.025, edge=0.014):
     while z <= pi["box"][3]:
         if (_in_poly(yq, z, pi["outline"]) and _edge_gap(yq, z, pi["outline"]) >= edge
                 and not (pi["full"] and (_in_poly(yq, z, pi["inner"]) or _edge_gap(yq, z, pi["inner"]) < 0.010))
-                and all(math.hypot(yq - hy, z - hz) >= hole_clear for hy, hz in pi["holes_p"])):
+                and all(math.hypot(yq - hy, z - hz) >= hole_clear for hy, hz in pi["holes_p"])
+                and all(abs(z - az) >= avoid_clear for az in avoid)):       # bolts that come down through the beam
             ok.append(round(z, 4))
         z += 0.001
     if not ok:
@@ -723,7 +758,11 @@ if FP:
     pz = FP.get("pad_z", 0.02)
     fbox = [y0, y1, min(fc[1] - FP["half_w"], min(q[1] for q in fh.values()) - pz),
             max(fc[1] + FP["half_w"], max(q[1] for q in fh.values()) + pz)]
-    bm, outline, inner = p_ring_plate(U0, back_x, -1, th, fc, FP["r_in"], fbox, [0, 360])
+    f_slot = None
+    if FP.get("slot"):                                                       # a U cut open to one side instead of a closed hole
+        zs_ = (U0.to_3x3() @ Vector((0, 0, 1))).z                            # which way the plate's own z looks across the vehicle
+        f_slot = {"right": 0.0 if zs_ > 0 else 180.0, "left": 180.0 if zs_ > 0 else 0.0, "up": 90.0, "down": 270.0}[FP["slot"]]
+    bm, outline, inner = p_ring_plate(U0, back_x, -1, th, fc, FP["r_in"], fbox, [0, 360], slot=f_slot)
     mpcs.append((bm, "NewPart"))
     x_in, x_out = (UM @ Vector((back_x, 0, 0))).x, (UM @ Vector((back_x - th, 0, 0))).x
     xf = x_out + fwd * BEAM / 2                                              # the beam sits hard against the plate
@@ -737,9 +776,10 @@ if FP:
         mpcs.append((p_cyl(UM @ Vector((back_x - th, hv[1], hv[2])), UM @ Vector((back_x - th - hs["hole_r"] * 1.3, hv[1], hv[2])), hs["hole_r"] * 1.7, 6), "DarkAlloy"))
         fhv.append(UM @ Vector((back_x - th, hv[1], hv[2])))
         mount_log.append(f"plate F hole {hk}: {_edge_gap(*fh[hk], outline) * 1000:.0f} mm of plate outside it, spacer {sp * 1000:.0f} mm long")
-    mount_log.append(f"plate F: {(fbox[3] - fbox[2]) * 1000:.0f} wide x {(fbox[1] - fbox[0]) * 1000:.0f} tall x {th * 1000:.0f} mm")
+    mount_log.append(f"plate F: {(fbox[3] - fbox[2]) * 1000:.0f} wide x {(fbox[1] - fbox[0]) * 1000:.0f} tall x {th * 1000:.0f} mm"
+                     + (f", U cut {FP['r_in'] * 2000:.0f} wide open to the {FP['slot']}: {(fbox[1] - fc[0] - FP['r_in']) * 1000:.0f} mm of plate above it, {(fc[0] - FP['r_in'] - fbox[0]) * 1000:.0f} mm below" if f_slot is not None else ""))
     zs = sorted(((U0 @ Vector((0, 0, fbox[2]))).z, (U0 @ Vector((0, 0, fbox[3]))).z))
-    plate_info["F"] = dict(key="F", box=fbox, outline=outline, inner=inner, full=True, holes_p=list(fh.values()), holes=fhv,
+    plate_info["F"] = dict(key="F", box=fbox, outline=outline, inner=inner, full=f_slot is None, holes_p=list(fh.values()), holes=fhv,
                            th=th, x_in=x_in, x_out=x_out, out=math.copysign(1, x_out - x_in), z_lo=zs[0], z_hi=zs[1])
     BEAMS[FP["beam"]] = dict(name=FP["beam"], plate="F", top=BTOP, xb=xf, bd=dict(lap="tapped", note="front beam"))
 
@@ -756,7 +796,13 @@ for name in sorted(BEAMS):
     beam_pcs.append((p_box((BEAM, BEAM, LEN), (xb, yl, 0), r=0.003), "Mount"))
     cuts.append((f"Beam {name} (plate {b['plate']})", LEN))
     lap = bd.get("lap", "back")
-    spots = lap_spots(pi, yl, n_max=3)
+    down = []                                                                # bolts that will come down through this beam, in the plate's own z
+    if TEE and name in TEE["beams"] and not TIE_ON:
+        z00, z01 = (U0 @ Vector((0, 0, 0))).z, (U0 @ Vector((0, 0, 1))).z
+        for sg_ in (-1, 1):
+            if ENDS["left" if sg_ < 0 else "right"] == "top":
+                down += [(sg_ * (RAIL_Z + TEE["width"] / 2 - TEE["height"] + h_) - z00) / (z01 - z00) for h_ in TEE["holes"]]
+    spots = lap_spots(pi, yl, n_max=3, avoid=down)
     b["lap_z"] = [(U0 @ Vector((0, 0, zq))).z for zq in spots]
     side = math.copysign(1, xb - pi["x_out"]) if lap != "front" else -pi["out"]   # which way the beam lies from the plate
     for lz in b["lap_z"]:
@@ -790,6 +836,78 @@ for name in sorted(BEAMS):
             # its bolts stop in a tapped strip slid inside the tube, so nothing hangs under the beam.
             sw, sl, st = CH["top_plate"]                                     # width along the vehicle, run along the beam, thickness
             tie = TIE_ON and TIE["side"] == end                               # this end sits under the one long plate
+            if TEE and name in TEE["beams"] and not tie and drop <= 1e-6:
+                # a bought flat T bracket, used as it comes: its head lies along the rail top with its holes on the
+                # rail's centre line, its stem lies along the top of the beam. M12 in its own holes: down into the
+                # rail top through the head, right through the beam at the stem's two holes.
+                tw, tl, th_, tt = TEE["width"], TEE["head"], TEE["height"], TEE["thick"]
+                br = TEE["bolt_r"]
+                z_out, z_in, z_stem = RAIL_Z + tw / 2, RAIL_Z - tw / 2, RAIL_Z + tw / 2 - th_
+                flat(fix_pcs, xb - tl / 2, xb + tl / 2, BTOP, BTOP + tt, sg * z_in, sg * z_out, m="NewPart", r=0.0005)        # head
+                pz = (pi["z_lo"], pi["z_hi"]) if sg > 0 else (-pi["z_hi"], -pi["z_lo"])       # the plate on this beam, seen from this side
+                foul = pz[1] > z_stem + 0.001 and pz[0] < z_in                                # the plate stands beside the stem's end
+                if foul:
+                    # the stem is wider than the beam: cut its corner back level with the beam's face where the plate stands
+                    pf = -side if lap != "front" else pi["out"]                               # the beam face the plate is on
+                    z_n = min(pz[1] + 0.005, z_in)
+                    xa, xc = sorted((xb - pf * tw / 2, xb + pf * BEAM / 2))
+                    flat(fix_pcs, xa, xc, BTOP, BTOP + tt, sg * z_stem, sg * z_n, m="NewPart", r=0.0005)                      # stem end, corner cut off
+                    flat(fix_pcs, xb - tw / 2, xb + tw / 2, BTOP, BTOP + tt, sg * z_n, sg * z_in, m="NewPart", r=0.0005)      # rest of the stem
+                    b["nick"] = ((tw - BEAM) / 2, z_n - z_stem)
+                else:
+                    flat(fix_pcs, xb - tw / 2, xb + tw / 2, BTOP, BTOP + tt, sg * z_stem, sg * z_in, m="NewPart", r=0.0005)   # stem
+                nrail = 0
+                for e_ in (-1, 1):
+                    for h_ in TEE["holes"]:
+                        hx = xb + e_ * (tl / 2 - h_)
+                        over = [ob_["what"] for ob_ in MODEL["bay"]["obstacles"] if ob_["id"].startswith("cross")
+                                and abs(hx - ob_["centre"][0]) < ob_["size"][0] / 2 + 0.008 and ob_["centre"][1] + ob_["size"][1] / 2 > BTOP - 0.03]
+                        if over:
+                            mount_log.append(f"beam {name}, {end} end: T bracket hole at x {hx * 1000:.0f} left empty (over where the {over[0]} joins the rail)")
+                            continue
+                        nb12[0] += 1
+                        nrail += 1
+                        rail_bolts.append((p_cyl((hx, BTOP - 0.02, sg * RAIL_Z), (hx, BTOP + tt + 0.0075, sg * RAIL_Z), br, 8), "DarkAlloy"))
+                        rail_bolts.append((p_cyl((hx, BTOP + tt, sg * RAIL_Z), (hx, BTOP + tt + 0.0075, sg * RAIL_Z), br * 1.75, 6), "DarkAlloy"))
+                use = [z for z in (z_stem + h_ for h_ in TEE["holes"]) if all(abs(sg * z - lz) > br + 0.005 + 0.004 for lz in b["lap_z"])]
+                for z in use:
+                    nb12[0] += 1
+                    # head underneath (7.5 mm, stays above the bottom of the rails for the skid plate), nut on top
+                    fix_pcs.append((p_cyl((xb, BTOP - BEAM - 0.0075, sg * z), (xb, BTOP + tt + 0.013, sg * z), br, 8), "DarkAlloy"))
+                    fix_pcs.append((p_cyl((xb, BTOP - BEAM - 0.0075, sg * z), (xb, BTOP - BEAM, sg * z), br * 1.75, 6), "DarkAlloy"))
+                    fix_pcs.append((p_cyl((xb, BTOP + tt, sg * z), (xb, BTOP + tt + 0.010, sg * z), br * 1.75, 6), "DarkAlloy"))
+                b["ntee"] = b.get("ntee", 0) + 1
+                b["tee_x"] = (xb - tl / 2, xb + tl / 2)
+                mount_log.append(f"beam {name}, {end} end: {TEE['name']} T bracket, head x {(xb - tl / 2) * 1000:.0f}..{(xb + tl / 2) * 1000:.0f} with {nrail} bolts into the rail top, "
+                                 f"stem in to z {z_stem * 1000:.0f} with {len(use)} bolts through the beam, {(z_out - OUT_Z) * 1000:.0f} mm past the rail's outside face"
+                                 + (f"; stem corner cut back {b['nick'][0] * 1000:.1f} x {b['nick'][1] * 1000:.0f} mm where plate {b['plate']} stands" if foul else ""))
+                continue
+            if STRAP and not tie and drop <= 1e-6:
+                # a bought strap, used as it comes: it lies along the top of the beam and out over the rail, its end
+                # hole on the rail's centre line. One M12 down into the rail top, two M12 right through the beam in
+                # the strap's own holes (the two furthest apart that miss the plate's bolts through the beam).
+                kw, kl, kt = STRAP["size"]
+                br = STRAP["bolt_r"]
+                z_end = RAIL_Z + STRAP["holes"][0]                            # the strap's outer end
+                flat(fix_pcs, xb - kw / 2, xb + kw / 2, BTOP, BTOP + kt, sg * (z_end - kl), sg * z_end, m="NewPart", r=0.0005)
+                hz = [z_end - h for h in STRAP["holes"][1:]]                  # the holes over the beam
+                ok_ = [z for z in hz if z < IN_Z - END_GAP - 0.012 and all(abs(sg * z - lz) > br + 0.005 + 0.004 for lz in b["lap_z"])]
+                use = [ok_[0], ok_[-1]] if len(ok_) > 1 else ok_
+                for z in use:
+                    nb12[0] += 1
+                    # head underneath (7.5 mm, stays above the bottom of the rails for the skid plate), nut on top
+                    fix_pcs.append((p_cyl((xb, BTOP - BEAM - 0.0075, sg * z), (xb, BTOP + kt + 0.013, sg * z), br, 8), "DarkAlloy"))
+                    fix_pcs.append((p_cyl((xb, BTOP - BEAM - 0.0075, sg * z), (xb, BTOP - BEAM, sg * z), br * 1.75, 6), "DarkAlloy"))
+                    fix_pcs.append((p_cyl((xb, BTOP + kt, sg * z), (xb, BTOP + kt + 0.010, sg * z), br * 1.75, 6), "DarkAlloy"))
+                nb12[0] += 1
+                rail_bolts.append((p_cyl((xb, BTOP - 0.02, sg * RAIL_Z), (xb, BTOP + kt + 0.0075, sg * RAIL_Z), br, 8), "DarkAlloy"))
+                rail_bolts.append((p_cyl((xb, BTOP + kt, sg * RAIL_Z), (xb, BTOP + kt + 0.0075, sg * RAIL_Z), br * 1.75, 6), "DarkAlloy"))
+                b["nstrap"] = b.get("nstrap", 0) + 1
+                near_ = min((abs(sg * z - lz) for z in use for lz in b["lap_z"]), default=9)
+                mount_log.append(f"beam {name}, {end} end: {STRAP['name']} strap, z {(z_end - kl) * 1000:.0f}..{z_end * 1000:.0f}, beam bolts at z {', '.join(f'{z * 1000:.0f}' for z in use)}"
+                                 f" ({len(hz) - len(use)} hole(s) left empty), {near_ * 1000:.0f} mm from the nearest bolt through the beam, {(z_end - OUT_Z) * 1000:.0f} mm past the rail's outside face"
+                                 + ("" if len(use) > 1 else "  ** ONLY %d STRAP HOLE(S) USABLE ON THE BEAM **" % len(use)))
+                continue
             if tie:
                 sl = TIE["width"] - (OUT_Z - 0.002 - IN_Z)                    # how far the long plate runs in along the beam
                 b["tied"] = True
@@ -864,6 +982,25 @@ elif TIE:
     mount_log.append("tie plate: ** NOT DRAWN: it needs a rail whose top is free and every beam level with the rail tops **")
 ncleat = sum(b.get("ncleat", 0) for b in BEAMS.values())
 nplate = sum(b.get("nplate", 0) for b in BEAMS.values())
+nstrap = sum(b.get("nstrap", 0) for b in BEAMS.values())
+ntee = sum(b.get("ntee", 0) for b in BEAMS.values())
+if ntee:
+    cuts.append((f"{TEE['name']} T brackets, {round(TEE['width'] * 1000)} wide x {TEE['thick'] * 1000:g} thick, used as bought ({ntee} off)", TEE["head"]))
+    if TEE.get("have") and ntee > TEE["have"]:
+        mount_log.append(f"T brackets: ** {ntee} NEEDED, ONLY {TEE['have']} IN HAND **")
+    tx_ = sorted(b["tee_x"] for b in BEAMS.values() if b.get("tee_x"))
+    for (a0, a1), (b0, b1) in zip(tx_, tx_[1:]):
+        mount_log.append(f"T brackets: {(b0 - a1) * 1000:.0f} mm between two heads along the rail" + ("  ** HEADS OVERLAP **" if b0 < a1 + 0.002 else ""))
+    for b_ in BEAMS.values():                                                # a strap beam next to a T head
+        if b_.get("nstrap"):
+            for a0, a1 in tx_:
+                g_ = max(a0 - (b_["xb"] + STRAP["size"][0] / 2), (b_["xb"] - STRAP["size"][0] / 2) - a1)
+                if g_ < 0.002:
+                    mount_log.append(f"beam {b_['name']}: ** ITS STRAP RUNS INTO A T BRACKET HEAD **")
+if nstrap:
+    cuts.append((f"{STRAP['name']} straps, {round(STRAP['size'][0] * 1000)} wide x {STRAP['size'][2] * 1000:g} thick, used as bought ({nstrap} off" + (f", {STRAP['have'] - nstrap} spare)" if STRAP.get("have") else ")"), STRAP["size"][1]))
+    if STRAP.get("have") and nstrap > STRAP["have"]:
+        mount_log.append(f"straps: ** {nstrap} NEEDED, ONLY {STRAP['have']} IN HAND **")
 npacker = sum(b.get("npacker", 0) for b in BEAMS.values())
 if nplate:
     cuts.append((f"Top plates, 6 mm, {round(CH['top_plate'][0] * 1000)} wide ({nplate} off)", CH["top_plate"][1] + RAIL_W + END_GAP - 0.002))
@@ -930,10 +1067,14 @@ fixings["note"] = ("Motor mount, all bolted, no welding and no side members: thr
                    + "; ".join(f"{n} {round(l * 1000)} mm" for n, l in cuts)
                    + ". Driver's side (left): the battery tray sits on the rail, so every beam end there has two 40 x 40 x 4 angle cleats, one M10 through the beam and one from each cleat sideways through the rail."
                    + (" Passenger side (right): the rail top is free, so ONE %d mm plate, %d wide and %d long, lies along the rail over all three beam ends. It ties the beams into one frame and leaves a shelf beside the motor. Two M10 8.8 down through each beam and two down into the top of the rail beside each beam." % (round(CH["top_plate"][2] * 1000), round(TIE["width"] * 1000), round(tie_len * 1000)) if tie_len
+                      else " Passenger side (right): the rail top is free, so the beam ends take bought galvanised brackets as they come, M12 in their own holes. Beam %s: a %s flat T bracket (%d wide x %g thick), head along the rail top bolted down into it, stem along the top of the beam with two bolts right through; one corner of the stem's end is cut back level with the beam where the plate stands. Beams %s: a %s strap (%d wide x %d long x %g thick) along the top of the beam and out over the rail, one bolt into the rail top and two right through the beam. Bolts through the beams go in from underneath, heads down and nuts on top, so nothing hangs below the rails." % (
+                          " and ".join(k for k, v in BEAMS.items() if v.get("ntee")), TEE["name"], round(TEE["width"] * 1000), TEE["thick"] * 1000,
+                          " and ".join(k for k, v in BEAMS.items() if v.get("nstrap")), STRAP["name"], round(STRAP["size"][0] * 1000), round(STRAP["size"][1] * 1000), STRAP["size"][2] * 1000) if ntee and nstrap
+                      else " Passenger side (right): the rail top is free, so one %s strap (%d wide x %d long x %g thick, galvanised, as bought) lies along the top of each beam and out over the rail. One M12 down into the top of the rail through the strap's end hole, two M12 right through the beam in the strap's own holes, heads underneath and nuts on top." % (STRAP["name"], round(STRAP["size"][0] * 1000), round(STRAP["size"][1] * 1000), STRAP["size"][2] * 1000) if nstrap
                       else " Passenger side (right): the rail top is free, so a 6 mm plate lies across each beam end and the rail, two M10 8.8 down at the beam and two down into the top of the rail.")
                    + (" Beam B sits %d mm lower so it passes under the rear shaft: its passenger end has a packer under the plate and its bolts stop in a tapped strip inside the tube." % round(MT["beams"]["B"].get("drop", 0) * 1000) if npacker else " All three beams are flush with the rail tops.")
                    + " Plates are %d mm, cut from %d wide bar; lap bolts go right through with a nut." % (round(MT["plate"]["thick"] * 1000), round((BAR_W or 0) * 1000))
-                   + " %d M10 bolts in all." % nbolts[0]
+                   + " %d M10 bolts in all." % nbolts[0] + (" %d M12 bolts in the bought brackets." % nb12[0] if nb12[0] else "")
                    + " Beams A and B pass under the motor. Plate P bolts flat to the front of beam A over 10 mm packers; plate M hangs behind beam B and bolts flat to its back face."
                    + (" Plate F picks up %s and bolts flat to the back of the front beam C, with a spacer at each hole." % " and ".join(FP["holes"]) if FP else "")
                    + " Plate E reaches out to the inside face of the left chassis rail; an upright length of angle bolts it sideways through the rail."
