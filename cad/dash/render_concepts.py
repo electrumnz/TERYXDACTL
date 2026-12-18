@@ -351,7 +351,6 @@ def build_look(look):
     body = principled("body", col, rough=0.55, bump=bump, bump_scale=bscale, bump_strength=bstr)
     bone = principled("bone", L["bone"], rough=0.45, bump="stone", bump_scale=60, bump_strength=0.15)
     red = principled("red", L["accent"], rough=0.4)
-    glow = principled("glow", (0.3, 0.02, 0.01), rough=0.5, emit=((1.0, 0.12, 0.03), 6.0))
     black = principled("black", (0.012, 0.012, 0.012), rough=0.5)
     sh = stl_obj("DashShell", os.path.join(OUT, "dash_solid.stl" if look != "layout" else "dash_shell.stl"), body)
     if look != "layout":
