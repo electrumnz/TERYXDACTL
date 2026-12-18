@@ -1,25 +1,22 @@
 """Kenwood KFC-2053MRB 8" marine coaxial: the speaker as its own model, for
 clash checks against the pod and for renders with or without it.
 
-Published numbers (all in mm):
-  cut-out        180   (7-1/16")            kenwood.com/usa/car/marine/kfc-2053mrb/spec.html
-  mounting depth  86   (3-3/8", behind the mounting face)       same page
-  size with grille 230 x 230, 113 deep (9-1/16" x 9-1/16" x 4-7/16")
-                         Kenwood's "w_Gr" dimensions, kenwood.com/au (KFC-2053MRW, same body)
-  magnet         8 oz ferrite              qualitymobilevideo.com listing
-  The photos show a ROUND frame (230 across), a domed stainless mesh grille
-  with spokes, a 1" dome tweeter on a centre pod, and 4 screws round the rim;
-  it comes with speed clips (the screws grip clips on the edge of the hole).
+MEASURED / FROM THE BOX (Sam's speaker and its cut-out template, 18 Dec 2026):
+  cut-out        185 mm (7-5/16")         template (Kenwood's web page says 180: the template wins)
+  screw holes    6 x 4.5 mm on R101 (202 mm circle), one at the top and bottom, 60 deg apart
+  grille         round, black plastic with horizontal bars over stainless mesh,
+                 ring round the tweeter in the middle
+  back           round basket, big round magnet cover, 6 window slots, two spade
+                 terminals at the bottom (6 o'clock when the logo reads level)
+  label          300 W peak, 100 W RMS, 4 ohm
+Published (kenwood.com spec pages):
+  mounting depth  86 mm (3-3/8")   size with grille 230 x 230 x 113 (so the grille is 27 proud)
 
-So the grille stands 113 - 86 = 27 mm in front of the mounting face. That
-part is no longer a guess.
-
-STILL GUESSES (measure yours and change them here, the clash check follows):
-  HOLE_PCD, HOLE_ANGLES   screw circle and angles
-  FRAME_T, GRILLE_ID      how thick the flat rim is, where the grille starts
-  MAGNET_D, MAGNET_H      size of an 8 oz ferrite (about 100 x 17 is typical)
-  BASKET_*                basket shape between the rim and the magnet
-  TERMINAL_*              where the terminals stick out
+STILL GUESSES (measure and change them here; the clash check follows):
+  FRAME_T, GRILLE_ID, TERMINAL_*
+  (the back's shape comes from Sam's 3D scan of the speaker, 18 Dec 2026:
+  the scan has no true scale, so it is scaled to the published 230 mm frame;
+  it agrees with the published 113 mm overall depth to within 3 mm)
 
 Coordinates: mounting face at Z=0, the speaker fires towards -Z, X right, Y up.
 
@@ -30,26 +27,26 @@ import sys
 import numpy as np
 import manifold3d as mf
 
-# ---- published
-CUTOUT_D = 180.0
-DEPTH = 86.0              # mounting face to the back of the magnet
+# ---- measured / published
+CUTOUT_D = 185.0          # template
+HOLE_PCD = 202.0          # template: R101
+HOLE_ANGLES = (30, 90, 150, 210, 270, 330)   # 6 holes, top and bottom one
+HOLE_D = 4.5              # template
+DEPTH = 86.0              # mounting face to the back of the magnet cover
 FRAME_D = 230.0           # round frame, across
 TOTAL_DEPTH = 113.0       # with grille
 GRILLE_PROUD = TOTAL_DEPTH - DEPTH   # 27
 
 # ---- guesses (see the docstring)
-FRAME_T = 6.0             # flat rim thickness at the outside edge
-GRILLE_ID = 192.0         # the domed grille starts inside this
-HOLE_PCD = 210.0          # screw circle
-HOLE_ANGLES = (45, 135, 225, 315)
-HOLE_D = 4.5              # clearance hole in the rim
+FRAME_T = 7.0             # flat rim thickness at the outside edge
+GRILLE_ID = 188.0         # the domed grille starts inside this
 PILOT_D = 3.5             # pilot hole in the box for the screws
 CONE_D = 170.0            # cone + surround the air comes off
-TWEETER_POD_D = 52.0
-MAGNET_D = 100.0
-MAGNET_H = 17.0
-BASKET_D = 176.0          # just behind the rim; must pass the 180 cut-out
-TERMINAL_W, TERMINAL_R, TERMINAL_Z = 22.0, 88.0, (10.0, 28.0)
+TWEETER_RING = (72.0, 52.0)   # ring round the tweeter, outside / inside
+MAGNET_D = 150.0          # the round magnet cover on the back (Sam's scan, 18 Dec)
+MAGNET_H = 20.0
+BASKET_D = 182.0          # just behind the rim; has to pass the 185 cut-out
+TERMINAL_W, TERMINAL_R, TERMINAL_Z = 48.0, 80.0, (52.0, 72.0)   # spade block at 6 o'clock
 
 N = 128
 
@@ -86,13 +83,15 @@ def _front_envelope():
 
 def _back_envelope():
     """Everything behind the mounting face: basket, magnet, terminals."""
-    prof = [(0.0, 0.0), (BASKET_D / 2, 0.0), (BASKET_D / 2, 10.0),
-            (MAGNET_D / 2 + 6, DEPTH - MAGNET_H - 4), (MAGNET_D / 2, DEPTH - MAGNET_H),
-            (MAGNET_D / 2, DEPTH - 3), (MAGNET_D / 2 - 3, DEPTH), (0.0, DEPTH)]
+    # radius of the back at each depth, from Sam's scan of his speaker (18 Dec 2026,
+    # scaled by 0.955 so the frame comes out at the published 230 mm)
+    prof = [(0.0, 0.0), (BASKET_D / 2, 0.0), (BASKET_D / 2, 8.0), (88.0, 26.0), (84.5, 36.0),
+            (82.0, 46.0), (79.5, 56.0), (77.0, 66.0), (MAGNET_D / 2, DEPTH - MAGNET_H),
+            (MAGNET_D / 2, DEPTH - 4), (MAGNET_D / 2 - 4, DEPTH), (0.0, DEPTH)]
     back = _revolve(prof)
     term = mf.Manifold.cube([TERMINAL_W, 14, TERMINAL_Z[1] - TERMINAL_Z[0]]) \
         .translate([-TERMINAL_W / 2, TERMINAL_R - 14, TERMINAL_Z[0]])
-    return back + term.rotate([0, 0, -90])        # terminals at 3 o'clock
+    return back + term.rotate([0, 0, 180])        # terminals at 6 o'clock (bottom)
 
 
 def envelope():
@@ -106,7 +105,7 @@ def behind():
 
 def build():
     """Detailed speaker for renders (fits inside envelope())."""
-    # flat rim with the 4 screw holes
+    # flat rim with the 6 screw holes
     rim = _revolve([(GRILLE_ID / 2 - 2, 0.0), (FRAME_D / 2, 0.0), (FRAME_D / 2, -FRAME_T + 2),
                     (FRAME_D / 2 - 4, -FRAME_T), (GRILLE_ID / 2 - 2, -FRAME_T)])
     for x, y in holes():
@@ -119,25 +118,28 @@ def build():
     mesh = outer - inner
     shell = _front_envelope() - outer           # the 2 mm layer the spokes live in
     spokes = mf.Manifold()
-    for k in range(8):
-        spokes = spokes + mf.Manifold.cube([GRILLE_ID / 2, 7, 40]).translate([0, -3.5, -40]).rotate([0, 0, k * 45 + 22.5])
-    for r in (GRILLE_ID / 2 * 0.45, GRILLE_ID / 2 * 0.75):
-        spokes = spokes + (_cyl(40, r + 3, z=-40) - _cyl(40, r - 3, z=-40))
+    for y, w in ((58, 16), (14, 12), (-14, 12), (-58, 20)):      # horizontal bars, as on Sam's speaker
+        spokes = spokes + mf.Manifold.cube([GRILLE_ID, w, 40]).translate([-GRILLE_ID / 2, y - w / 2, -40])
+    ro, ri = TWEETER_RING[0] / 2, TWEETER_RING[1] / 2
+    spokes = (spokes - _cyl(40, ro, z=-40)) + (_cyl(40, ro, z=-40) - _cyl(40, ri, z=-40))
     grille = mesh + (shell ^ spokes)
     # tweeter pod in the middle
-    tw = mf.Manifold.sphere(TWEETER_POD_D / 2, N).scale([1, 1, 0.55]).translate([0, 0, _grille_profile(0) + 16])
+    tw = mf.Manifold.sphere(TWEETER_RING[1] / 2, N).scale([1, 1, 0.55]).translate([0, 0, _grille_profile(0) + 16])
     tw = tw.trim_by_plane([0, 0, -1], 0)
-    # behind: basket with 4 windows, magnet, back plate, terminals
+    # behind: basket with 6 windows, magnet, back plate, terminals
     back = _back_envelope()
     hollow = _revolve([(0.0, 3.0), (BASKET_D / 2 - 3, 3.0), (BASKET_D / 2 - 3, 10.0),
-                       (MAGNET_D / 2 + 3, DEPTH - MAGNET_H - 6), (0.0, DEPTH - MAGNET_H - 6)])
+                       (MAGNET_D / 2 - 3, DEPTH - MAGNET_H - 6), (0.0, DEPTH - MAGNET_H - 6)])
     windows = mf.Manifold()
-    for k in range(4):
-        windows = windows + mf.Manifold.cube([BASKET_D, 46, DEPTH - MAGNET_H - 26]).translate([0, -23, 16]).rotate([0, 0, k * 90 + 45])
+    for k in range(6):
+        windows = windows + mf.Manifold.cube([BASKET_D, 30, DEPTH - MAGNET_H - 22]).translate([0, -15, 12]).rotate([0, 0, k * 60])
     ring = _cyl(DEPTH, BASKET_D / 2 + 5) - _cyl(DEPTH, 30.0)      # leave the centre pole
     back = back - hollow - (windows ^ ring)
     cone = _revolve([(0.0, 6.0), (CONE_D / 2, 2.0), (CONE_D / 2, 4.0), (22.0, 40.0), (0.0, 40.0)])
-    return rim + grille + tw + back + cone
+    out = rim + grille + tw + back + cone
+    for x, y in holes():                         # screws go through the bars too
+        out = out - _cyl(40, HOLE_D / 2, z=-35).translate([x, y, 0]) - _cyl(30, 4.5, z=-FRAME_T - 34).translate([x, y, 0])
+    return out
 
 
 def to_trimesh(m):

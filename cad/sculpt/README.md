@@ -46,22 +46,22 @@ the Pi's bass EQ is worked out from it).
 
 ![speaker](../img/kenwood_kfc2053mrb.png)
 
-`kenwood_kfc2053mrb.py` is the speaker on its own: round 230 mm frame with
-4 screws, domed mesh grille with spokes, tweeter pod, basket, 8 oz magnet,
-terminals. Built from Kenwood's published sizes: 180 mm cut-out, 86 mm
-mounting depth, 230 x 230 x 113 mm with the grille (so the grille stands
-27 mm proud). `envelope()` is its solid outline, used for the clash check.
+`kenwood_kfc2053mrb.py` is the speaker on its own, built from Sam's own
+speaker (18 Dec 2026): the cut-out template in the box (185 mm hole, 6 x
+4.5 mm screws on a 202 mm circle, one at the top and bottom), photos of the
+front (round frame, horizontal bars over the mesh, ring round the tweeter)
+and back (round basket, 6 slots, terminals at the bottom), and a 3D scan for
+the shape of the back. Kenwood's published 230 mm frame and 113 mm overall
+depth set the scale (the scan has none of its own; it agrees within 3 mm).
+`envelope()` is its solid outline, used for the clash check.
 
-Every build `trex_pod.py` puts the outline in and checks it against every
-part, then writes the result to `info.json` under `fit` and warns if it
-fails. Now: no clashes, 6 mm to the box walls behind the face (2 mm through
-the cut-out, which is Kenwood's own size), 2.9 mm from the grille to the
-face, all 4 screws in plastic, 93% of the cone sees straight out of the
+Every build `trex_pod.py` puts the outline in, checks it against every part
+and writes the result to `info.json` under `fit` (and warns if it fails).
+Now: no clashes, 6 mm to the box behind the face, 2.9 mm from the grille to
+the face, all 6 screws in plastic, 93% of the cone sees straight out of the
 mouth (83% counting the teeth).
 
-Still guesses, at the top of `kenwood_kfc2053mrb.py`: the screw circle,
-the rim thickness, the magnet size, the basket shape and where the terminals
-are. Measure yours and change them; the check follows.
+Still guesses: rim thickness and exactly where the terminals sit.
 
 ## Sound
 
@@ -94,7 +94,7 @@ loses the bass.
 - 4x M5 heat-set insert + M5x35: 2 at the brow, 2 through the chin into
   the chin lug. Counterbores from the front, plug them after
 - PG7 gland (speaker wire) and M12 vent, both underneath
-- the speaker's own 4 screws into the 12 mm round mounting plate (3.5 mm pilot holes)
+- the speaker's own 6 screws into the 12 mm round mounting plate (3.5 mm pilot holes)
 - 1.5 mm rubber strip round the cage tube
 
 ## Filament and slicer settings
@@ -109,5 +109,5 @@ loses the bass.
 
 ## Still guesses
 
-- The speaker's screw circle, magnet and basket (see above).
+- The speaker's rim thickness and terminal spot (see above).
 - `TUBE_D`: 47.6 mm. Measure your cage tube.
