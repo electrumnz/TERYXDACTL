@@ -389,12 +389,14 @@ def build_look(look):
             tm_obj(f"Rim{side}", trimesh.Trimesh(*lip_ring(side, 118, 140, rough=0.05, seed=side + 9)), bone, smooth=True)
         tm_obj("Spine", trimesh.Trimesh(*vertebrae_along_top()), bone, smooth=True)
     elif look == "armour":
-        for side in (-1, 1):
-            g = grille_disc(side, 128, slots=claw_slots() if side > 0 else [(-x0, y0, -x1, y1, w_) for (x0, y0, x1, y1, w_) in claw_slots()])
-            tm_obj(f"Grille{side}", trimesh.Trimesh(*g), body)
-            tm_obj(f"Glow{side}", trimesh.Trimesh(*grille_disc(side, 120, proud=10, t=2)), glow)
-            tm_obj(f"Rim{side}", trimesh.Trimesh(*lip_ring(side, 126, 146, rough=0.0)), red, smooth=True)
-        tm_obj("Spikes", trimesh.Trimesh(*spikes_along_top()), red, smooth=True)
+        # the real print parts from armour.py (run it first): red tooth strips, black domed grille plates, red rims
+        import glob
+        for f in sorted(glob.glob(os.path.join(OUT, "armour_spikes_*.stl"))):
+            stl_obj(os.path.basename(f)[:-4], f, red, smooth=True)
+        for nm in ("driver", "passenger"):
+            stl_obj(f"Grille_{nm}", os.path.join(OUT, f"armour_view_plate_{nm}.stl"), body)
+            stl_obj(f"Cloth_{nm}", os.path.join(OUT, f"armour_view_cloth_{nm}.stl"), red, smooth=True)
+            stl_obj(f"Rim_{nm}", os.path.join(OUT, f"armour_grille_rim_{nm}.stl"), red)
     elif look == "layout":
         ghost = principled("ghost", (0.2, 0.5, 0.9), rough=0.3)
         ghost.blend_method = "BLEND" if hasattr(ghost, "blend_method") else None
@@ -429,6 +431,7 @@ VIEWS = {
     "driver": ((-330, 1250, -360), (400, 1000, 30), 22),
     "passenger34": ((-260, 1250, 470), (420, 980, -180), 20),
     "front34": ((-420, 1520, 520), (430, 980, -60), 22),
+    "corner": ((-60, 1230, 120), (400, 1010, 380), 24),       # passenger corner close up: grille + teeth
 }
 
 

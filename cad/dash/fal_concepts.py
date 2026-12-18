@@ -31,9 +31,11 @@ LOOKS = {
     "fossil": "Weathered sandstone dash, like a dig site, with a fossil T. rex skeleton set into it: bone-coloured "
               "curved ribs run across each speaker as the grille, a row of vertebrae with spines along the top edge, "
               "a skull brow over the screen. Subtle rust-red accents.",
-    "armour": "Black armoured scales like a reptile's back, rows of short red osteoderm spikes along the top edge "
-              "(none over the screen), and over each speaker a black grille plate slashed by three deep claw marks "
-              "glowing red from behind. Red pinstripe edging.",
+    "armour": "Matte black armoured scales like a reptile's back. Along the top edge of the two outer sections, a row of "
+              "glossy red T. rex teeth: curved and swept forward, all different sizes (big and small mixed, the biggest at "
+              "the outer ends), unevenly spaced, some slightly chipped, like a real jaw; none over the screen. Over each "
+              "speaker a domed black grille plate full of small hex holes, slashed by three deep curved claw marks with "
+              "red cloth showing through, framed by a thin red rim. Exactly two colours: black and red.",
 }
 
 

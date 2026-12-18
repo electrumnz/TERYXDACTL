@@ -63,6 +63,22 @@ driver view puts a dino badge on the wheel hub that isn't part of the design.
 The plain renders are rough 3D blocks to show the layout and the idea. Once a look
 is picked it gets properly sculpted.
 
+## Armour, the pick (Sam, 19 Dec)
+
+Black and red only, straight off the AMS, no paint. `python cad/dash/armour.py` (after `trex_dash.py`) writes the bolt-on parts to `out/armour_*.stl` and `out/armour.json`.
+
+![corner](../img/dash/armour_corner.jpg)
+
+| Part | Colour | Prints | What it is |
+|---|---|---|---|
+| `spikes_L0/L1/R0/R1` | red | 4, ~60-120 g | rail (44 x 7 mm) with 5-6 curved teeth each, 3 M4 holes into the top deck. Heights 19-61 mm, big next to small, odd short one, uneven gaps, each leans a bit differently (seeded, so it rebuilds the same). None over the screen. |
+| `grille_plate_*` | black | 2, ~105 g | dome that follows the Kenwood's own grille 3 mm in front of it, 4 mm thick, hex holes over the cone (71% open) and three claw slashes. Prints dome up. 4 M4 button heads. Red speaker cloth glued behind it so the slashes show red. |
+| `grille_rim_*` | red | 2, ~80 g | hollow 3 mm ring from the plate back to the skin, 4 bosses for M4 inserts. Plate and rim are trimmed to the dash edge and under the hood over the speaker. |
+
+Checks (in `armour.json`): teeth tips stay 64+ mm under the line from your eye to the front of the bonnet (eye height is a GUESS: 1620 mm off the ground, hip + 760), 100+ mm off the windscreen, 35 mm off the cowl. Grilles don't touch the speakers. Grille dome is 2 mm into the rough leg guess: check with the real knee measurements.
+
+Photo-real versions (fal, from the renders): `../img/dash/ai_armour_cab.jpg`, `ai_armour_driver.jpg`.
+
 ## Layout and what it checks
 
 ![layout](../img/dash/layout_cab.jpg)

@@ -7,6 +7,7 @@ so a phone can spin it. The car around it comes from the site's own body model (
 """
 import os, sys
 import bpy
+import trimesh
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,6 +54,13 @@ def main(looks):
                 thin(ob, TRIS["Speaker"])
                 for poly in ob.data.polygons:
                     poly.use_smooth = True
+            elif ob.name.startswith("Grille_"):
+                # the hex field is ~33k flat-shaded tris a side: the viewer gets the slashes-only plate instead
+                lite = trimesh.load(os.path.join(rc.OUT, f"armour_view_platelite_{ob.name[7:]}.stl"))
+                me = bpy.data.meshes.new(ob.name + "_lite")
+                me.from_pydata(lite.vertices.tolist(), [], lite.faces.tolist())
+                me.materials.append(ob.data.materials[0]); ob.data = me
+                thin(ob, 8000)
             else:
                 thin(ob, 8000)
         # the hide/stone/scale textures are Blender nodes the GLB can't carry: give each material its plain colour
