@@ -225,12 +225,14 @@ motor_unit:
 # between their inside faces (was a 670 guess). Not taped yet. The whole-vehicle scan (squared, seats out) reads the
 # opening at rail level as only about 520 wide by 590 long (walls at z +0.25 and -0.27, cross members at
 # x -0.58 and +0.01, rail tops about 345 up): scan drift is +-20 mm, so Sam's figure stands until he tapes it.
+# Sam (19 Dec 2026, later): "Beam length 542mm": taken as the tape measure between the rails' inside faces, so the
+# rails are 542 mm apart and the beams are cut 4 mm shorter. That sits with the scan's reading. It replaces the 600.
 # Rail tops 370 mm up is still a guess.
 bay:
   open: {centre: [-0.27, 0.55, 0.0], size: [0.65, 0.50, 0.65], src: scan}
   obstacles:
-    - {id: rail_l, centre: [-0.27, 0.34, -0.32], size: [1.6, 0.06, 0.04], what: "lower frame rail (left)"}
-    - {id: rail_r, centre: [-0.27, 0.34, 0.32], size: [1.6, 0.06, 0.04], what: "lower frame rail (right)"}
+    - {id: rail_l, centre: [-0.27, 0.34, -0.291], size: [1.6, 0.06, 0.04], what: "lower frame rail (left)"}
+    - {id: rail_r, centre: [-0.27, 0.34, 0.291], size: [1.6, 0.06, 0.04], what: "lower frame rail (right)"}
     # Sam (18 Dec 2026): no skid plate is fitted right now and one will go back on, so its height can move a bit.
     # It stays here at the stock line (a guess) so the unit is kept clear of where it will go.
     - {id: skid, centre: [-0.27, 0.30, 0.0], size: [1.2, 0.01, 0.62], what: "skid plate (top face)"}
@@ -278,7 +280,7 @@ mounts:
   beam: {size: 0.05, top: 0.37, note: "50x50x3 SHS, top level with the top of the chassis rails"}
   beam_gap: 0.005        # least air between a beam and the motor above it
   packer: 0.010
-  chassis: {rail_z: 0.32, rail_w: 0.04, end_gap: 0.002, ends: {left: side, right: top}, strip: 0.010, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
+  chassis: {rail_z: 0.291, rail_w: 0.04, end_gap: 0.002, ends: {left: side, right: top}, strip: 0.010, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
   # Sam (18 Dec 2026): "ive got 6m of plate, so should we put a plate running from beam c to beam b?" A long plate
   # along the passenger rail was drawn (commit ccd9cbb) and then dropped: it adds no strength (the motor already
   # ties the beams together) and Sam then said what he has for the beam-end plates, below. To bring it back add
@@ -288,7 +290,10 @@ mounts:
   # 50 wide x 315 long x 4.5 thick, hot dip galvanised, four holes for M12 bolts on its centre line, 23 and 73 mm
   # from each end. On a rail whose top is free, one strap lies along the top of each beam and out over the rail:
   # its end hole sits on the rail's centre line, the others are over the beam.
-  strap: {name: "Bowmac B85", size: [0.050, 0.315, 0.0045], holes: [0.023, 0.073, 0.242, 0.292], bolt_r: 0.006, have: 6, src: "MiTek brochure + Sam"}
+  # shaft_clear: with the rails 542 apart a whole strap reaches the vehicle's centre line, where the shafts and
+  # their knuckles run a few mm over the beams. So the strap's inner end is cut back to stop this far from the centre
+  # line (it loses the hole at that end). My call, flagged to Sam.
+  strap: {name: "Bowmac B85", size: [0.050, 0.315, 0.0045], holes: [0.023, 0.073, 0.242, 0.292], bolt_r: 0.006, shaft_clear: 0.045, have: 6, src: "MiTek brochure + Sam"}
   # Sam (18 Dec 2026): "BOWMAC B38 Hot Dip Galvanised Strap" "i think i got 2 of these too". MiTek Bowmac B38 (same
   # brochure): flat T bracket in 75 wide x 5 thick, head 315 long, 275 from the top of the head to the end of the
   # stem, six M12 holes: 23 and 73 mm from each end of the head and from the end of the stem. The head lies along

@@ -257,7 +257,7 @@ def front_sheet(d):
     dim_v(ax, 0, Y(my), rz + 85, f"{Y(my):.0f}\nmotor centre\nabove the\nrail tops", side=1, rot=0)
     top = max(Y(mm(p["box"][1])) for p in d["plates"].values())
     dim_h(ax, 0, mz, top + 30, f"{mz:.0f}  motor shaft towards the driver's side")
-    dim_h(ax, -rz + rw / 2, 0, -105, f"{rz - rw / 2:.0f}  rail to the centre line (your estimate: tape it before cutting)")
+    dim_h(ax, -rz + rw / 2, 0, -105, f"{rz - rw / 2:.0f}  rail to the centre line (half of the gap you measured)")
     dim_h(ax, 0, rz - rw / 2, -105, f"{rz - rw / 2:.0f}")
     ax.axvline(0, color="#888", lw=0.8, ls="-.", zorder=1)
     ax.text(-4, top + 95, "vehicle centre line\n(in line with the diff)", fontsize=10, color="#555", va="top", ha="right")
@@ -302,7 +302,8 @@ def plan_sheet(d):
         s0, s1 = sorted((S(p["x_in"]), S(p["x_out"])))
         za, zb = sorted((Zl(p["z_lo"]), Zl(p["z_hi"])))
         ax.add_patch(Rectangle((za, s0), zb - za, s1 - s0, fc=PLATE, ec=INK, lw=1.5, zorder=5))
-        ax.text((za + zb) / 2, s1 + 6 if k != "F" else s0 - 22, f"plate {k}", fontsize=11.5, weight="bold", ha="center", zorder=7)
+        ax.text((za + zb) / 2, s1 + 6 if k != "F" else s0 - 22, f"plate {k}", fontsize=11.5, weight="bold", ha="center", zorder=20,
+                bbox=dict(fc="white", ec="none", alpha=0.75, pad=1.2))
         if p.get("lug"):
             ax.add_patch(Rectangle((zb, s0), mm(d["rail"]["in_z"]) - zb, s1 - s0, fc=PLATE, ec=INK, lw=1.5, zorder=5))
     # passenger side brackets
@@ -329,10 +330,17 @@ def plan_sheet(d):
         if b["nstrap"]:
             kw, kl = mm(strap["size"][0]), mm(strap["size"][1])
             z_end = -rz - mm(strap["holes"][0])
+            trim = mm(b.get("strap_trim", 0))
+            full_kl, kl = kl, kl - trim
             ax.add_patch(Rectangle((z_end, s - kw / 2), kl, kw, fc="#e9a94f", ec=INK, lw=1.5, zorder=6))
+            if trim > 0.5:
+                ax.add_patch(Rectangle((z_end + kl, s - kw / 2), trim, kw, fc="none", ec=RED, lw=1.2, ls="--", zorder=6))
+                ax.text(z_end + kl + trim / 2, s, f"cut\n{trim:.0f} off", fontsize=9, color=RED, ha="center", va="center", zorder=9)
             used = [ln for ln in d["log"] if ln.startswith(f"beam {k}, right end")][0]
             bz = [float(v) for v in used.split("beam bolts at z ")[1].split(" (")[0].split(", ")]
             for i, h in enumerate(strap["holes"]):
+                if mm(h) > kl:
+                    continue                                # that hole went with the cut-off end
                 on = i == 0 or any(abs(rz + mm(strap["holes"][0]) - mm(h) - abs(v)) < 1.5 for v in bz)   # hole 0 is the one into the rail
                 ax.add_patch(Circle((z_end + mm(h), s), 6.5, fc=INK if on else "white", ec=INK, zorder=7))
             ax.text(-rz - 30, s - 4, "straight strap\n(50 wide)", fontsize=10.5, ha="right", va="center")
@@ -363,7 +371,7 @@ def plan_sheet(d):
         for zq in (za, zb):
             ax.text(zq, yv, f"{abs(zq):.0f} {'L' if zq < 0 else 'R'}", fontsize=9.5, ha="center", va="bottom" if k != "F" else "top",
                     bbox=dict(fc="white", ec="none", pad=0.6), zorder=12)
-    dim_h(ax, -rz + rw / 2, rz - rw / 2, lo + 28, f"{2 * rz - rw:.0f} between the rails (your estimate: tape it first). Beams 4 shorter.")
+    dim_h(ax, -rz + rw / 2, rz - rw / 2, lo + 28, f"{2 * rz - rw:.0f} between the rails (your measurement). Beams 4 shorter: {2 * rz - rw - 4:.0f}.")
     ax.text(-rz, hi + 8, "PASSENGER SIDE", fontsize=11, weight="bold", ha="center")
     ax.text(rz, hi + 8, "DRIVER'S SIDE", fontsize=11, weight="bold", ha="center")
     ax.text(-8, hi - 30, "centre line =\noutput shaft", fontsize=10, color="#555", va="top", ha="right")
@@ -396,6 +404,8 @@ def plan_sheet(d):
              "Passenger side: T bracket on A, straps on B and C,",
              "M12 in their own holes. Bolts through the beams go",
              "in from underneath, nuts on top.",
+             *(["Cut the inner end off each strap where shown, so it",
+                "stops short of the shafts on the centre line."] if any(b_.get("strap_trim") for b_ in d["beams"].values()) else []),
              "",
              "Where the motor sits along the vehicle depends on your",
              "shaft lengths. In the model the gearbox front face is",
@@ -411,7 +421,7 @@ def plan_sheet(d):
 
 
 def cut_sheet(d):
-    fig = sheet("Cut list and bolts", "Lengths in mm. Check the gap between your rails before cutting the beams.")
+    fig = sheet("Cut list and bolts", "Lengths in mm. Beams are the gap you measured between the rails, less 4.")
     oy = d["frame"]["O_Y"]
     sp = {ln.split()[3].rstrip(":"): ln.split("spacer ")[1].replace(" long", "") for ln in d["log"] if ln.startswith("plate F hole")}
     P = d["plates"]
@@ -422,12 +432,14 @@ def cut_sheet(d):
             ("6 mm plate, 200 wide bar: plate P", size("P")),
             ("6 mm plate: plate E with its foot, one piece", f"{mm(P['E']['box'][3] - P['E']['box'][2]) + lug:.0f} x {mm(P['E']['box'][1] - P['E']['box'][0]):.0f} overall (foot {lug:.0f} x {mm(P['E']['lug']['h']) - 1:.0f})"),
             ("6 mm plate: plate M", size("M")),
-            ("6 mm plate: plate F", size("F") + ", U cut 90 wide"),
+            ("6 mm plate: plate F", size("F") + f", U cut {2 * mm(d['plates']['F']['r_in']):.0f} wide"),
             ("40 x 40 x 4 angle, L brackets, driver's side", f"{sum(b['ncleat'] for b in d['beams'].values())} off, 46 long"),
             ("40 x 40 x 4 angle, upright for plate E's foot", "1 off, 100 long"),
             ("Bowmac T bracket (75 wide), beam A passenger end", "1 off" + "".join(
                 f", one stem corner cut back {mm(b['nick'][0]):.1f} x {mm(b['nick'][1]):.0f}" for b in d["beams"].values() if b.get("nick"))),
-            ("Bowmac straight strap (50 wide), beams B and C passenger end", "2 off, as bought"),
+            ("Bowmac straight strap (50 wide), beams B and C passenger end",
+             "2 off, as bought" if not any(b_.get("strap_trim") for b_ in d["beams"].values())
+             else f"2 off, {mm(max(b_.get('strap_trim', 0) for b_ in d['beams'].values())):.0f} cut off the inner end (keeps it clear of the shafts)"),
             ("", ""),
             ("PACKERS AND SPACERS", ""),
             ("Plate P to beam A", f"3 off, {mm(d['packer']):.0f} thick, on the beam bolts"),
@@ -447,7 +459,7 @@ def cut_sheet(d):
             ("Turn of the motor round the output shaft", f"{d['fit']['roll']:g} deg (holes 1 and 7 level)"),
             ("", ""),
             ("STILL GUESSED", ""),
-            ("Gap between the rails (600 is your estimate), rail wall thickness", "tape it before cutting beams or tapping the rail top"),
+            ("Rail wall thickness", "check it before tapping the rail top"),
             ("Height of the diff input and the front shaft end", "beam B only clears the rear shaft if the diff input is as high as your photo"),
             ("Thread sizes in the motor and gearbox", "try a bolt"),
             ("Whether the bracket at hole 7 is strong enough", "look at it on the motor")]

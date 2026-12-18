@@ -913,8 +913,17 @@ for name in sorted(BEAMS):
                 kw, kl, kt = STRAP["size"]
                 br = STRAP["bolt_r"]
                 z_end = RAIL_Z + STRAP["holes"][0]                            # the strap's outer end
-                flat(fix_pcs, xb - kw / 2, xb + kw / 2, BTOP, BTOP + kt, sg * (z_end - kl), sg * z_end, m="NewPart", r=0.0005)
                 hz = [z_end - h for h in STRAP["holes"][1:]]                  # the holes over the beam
+                z_in, trim = z_end - kl, 0.0
+                keep = STRAP.get("shaft_clear", 0)
+                if keep and z_in < keep and any(z - STRAP["holes"][0] >= keep for z in hz):
+                    # the whole strap would reach the shaft line: cut its inner end back, one end distance past
+                    # the innermost hole that stays
+                    hz = [z for z in hz if z - STRAP["holes"][0] >= keep]
+                    z_in = min(hz) - STRAP["holes"][0]
+                    trim = z_in - (z_end - kl)
+                b["strap_trim"] = trim
+                flat(fix_pcs, xb - kw / 2, xb + kw / 2, BTOP, BTOP + kt, sg * z_in, sg * z_end, m="NewPart", r=0.0005)
                 ok_ = [z for z in hz if z < IN_Z - END_GAP - 0.012 and all(abs(sg * z - lz) > br + 0.005 + 0.004 for lz in b["lap_z"])]
                 use = [ok_[0], ok_[-1]] if len(ok_) > 1 else ok_
                 for z in use:
@@ -928,7 +937,7 @@ for name in sorted(BEAMS):
                 rail_bolts.append((p_cyl((xb, BTOP + kt, sg * RAIL_Z), (xb, BTOP + kt + 0.0075, sg * RAIL_Z), br * 1.75, 6), "DarkAlloy"))
                 b["nstrap"] = b.get("nstrap", 0) + 1
                 near_ = min((abs(sg * z - lz) for z in use for lz in b["lap_z"]), default=9)
-                mount_log.append(f"beam {name}, {end} end: {STRAP['name']} strap, z {(z_end - kl) * 1000:.0f}..{z_end * 1000:.0f}, beam bolts at z {', '.join(f'{z * 1000:.0f}' for z in use)}"
+                mount_log.append(f"beam {name}, {end} end: {STRAP['name']} strap, z {z_in * 1000:.0f}..{z_end * 1000:.0f}{f" ({trim * 1000:.0f} mm cut off its inner end, {z_in * 1000:.0f} mm short of the shaft line)" if trim else ""}, beam bolts at z {', '.join(f'{z * 1000:.0f}' for z in use)}"
                                  f" ({len(hz) - len(use)} hole(s) left empty), {near_ * 1000:.0f} mm from the nearest bolt through the beam, {(z_end - OUT_Z) * 1000:.0f} mm past the rail's outside face"
                                  + ("" if len(use) > 1 else "  ** ONLY %d STRAP HOLE(S) USABLE ON THE BEAM **" % len(use)))
                 continue
@@ -1022,7 +1031,8 @@ if ntee:
                 if g_ < 0.002:
                     mount_log.append(f"beam {b_['name']}: ** ITS STRAP RUNS INTO A T BRACKET HEAD **")
 if nstrap:
-    cuts.append((f"{STRAP['name']} straps, {round(STRAP['size'][0] * 1000)} wide x {STRAP['size'][2] * 1000:g} thick, used as bought ({nstrap} off" + (f", {STRAP['have'] - nstrap} spare)" if STRAP.get("have") else ")"), STRAP["size"][1]))
+    cuts.append((f"{STRAP['name']} straps, {round(STRAP['size'][0] * 1000)} wide x {STRAP['size'][2] * 1000:g} thick, {'inner end cut back' if any(b_.get('strap_trim') for b_ in BEAMS.values()) else 'used as bought'} ({nstrap} off" + (f", {STRAP['have'] - nstrap} spare)" if STRAP.get("have") else ")"),
+                 STRAP["size"][1] - max(b_.get("strap_trim", 0) for b_ in BEAMS.values())))
     if STRAP.get("have") and nstrap > STRAP["have"]:
         mount_log.append(f"straps: ** {nstrap} NEEDED, ONLY {STRAP['have']} IN HAND **")
 npacker = sum(b.get("npacker", 0) for b in BEAMS.values())
@@ -1091,7 +1101,7 @@ fixings["note"] = ("Motor mount, all bolted, no welding and no side members: thr
                    + "; ".join(f"{n} {round(l * 1000)} mm" for n, l in cuts)
                    + ". Driver's side (left): the battery tray sits on the rail, so every beam end there has two 40 x 40 x 4 angle cleats, one M10 through the beam and one from each cleat sideways through the rail."
                    + (" Passenger side (right): the rail top is free, so ONE %d mm plate, %d wide and %d long, lies along the rail over all three beam ends. It ties the beams into one frame and leaves a shelf beside the motor. Two M10 8.8 down through each beam and two down into the top of the rail beside each beam." % (round(CH["top_plate"][2] * 1000), round(TIE["width"] * 1000), round(tie_len * 1000)) if tie_len
-                      else " Passenger side (right): the rail top is free, so the beam ends take bought galvanised brackets as they come, M12 in their own holes. Beam %s: a %s flat T bracket (%d wide x %g thick), head along the rail top bolted down into it, stem along the top of the beam with two bolts right through; one corner of the stem's end is cut back level with the beam where the plate stands. Beams %s: a %s strap (%d wide x %d long x %g thick) along the top of the beam and out over the rail, one bolt into the rail top and two right through the beam. Bolts through the beams go in from underneath, heads down and nuts on top, so nothing hangs below the rails." % (
+                      else " Passenger side (right): the rail top is free, so the beam ends take bought galvanised brackets as they come, M12 in their own holes. Beam %s: a %s flat T bracket (%d wide x %g thick), head along the rail top bolted down into it, stem along the top of the beam with two bolts right through; one corner of the stem's end is cut back level with the beam where the plate stands. Beams %s: a %s strap (%d wide x %d long x %g thick) along the top of the beam and out over the rail, one bolt into the rail top and two right through the beam; where a whole strap would reach the shafts on the centre line, its inner end is cut back. Bolts through the beams go in from underneath, heads down and nuts on top, so nothing hangs below the rails." % (
                           " and ".join(k for k, v in BEAMS.items() if v.get("ntee")), TEE["name"], round(TEE["width"] * 1000), TEE["thick"] * 1000,
                           " and ".join(k for k, v in BEAMS.items() if v.get("nstrap")), STRAP["name"], round(STRAP["size"][0] * 1000), round(STRAP["size"][1] * 1000), STRAP["size"][2] * 1000) if ntee and nstrap
                       else " Passenger side (right): the rail top is free, so one %s strap (%d wide x %d long x %g thick, galvanised, as bought) lies along the top of each beam and out over the rail. One M12 down into the top of the rail through the strap's end hole, two M12 right through the beam in the strap's own holes, heads underneath and nuts on top." % (STRAP["name"], round(STRAP["size"][0] * 1000), round(STRAP["size"][1] * 1000), STRAP["size"][2] * 1000) if nstrap
@@ -1129,7 +1139,7 @@ if os.environ.get("TERYX_MOUNT_JSON"):
                     btop=BTOP, beam=BEAM, beam_len=LEN, rail=dict(z=RAIL_Z, w=RAIL_W, in_z=IN_Z, out_z=OUT_Z), ends=ENDS,
                     packer=MT.get("packer"), strap=STRAP, tee=TEE,
                     beams={k_: dict(xb=b_["xb"], top=b_["top"], plate=b_["plate"], lap=b_["bd"].get("lap"), lap_z=b_.get("lap_z", []),
-                                    lap_y=b_.get("lap_y"), nick=b_.get("nick"), ntee=b_.get("ntee", 0), nstrap=b_.get("nstrap", 0), ncleat=b_.get("ncleat", 0))
+                                    lap_y=b_.get("lap_y"), nick=b_.get("nick"), ntee=b_.get("ntee", 0), nstrap=b_.get("nstrap", 0), strap_trim=b_.get("strap_trim", 0), ncleat=b_.get("ncleat", 0))
                            for k_, b_ in BEAMS.items()},
                     plates={k_: _pl(k_, pi_) for k_, pi_ in plate_info.items()},
                     motor_axis=list(UM @ Vector((0, 0, MU["shaft_centres"] if "shaft_centres" in MU else 0.1597))),
