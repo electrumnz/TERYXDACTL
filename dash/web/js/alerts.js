@@ -63,10 +63,19 @@ export function evaluate(st, settings, prev = new Set(), now = Date.now(), linkL
     if (st.get("mc.limp")) add("a:limp", "warn", "Motor controller has cut power back (limp mode).");
   }
 
-  // Handbrake left on: only worth a shout once you try to drive with it.
+  // Park brake (docs/park-brake.md): a foot pedal with a switch, no actuator. With it on the
+  // control box blocks drive (relay 6 opens the pedal switch), so picking F or R is the
+  // "trying to drive" moment: chime once and flash the lamp. Moving with it on (pulled on the
+  // move, or the interlock turned off) gets the same shout.
   const moving = (st.get("mc.speed") || 0) > 2 || (st.get("mc.throttle") || 0) > 5;
-  if (st.get("in.park") && st.get("mc.direction") !== "neutral" && moving)
-    add("a:handbrake", "warn", "Handbrake is still on. Let it off before you drive.");
+  const dir = st.get("mc.direction");
+  const inGear = (dir != null && dir !== "neutral") || st.get("in.reverse");
+  if (st.get("in.park") && (inGear || moving)) {
+    if (st.get("pico.park_block") && !moving)
+      add("a:handbrake", "warn", "Release park brake. Drive is blocked while it's on.");
+    else
+      add("a:handbrake", "warn", "Park brake is still on. Let it off before you drive.");
+  }
 
   const v12 = st.get("an.aux_12v");
   if (!asList(st.get("pico.faults")).includes("low_12v") && st.get("pico.online") !== false && under(was("a:12v"), v12, 11.8, 0.3))
@@ -81,9 +90,24 @@ export function evaluate(st, settings, prev = new Set(), now = Date.now(), linkL
   const tray = st.get("act.tray", "down");
   if (tray !== "down" && (st.get("mc.speed") || 0) > 3) add("a:tray_moving", "bad", "Tray isn't down and you're moving. Stop and lower it.");
 
-  // Power steering: the control box powers the column with the key on. If it says it's off, steering is heavy.
-  if (st.get("in.ignition") !== false && st.get("pico.online") !== false && st.get("steer.on") === false && st.get("lock.state") !== "locked")
+  // Power steering (docs/power-steering-aqua.md): the control box powers the column with the key on.
+  // steer.state comes from 0x718; older firmware only sends steer.on.
+  const steerKey = st.get("in.ignition") !== false && st.get("pico.online") !== false && st.get("lock.state") !== "locked";
+  const steer = st.get("steer.state");
+  if (steerKey && steer === "manual")
+    add("a:steer_off", "warn", "Power steering is turned off in settings, so steering is heavy.");
+  else if (steerKey && steer === "ecu_fault")
+    add("a:steer_fault", "bad", "Power steering has a fault and may be heavy. Stop, turn the key off and on. If it stays, check the column.");
+  else if (steerKey && steer === "no_reply")
+    add("a:steer_quiet", "warn", "Power steering isn't answering. Expect heavier steering. Check the steering fuse and its CAN plug.");
+  else if (steerKey && steer === "bus_error")
+    add("a:steer_bus", "warn", "Control box can't reach the power steering. Steering may be heavier. Check the steering CAN board.");
+  else if (steerKey && steer === "limp")
+    add("a:steer_limp", "info", "Power steering in limp mode (set in settings): assist on, not speed sensitive.");
+  else if (steerKey && st.get("steer.on") === false)
     add("a:steer_off", "warn", "Power steering is off, so steering will be heavy. Check relay 9 and the steering fuse.");
+  if (steerKey && st.get("steer.mode_pending"))
+    add("a:steer_pending", "info", "Power steering change waits until you stop.");
 
   // Service reminder from the odometer (Settings > Display). 0 = off.
   const due = settings.get("service.dueKm") || 0, odo = st.get("mc.odometer");

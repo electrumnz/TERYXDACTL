@@ -28,17 +28,18 @@ static const range_t k_ranges[SET_COUNT] = {
     [SET_TRAY_FULL_TRAVEL_MS]  = {18000, 1000, 60000},
     [SET_LOW_12V_MV]           = {11500, 9000, 13500},
     [SET_WINCH_TIMED_MAX_S]    = {30, 1, 120},
-    [SET_BRAKE_REGEN_ON]       = {0, 0, 1},
-    [SET_BRAKE_REGEN_PCT]      = {50, 0, 100},
-    [SET_BRAKE_REGEN_START]    = {5, 0, 50},
-    [SET_BRAKE_REGEN_FULL]     = {30, 5, 100},
-    [SET_BRAKE_REGEN_FADE_KMH] = {5, 0, 20},
-    [SET_BRAKE_REGEN_2WD_PCT]  = {60, 0, 100},
-    [SET_BRAKE_PEDAL_MIN]      = {2000, 0, 32767},
-    [SET_BRAKE_PEDAL_MAX]      = {22000, 0, 32767},
     [SET_SHIFT_WAIT_MS]        = {10000, 0, 30000},
     [SET_SHIFT_THROTTLE_HOLD]  = {1, 0, 1},
     [SET_SENTRY_MIN_12V_MV]    = {12200, 11000, 13500},
+    [SET_EPS_MODE]             = {2, 0, 2},
+    [SET_EPS_FLOOR_KMH_X10]    = {163, 0, 600},   // 16.3 km/h: the Prius retrofit's "max assist" speed
+    [SET_EPS_SPEED_GAIN_PCT]   = {100, 50, 300},
+    [SET_EPS_MAX_KMH]          = {120, 20, 200},
+    [SET_EPS_LISTEN]           = {0, 0, 1},       // off until the bench shows what the Aqua sends
+    [SET_EPS_SILENT_MS]        = {1000, 200, 5000},
+    [SET_EPS_RPM]              = {1674, 0, 8000},
+    [SET_EPS_WAKE_MS]          = {3000, 500, 15000},
+    [SET_PARK_INTERLOCK]       = {1, 0, 1},       // on: no drive with the park brake on
 };
 
 void settings_defaults(settings_t *s) {
@@ -48,6 +49,7 @@ void settings_defaults(settings_t *s) {
 
 int settings_set(settings_t *s, uint8_t key, uint16_t value) {
     if (key == 0 || key >= SET_COUNT) return SET_ACK_UNKNOWN;
+    if (k_ranges[key].max == 0) return SET_ACK_UNKNOWN;   // reserved slot (22-29)
     if (value < k_ranges[key].min || value > k_ranges[key].max) return SET_ACK_RANGE;
     s->v[key] = value;
     return SET_ACK_OK;

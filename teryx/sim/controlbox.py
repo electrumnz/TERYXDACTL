@@ -25,10 +25,12 @@ Safety rules (IO list section 7, values from SETTINGS):
     Refused while the handheld remote is in use.
  7. Reverse -> rear pods on (if auto). Camera is handled on the Pi.
  8. Key-off -> hold power for shutdown_wait_s, then drop power.hold.
- 9. Brake pedal regen (off by default, setting brake_regen_on): see teryx/regen.py.
-    Regen strong enough also lights the trailer brake lights.
+ 9. (Was brake pedal regen. Dropped 2026-11-19: regen is left to the Shinegle.)
 10. Vehicle lock (PIN): see teryx/vehicle_lock.py and docs/vehicle-lock.md. Locked =
     drive inhibit, nothing moves, lights off, no settings or firmware updates.
+11. Park brake interlock (docs/park-brake.md): key on + park brake on -> relay 6 opens
+    the throttle pedal switch, so no drive. Goes on only if stopped (or speed not known
+    yet), never cuts on the move, stays on until the park brake is let off. Setting 41.
 
 Requests act on a *change* of value. The dash resends 0x701/0x702 every second
 so a rebooted Pico picks them up, but a refused 4WD request is not quietly
@@ -42,9 +44,9 @@ from dataclasses import dataclass, field
 
 from ..canbus import messages as M
 from ..canbus import shinegle as SG
+from .. import eps_toyota as EPS
 from ..config import safety_defaults
 from ..lights import LAMPS, Lights, LightsReq, LightsState
-from ..regen import BrakeRegen
 from ..vehicle_lock import REMOTE_STOP_S, VehicleLock, decode_digits
 
 SENTRY_LOW_S = 30   # 12V under setting 32 this long: sentry off until key on (SENTRY_LOW_MS in config.h)
@@ -105,6 +107,7 @@ class ControlBox:
     diff_wait: tuple | None = None
     throttle_hold: bool = False
     throttle_hold_blocked: bool = False
+    park_block: bool = False           # rule 11: park brake on, relay 6 open, no drive
     # winch
     winch_armed: bool = False
     winch_dir: int = 0
@@ -134,9 +137,6 @@ class ControlBox:
     brake: bool = False
     soc: float | None = None
     throttle: float = 0.0
-    # brake pedal regen: pedal sensor raw reading (wired to the second ADS1115), None = no sensor
-    pedal_raw: int | None = None
-    regen: BrakeRegen = field(default_factory=BrakeRegen)
     # inputs
     inputs: dict = field(default_factory=lambda: {n: False for n in M.INPUT_BITS.values()})
     forced: dict = field(default_factory=dict)
@@ -158,6 +158,9 @@ class ControlBox:
     lock: VehicleLock = field(default_factory=VehicleLock)
     lock_replies: int = 0                      # 0x716 frames to send straight away
     still_since: float | None = None           # remote lock: known stopped since
+    # power steering (docs/power-steering-aqua.md, firmware eps.c)
+    eps_mode: int = 2                          # mode in use; setting 33 applies when stopped or key off
+    eps_powered_at: float | None = None
 
     def __post_init__(self):
         self.inputs["in.ignition"] = True
@@ -202,7 +205,7 @@ class ControlBox:
             self.lights_req = {k: v[k] for k in self.lights_req}
         elif name == "PI_LIGHTS2":
             r = self.lights2_req
-            for k in ("head_low", "head_high", "tail", "rear", "trailer_bar", "beacon", "show", "beacon_white"):
+            for k in ("head_low", "head_high", "tail", "rear", "trailer_bar", "beacon", "show", "beacon_white", "flash"):
                 setattr(r, k, int(v.get(k, 0)))
         elif name == "PI_DRIVE":
             self._drive_request(v)
@@ -279,7 +282,6 @@ class ControlBox:
             self.fourwd_fault = False
             for act in (self.fourwd, self.diff, self.tray):
                 act.faulted = False
-            self.regen.clear_fault()
         elif key in M.SETTINGS:
             name, _u, _d, lo, hi = M.SETTINGS[key]
             if not lo <= value <= hi:
@@ -396,6 +398,14 @@ class ControlBox:
         elif not self.throttle_hold_blocked:
             self.throttle_hold = True
 
+    def _update_park_block(self) -> None:
+        on = (self.inp("in.park") and self.inp("in.ignition") and self.s("park_interlock")
+              and "io_bus_dead" not in self.bench_faults)
+        if not on:
+            self.park_block = False
+        elif not self.park_block and (self.stopped() or not self.speed_known()):
+            self.park_block = True
+
     def _hold_request(self, v: dict, now: float) -> None:
         self.last_hold = now
         tray, winch = int(v["tray"]), int(v["winch"])
@@ -464,8 +474,44 @@ class ControlBox:
         self.hold_tray, self.hold_winch = tray, winch
 
     # ------------------------------------------------------------ tick
+    def eps_powered(self) -> bool:
+        return self.inp("in.ignition") and not self.locked and self.eps_mode != EPS.MODE_MANUAL
+
+    def _step_steering(self) -> None:
+        want = self.s("eps_mode")
+        if want != self.eps_mode and (not self.inp("in.ignition") or self.stopped()):
+            self.eps_mode = want
+        if self.eps_powered():
+            if self.eps_powered_at is None:
+                self.eps_powered_at = self.t
+        else:
+            self.eps_powered_at = None
+
+    def steer_frame(self) -> dict:
+        """0x718, same rules as eps_update() in the firmware. The sim plays an Aqua ECU
+        that answers while it gets its frames (like the host build)."""
+        powered = self.eps_powered()
+        sending = powered and self.eps_mode == EPS.MODE_NORMAL
+        waking = powered and self.t - (self.eps_powered_at or self.t) < self.s("eps_wake_ms") / 1000
+        if not powered:
+            state = "manual" if self.eps_mode == EPS.MODE_MANUAL else "off"
+        elif waking:
+            state = "waking"
+        elif self.eps_mode == EPS.MODE_LIMP:
+            state = "limp"
+        else:
+            state = "ok"
+        told = EPS.AssistCurve.from_settings(self.settings).told_kmh(self.speed if self.speed_known() else None)
+        return {
+            "state": M.enum_value(M.STEER_STATE, state), "frames_on": int(sending),
+            "heard": int(sending), "torque_valid": int(sending), "listen": int(bool(self.s("eps_listen"))),
+            "mode_pending": int(self.s("eps_mode") != self.eps_mode), "bus_ok": 1,
+            "torque": 0, "angle": 0, "told_kmh": min(254, round(told)) if sending else 255, "ecu_status": 255,
+        }
+
     def step(self, dt: float, now: float) -> None:
         self.t = now
+        self._step_steering()
         dash_ok = self.dash_ok()
         hold_ok = dash_ok and now - self.last_hold < self.s("hold_to_run_timeout_ms") / 1000
         if not hold_ok:
@@ -486,12 +532,6 @@ class ControlBox:
         self.inputs["in.brake"] = self.brake
         self.inputs["in.tray_down"] = self.tray.pos <= 0.001
         self.inputs["in.tray_up"] = self.tray.pos >= 0.999
-
-        # --- brake pedal regen (rule 9)
-        self.regen.step(dt, self.settings, pedal_raw=self.pedal_raw, brake_switch=self.inp("in.brake"),
-                        speed_kmh=self.speed if self.speed_known() else None,
-                        direction=self.direction, soc=self.soc, fourwd=self.fourwd_state(),
-                        throttle_pct=self.throttle)
 
         # --- vehicle lock: nothing moves while locked
         self.lock.tick(now)
@@ -543,6 +583,7 @@ class ControlBox:
             self._fault_actuator(self.diff)
 
         self._update_throttle_hold()
+        self._update_park_block()
 
         # --- tray: hold-to-run, limit switches, current, max run
         if self.hold_tray > 0 and not self.inp("in.tray_up"):
@@ -669,13 +710,14 @@ class ControlBox:
         req = self.lights2_req
         req.rear_on, req.rear_auto = bool(r["rear_on"]), bool(r["rear_auto"])
         st = LightsState(
-            brake=self.inp("in.brake") or self.regen.out.brake_light, reverse=self.inp("in.reverse"),
+            brake=self.inp("in.brake"), reverse=self.inp("in.reverse"),
             trailer=self.inp("in.trailer"), stopped=self.stopped(), park=self.inp("in.park"),
             ignition=self.inp("in.ignition"), locked=self.locked, dash_ok=self.dash_ok(),
-            front_on=any(int(r[f"front_{n}"]) for n in range(1, 5)), now_ms=int(t * 1000))
+            front_on=any(int(r[f"front_{n}"]) for n in range(1, 5)), now_ms=int(t * 1000),
+            interior=levels[4])
         o2 = self.lights2.step(req, st)
         self.lights2_out = o2
-        if o2.front is not None:   # the show drives the front bars and cabin bar too
+        if o2.front is not None:   # the show / emergency drives the front bars and cabin bar too
             levels = [o2.front[f"front_{n}"] for n in range(1, 5)] + [o2.front["interior"]]
             levels = [lvl if mask & (1 << i) else (255 if lvl >= 128 else 0) for i, lvl in enumerate(levels)]
         self.lights_out = {
@@ -696,6 +738,7 @@ class ControlBox:
             "trailer.brake": bool(self.lights2_out and self.lights2_out.level["trailer_stop"]),
             "winch.in": self.winch_dir == 1,
             "winch.out": self.winch_dir == -1,
+            "drive.park_block": self.park_block,
             "aux.accessory": ign,
             "power.hold": holding,
         }
@@ -712,8 +755,6 @@ class ControlBox:
             f.add("io_bus")
         if self.temp > 70:
             f.add("pico_hot")
-        if self.regen.fault and self.s("brake_regen_on"):
-            f.add("brake_pedal")
         return f
 
     def state(self) -> str:
@@ -747,7 +788,6 @@ class ControlBox:
     def frames(self) -> list[tuple[str, dict]]:
         inputs = {**self.inputs, **self.forced}
         lo = self.lights_out
-        rg = self.regen.out
         out = [
             ("PICO_STATUS", {
                 "fault_bits": M.names_to_bits(self.faults(), M.FAULT_BITS),
@@ -757,6 +797,7 @@ class ControlBox:
                 "fourwd_wait": int(self.fourwd_wait is not None),
                 "diff_wait": int(self.diff_wait is not None),
                 "throttle_hold": int(self.throttle_hold),
+                "park_block": int(self.park_block),
                 "reject_reason": M.enum_value(M.REJECT_REASON, self.reject_reason),
                 "reject_count": self.reject_count,
                 "winch_armed": int(self.winch_armed),
@@ -775,7 +816,7 @@ class ControlBox:
                 # Same rule as the firmware: steering powered with the key on and not locked,
                 # drive lock relay open while locked.
                 "relays2": M.names_to_bits(
-                    (["steer.on"] if self.inp("in.ignition") and not self.locked else [])
+                    (["steer.on"] if self.eps_powered() else [])
                     + (["drive.lock_relay"] if self.locked else []), M.RELAY2_BITS),
             }),
             ("PICO_ACTUATORS", {
@@ -795,17 +836,13 @@ class ControlBox:
                 "fw_major": FW_VERSION[0], "fw_minor": FW_VERSION[1],
                 "winch_idle_s": min(255, self.winch_idle) if self.winch_armed else 0,
             }),
-            ("PICO_REGEN", {
-                "pedal_pct": rg.pedal_pct, "request_pct": rg.request_pct,
-                "state": M.enum_value(M.REGEN_STATE, rg.state),
-                "limit": M.enum_value(M.REGEN_LIMIT, rg.limit),
-                "pedal_raw": self.pedal_raw or 0, "brake_light": int(rg.brake_light),
-            }),
             ("PICO_LOCK", self.lock.frame(self.t, self.drive_inhibit)),
         ]
         o2 = self.lights2_out
         if o2 is not None:
             out.append(("PICO_LIGHTS2", {**{k: o2.level[k] >> 4 for k in LAMPS},
                                          "show_running": int(o2.show_running),
-                                         "show_blocked": int(o2.show_blocked), "pwm_ok": 1}))
+                                         "show_blocked": int(o2.show_blocked), "pwm_ok": 1,
+                                         "flash_running": int(o2.flash_running)}))
+        out.append(("PICO_STEER", self.steer_frame()))
         return out

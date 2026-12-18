@@ -15,142 +15,95 @@ changing it. Spreadsheet copy: [`pbtech-order.csv`](pbtech-order.csv). Why each 
 
 <!-- parts list: made by `python -m teryx bom` from config/bom.yaml + config/wiring.yaml. Don't edit by hand -->
 
-### PB Tech (buy Thursday)
-
-| Part | Qty | Each NZ$ | Total NZ$ | Price from | Notes |
-|---|---|---|---|---|---|
-| [Raspberry Pi 5 8GB](https://www.pbtech.co.nz/product/SEVRBP0502) (SEVRBP0502) | 1 | 371.39 | 371.39 | Checked 17 Nov | On order, ships about 30 Nov; ask in store |
-| [Raspberry Pi Camera Module 3 Wide (front)](https://www.pbtech.co.nz/product/SEVRBP0398) (SEVRBP0398) | 1 | 80.71 | 80.71 | Search result 18 Nov | Out of stock when indexed; alt element14 SC0874 ~NZ$69 |
-| [Pi 5 camera cable 200mm](https://www.pbtech.com/pacific/product/SEVRBP0541) (SEVRBP0541) | 2 | 2.12 | 4.24 | Search result 18 Nov | Front camera + video board |
-| [Raspberry Pi Pico 2 5-pack](https://www.pbtech.co.nz/product/SEVRBP0628) (SEVRBP0628) | 1 | 47.20 | 47.20 | Checked 17 Nov | Control box, CAN sniffer, steering bench test, 2 spare |
-| [Raspberry Pi 27W USB-C power supply (bench)](https://www.pbtech.co.nz/product/SEVRBP0512) (SEVRBP0512) | 1 | 24.90 | 24.90 | Search result 18 Nov | Bench only |
-| [Raspberry Pi micro HDMI to HDMI cable 1m](https://www.pbtech.co.nz/product/SEVRBP0207) (SEVRBP0207) | 1 | 11.80 | 11.80 | Search result 18 Nov | Alt black SEVRBP0262 ~11.10 |
-| [Raspberry Pi A2 SD card 128GB (OS)](https://www.pbtech.co.nz/product/SEVRBP0538) (SEVRBP0538) | 1 | 47.32 | 47.32 | Search result 18 Nov | Official card, in the Pi's own slot. Not made for non-stop writes, so dashcam/Sentry recording stays off or minimal until extra storage is added |
-| [Raspberry Pi DAC+ HAT (ex IQaudio DAC+, SC0368)](https://www.pbtech.co.nz/product/SEVRBP0313) (SEVRBP0313) | 1 | 35.65 | 35.65 | Search result 18 Nov (out of stock when indexed) | Official board, RCA out. If PB Tech has none: Pakronics NZ ~NZ$40 |
-| **Total** | | | **623.21** | | |
-
 ### AliExpress (one order, 2 to 4 weeks)
 
 | Part | Qty | Each NZ$ | Total NZ$ | Price from | Notes |
 |---|---|---|---|---|---|
-| Carlinkit CPC200-CCPA (or CCPA-MIC) CarPlay dongle | 1 | 65.00 | 65.00 | US$33-39 x 1.822 | Title must say CCPA + Android head unit; lsusb 1314:1520/1521 |
-| 4-channel class D amp, 4 x 63W RMS at 4 ohm, 2 x 200W bridged, 90Hz HPF/LPF (Sam's pick) | 1 | 100.00 | 100.00 | Sam, AliExpress ~NZ$100 | Ch 1-2 Kenwoods, ch 3-4 bridged to the Kicker KM104 sub; under the seat, not waterproof |
-| 8-channel PC817 opto board 12V in | 2 | 9.00 | 18.00 | ~US$5 estimate | Board 1 = all 8 inputs; board 2 = 8 spare on MCP2 |
-| 8-Channel Opto-Isolated MOSFET Driver Module, DC 3.7-27V, 10A per channel, PWM 3-20V input, 0-20kHz (Sam's pick) | 1 | 22.00 | 22.00 | ~US$12 estimate | Front bars, cabin bar, trailer bar, rear floods (all 8 used) |
-| BTS7960 43A motor driver board (IBT-2), same as the 3 already owned | 6 | 10.00 | 60.00 | ~US$5-6 estimate | Used as two + side (high side) switches each: headlights L and R (low + high), tail/brake L and R, trailer tail/stop, beacon amber/white. The stock bulbs share one earth per bulb, so the MOSFET boards can't do them |
-| 6-way blade fuse block with cover | 1 | 15.00 | 15.00 | Estimate | Stock lights, beacon, backup toggle and brake switch feed; the 12-way is full. All 6 ways used |
-| 16-channel 5V relay board, mechanical, opto + JD-VCC jumper, 10A | 1 | 21.00 | 21.00 | ~US$11.28 x 1.822 | 7 used, 9 spare after the lights moved to MOSFET/BTS7960 boards and the winch isolator was dropped; an 8-ch board would leave 1 spare. Must have the JD-VCC jumper |
-| Waterproof micro limit switch, roller lever (NC) | 3 | 2.67 | 8.01 | Estimate | Tray up/down + 1 spare |
-| LTC3780 auto buck-boost board, 5-32V in, 80W (set to 12.0V) | 1 | 18.00 | 18.00 | Spec from sellers (5-32V in, 1-30V out, 80W cont); price estimate | Search AliExpress: LTC3780 buck boost module. Bare board, lives in the Pi box. Screen draws well under 80W. Skip if the screen board says 9-36V in |
-| 12V USB-C PD panel socket, 30W, waterproof cap | 1 | 15.00 | 15.00 | Estimate | Glove box phone (RC remote) |
-| PCA9685 16-channel 12-bit PWM board (I2C) | 1 | 8.00 | 8.00 | Estimate | Trailer light bar dimming + 15 spare. Solder wires to the pads, skip the header pins |
-| MPU-6050 IMU board (roll / pitch) | 1 | 5.00 | 5.00 | Estimate | I2C to the Pi |
-| 12V AHD reversing camera (trailer) | 1 | 30.00 | 30.00 | Estimate |  |
-| CVBS (PAL) to MIPI CSI-2 board, ADV7280-M, multi-input | 1 | 120.00 | 120.00 | Estimate. AliExpress search: ADV7282 MIPI CSI (or ADV7280 CSI Raspberry Pi). No official Pi product does this | Chip must be ADV7280-M, ADV7281-M or ADV7282-M (the -M is the ribbon output), 2+ CVBS inputs, Pi camera ribbon socket. Not TP28xx (no Pi driver) or HDMI-to-CSI. Bench test on the Pi 5 |
-| SIMCom A7670SA 4G board (B28, GPS 'FASE' option) | 1 | 28.00 | 28.00 | US$15.46 x 1.822 | Must list B28; V pin from the 2nd Mini560, never raw 12V |
-| 4-channel BSS138 level shifter | 1 | 2.00 | 2.00 | Estimate | Probably not needed; measure the T pin first |
-| Active GPS antenna, SMA male | 1 | 8.00 | 8.00 | Estimate |  |
-| LTE antenna 698-2700MHz, SMA male | 1 | 12.00 | 12.00 | Estimate | Must cover 700MHz B28 |
-| u.FL to SMA female bulkhead pigtail with O-ring, 15cm | 2 | 3.00 | 6.00 | Estimate | Through the Pi box wall for both aerials |
-| Finned heatsink 100x100x40mm, flat 5mm+ base | 1 | 20.00 | 20.00 | Estimate | Pi box lid |
-| Thermal pad 1mm, 4 W/mK+ | 1 | 5.00 | 5.00 | Estimate |  |
-| Solid aluminium block 20x20x50mm | 1 | 5.00 | 5.00 | Estimate | Cut to ~45.3mm |
-| Thermal paste small tube | 1 | 3.00 | 3.00 | Estimate |  |
-| Bootlace ferrule kit 0.5-6mm² with ratchet crimper | 1 | 30.00 | 30.00 | Estimate | Every wire end into a screw terminal in the boxes |
-| Heatshrink ring / spade / butt terminal kit 0.5-6mm² | 1 | 25.00 | 25.00 | Estimate |  |
-| Dupont jumper wires (F-F, M-F, 20cm) + 2.54mm pin headers | 1 | 10.00 | 10.00 | Estimate | Pico, Pi and board-to-board links inside the boxes; debug header |
-| Waterproof 2-pin plug pair (DT style) | 12 | 2.50 | 30.00 | Estimate; counted from config/wiring.yaml | So lights, actuators, switches and cameras unplug; 1 spare |
-| Waterproof 3-pin plug pair (DT style) | 3 | 3.00 | 9.00 | Estimate; counted from config/wiring.yaml | So lights, actuators, switches and cameras unplug; 1 spare |
-| Waterproof 4-pin plug pair (DT style) | 4 | 3.50 | 14.00 | Estimate; counted from config/wiring.yaml | So lights, actuators, switches and cameras unplug; 1 spare |
-| Waterproof 6-pin plug pair (DT style) | 2 | 5.00 | 10.00 | Estimate; counted from config/wiring.yaml | So lights, actuators, switches and cameras unplug; 1 spare |
-| **Total** | | | **722.01** | | |
+| CVBS (PAL) to MIPI CSI-2 board, ADV728x-M, 3-4 video inputs | 1 | 120.00 | 120.00 | Estimate. AliExpress search: ADV7282 MIPI CSI (or ADV7280 CSI Raspberry Pi). No official Pi product does this | Sam unsure if ordered: check your AliExpress orders first. Search: ADV7282 MIPI CSI Raspberry Pi (or ADV7280 CVBS to CSI2). Chip must be ADV7280-M, ADV7281-M or ADV7282-M (the -M is the ribbon output), at least 3 video inputs on plugs or pads (front, rear, trailer), 4 to add the cabin camera later. All the cameras go into this board now, so check the photos and count the inputs. Pi camera ribbon socket. Not TP28xx (no Pi driver) or HDMI-to-CSI. Bench test on the Pi 5 |
+| **Total** | | | **120.00** | | |
 
-### Core Electronics (AU, online)
+### AliExpress top-up (second order, not placed yet)
 
 | Part | Qty | Each NZ$ | Total NZ$ | Price from | Notes |
 |---|---|---|---|---|---|
-| [Seeed MCP2515 + SN65HVD230 CAN board](https://core-electronics.com.au) | 4 | 22.77 | 91.08 | AU$18.45 x 1.234 | Pi, control box, steering bus, sniffer |
-| [MCP23017 board](https://core-electronics.com.au/catalog/product/view/sku/WS-15391) (WS-15391) | 2 | 13.45 | 26.90 | AU$10.90 x 1.234 |  |
-| [Pololu D36V50F5 5V 5.5A regulator](https://core-electronics.com.au/catalog/product/view/sku/POLOLU-4091) (POLOLU-4091) | 1 | 111.20 | 111.20 | AU$90.11 x 1.234 |  |
-| Shipping to NZ (estimate) | 1 | 17.50 | 17.50 | AU$12-16 |  |
-| **Total** | | | **246.68** | | |
-
-### Gogo:Tronics and element14 (NZ, online)
-
-| Part | Qty | Each NZ$ | Total NZ$ | Price from | Notes |
-|---|---|---|---|---|---|
-| [Mini560 5V 5A buck (Gogo:Tronics)](https://sparks.gogo.co.nz/catalog/DC-Power-260/Fixed-Output-Step-Down-Converter-Out-5v-up-to-5A-Continuous-In-7-20v-1009.html) | 1 | 2.95 | 2.95 | Checked 17 Nov | 4G board only; the control box uses Sam's own 5A buck |
-| [1.5KE18A TVS diode (element14)](https://nz.element14.com/stmicroelectronics/1-5ke18a/diode-tvs-1-5kw-18v/dp/9884831) (9884831) | 2 | 2.24 | 4.48 | Checked 17 Nov |  |
-| **Total** | | | **7.43** | | |
+| Waterproof DC-DC step-down converter, 12V/24V in, 5V 10A 50W out (finned aluminium case, wire leads) | 1 | 22.00 | 22.00 | Estimate, AliExpress | Search: DC DC converter 12V 24V to 5V 10A waterproof. The finned aluminium ones with wire leads are the right kind (potted means filled with resin inside that case). Listing must say input 8-40V or wider, 10A, and no USB plug. 5V or 5.2V out are both fine for the Pi 5. Powers the Pi + 4G board |
+| AS5600 magnetic angle sensor board, with its round magnet | 1 | 6.00 | 6.00 | Estimate, AliExpress | Search: AS5600 magnetic encoder module. It's a small square board (about 23 x 23 mm) that reads the angle of a little round magnet spinning over its chip. The round thing in the photos is that magnet (6 mm across, 2.5 mm thick, magnetised across its face, called diametric), sometimes in a plastic holder. Get the plain board with the magnet. Skip the kits with a second board or bracket, you don't need them. If no magnet is included, add a 6x2.5mm diametric magnet. Only needed if the Aqua ECU doesn't send the angle |
+| 4-channel I2C logic level converter board, bi-directional, 3.3V to 5V, 5 pack | 1 | 4.00 | 4.00 | Estimate, AliExpress | Search: 4 channel IIC I2C logic level converter bi-directional module 3.3V 5V. Small board with pins marked HV, LV, GND, HV1-4 and LV1-4. The chips on it are BSS138s, that's just the part inside, so don't search for the bare BSS138 |
+| Closed-cell EVA foam tape, single-sided sticky, 2mm thick x 10mm wide, black, 3-5m roll | 1 | 5.00 | 5.00 | Estimate, AliExpress | Seals the screen bezel to the dash panel (needs about 1 m round the cut-out). The bezel lip is about 28 mm, so 10 mm wide sits in the recess with room to spare |
+| Split corrugated conduit (black ribbed tube with a slit), about 10mm and 16mm inside size, 10m each | 1 | 18.00 | 18.00 | Estimate, AliExpress | Yes, split conduit, not spiral wrap. It takes rubbing, mud and sun better and wires can be added later through the slit. Listings often give the outside size (AD13, AD21.2 etc), so pick by the inside size in the size chart. Nylon (PA) if you can, it handles heat better than PP near the motor |
+| Heatshrink, 3:1 glue-lined (adhesive), black kit: 1.6, 2.4, 3.2, 4.8, 6.4, 9.5, 12.7 and 19.1mm, plus a small red pack | 1 | 15.00 | 15.00 | Estimate, AliExpress | 3.2mm for 0.5-1mm² joins, 4.8mm for 1.5-2.5mm², 6.4-9.5mm for 4-10mm², 19.1mm for the 35mm² lugs (that cable is about 12mm thick). Red for the + ends of the big cables |
+| SB560 Schottky diode, 5A 60V (DO-201AD, through hole), 20 pack | 1 | 4.00 | 4.00 | Estimate, AliExpress | Need SB560 5 A Schottky diode x18 (counted from the wiring), rest spare |
+| 1N5408 rectifier diode, 3A 1000V, 20 pack | 1 | 3.00 | 3.00 | Estimate, AliExpress | Need 1N5408 x10 (counted from the wiring), rest spare |
+| 1N4148 small signal diode, 50 pack | 1 | 2.00 | 2.00 | Estimate, AliExpress | Need 1N4148 x12 (counted from the wiring), rest spare |
+| 10SQ045 Schottky diode, 10A 45V (R-6, through hole), 5 pack | 1 | 4.00 | 4.00 | Estimate, AliExpress | Need 10SQ045 10 A Schottky diode x1 (counted from the wiring), rest spare |
+| 1N4007 rectifier diode, 1A 1000V, 20 pack | 1 | 2.00 | 2.00 | Estimate, AliExpress | Need 1N4007 x1 (counted from the wiring), rest spare |
+| 1N4728A zener diode, 3.3V 1W, 20 pack | 1 | 2.00 | 2.00 | Estimate, AliExpress | Need 3.3 V zener x1 (counted from the wiring), rest spare |
+| Resistor kit, 1/4W metal film 1%, about 30 values x 20 (600 pcs) | 1 | 6.00 | 6.00 | Estimate, AliExpress | Need 10k resistor x1, 1k resistor x3, 2.2k resistor x1 (counted from the wiring), rest spare |
+| Ground bus bar, 150A or more, M8 studs plus small screw terminals, with cover | 1 | 15.00 | 15.00 | Estimate, AliExpress | About 25 earths land here, the biggest is the 10mm² battery negative, and the total is well under 100 A. A bar with 2-4 M8 studs plus 8-12 small screw terminals saves stacking lots of rings on a stud. The winch earth goes straight to the battery, not here |
+| PCM5102 (PCM5102A) I2S DAC board with 3.5mm stereo jack | 1 | 8.00 | 8.00 | Estimate, AliExpress | Search: PCM5102 I2S DAC Raspberry Pi (or PCM5102A DAC module). The small board (often purple, about 32 x 24 mm) with pins marked VIN, GND, LCK, DIN, BCK, SCK and a 3.5mm jack. Takes 3.3-5V. Replaces the official DAC+ HAT from PB Tech (26 Nov). Wired with 5 jumper leads, so no HAT version needed. Pi overlay: hifiberry-dac |
+| 3.5mm stereo jack to 2x RCA male lead, 3m | 1 | 6.00 | 6.00 | Estimate, AliExpress | DAC board's 3.5mm jack to the amp's left + right RCA inputs. If the amp has a 2CH/4CH input switch set it to 2CH so the sub channels get signal too, if not add a pair of RCA Y splitters (1 male to 2 female) |
+| Ground loop isolator, RCA stereo (2 RCA in, 2 RCA out), car audio noise filter | 1 | 8.00 | 8.00 | Estimate, AliExpress (Jaycar has them too, about NZ$20-30, if you want one sooner) | Search: car audio ground loop isolator RCA. Goes between the RCA lead and the amp. Stops hum or whine from the motor, DC-DC and the Pi sharing earths. A cheap DAC board has no filtering of its own, so fit it from the start |
+| Heavy duty momentary toggle switch, (ON)-OFF-(ON), SPDT 3 terminals, 20A 12V DC, 12mm hole, with waterproof rubber boot | 2 | 8.00 | 16.00 | Estimate, AliExpress | Search: 12V 20A momentary toggle switch ON-OFF-ON 3 pin, and pick one where both sides spring back to the middle (shown as (ON)-OFF-(ON) or momentary on both sides). Hidden winch in/out switches, one at the winch and one in the cab. They work the solenoid coil (5 A fuse), so 20A is plenty. Get boots that match the thread (usually 12mm) |
+| Tinned copper cable lug 4 mm², M8 hole (listed as SC4-8) | 6 | 1.00 | 6.00 | Estimate; counted from config/wiring.yaml | 2 spare. Crimp with a hex lug crimper (the ferrule crimper won't do these) |
+| Tinned copper cable lug 6 mm², M8 hole (listed as SC6-8) | 6 | 1.00 | 6.00 | Estimate; counted from config/wiring.yaml | 2 spare. Crimp with a hex lug crimper (the ferrule crimper won't do these) |
+| Tinned copper cable lug 10 mm², M8 hole (listed as SC10-8) | 10 | 1.00 | 10.00 | Estimate; counted from config/wiring.yaml | 2 spare. Crimp with a hex lug crimper (the ferrule crimper won't do these) |
+| Tinned copper cable lug 35 mm², M8 hole (listed as SC35-8) | 4 | 1.00 | 4.00 | Estimate; counted from config/wiring.yaml | 2 spare. Crimp with a hex lug crimper (the ferrule crimper won't do these) |
+| **Total** | | | **172.00** | | |
 
 ### Local: Jaycar, Narva stockist, Repco, auto electrical
 
 | Part | Qty | Each NZ$ | Total NZ$ | Price from | Notes |
 |---|---|---|---|---|---|
-| [Narva 7-pin flat socket with reed switch](https://narva.com.au/products/narva-7-pin-flat-quickfit-trailer-socket-with-reed-switch-for-use-with-normally-closed-circuits-1-pack) (82043BL) | 1 | 35.00 | 35.00 | Estimate |  |
-| F-N-R switch, DPDT centre-off, 10A+ | 1 | 20.00 | 20.00 | Estimate |  |
-| E-stop mushroom button, twist release, NC, IP65 | 1 | 25.00 | 25.00 | Estimate | RC mode: cuts KSI with no software |
-| Momentary (ON)-OFF-(ON) toggle, 10A, with waterproof boot | 2 | 15.00 | 30.00 | Estimate | Hidden winch switches |
-| RCA to RCA stereo lead 3m | 1 | 15.00 | 15.00 | Estimate | DAC HAT to the amp under the seat |
-| Prepaid SIM | 1 | 10.00 | 10.00 | Estimate |  |
-| Ground bus bar, M8 studs, 6+ ways, with cover | 1 | 25.00 | 25.00 | Estimate |  |
-| Wago 221 lever connectors, 5-way pack | 1 | 20.00 | 20.00 | Estimate | Dash 12V rail splits |
-| Waterproof toggle switch, on-off, 15 A+ at 12 V, with rubber boot | 1 | 12.00 | 12.00 | Estimate | Hidden backup lights switch (low beams + tails at full if the control box dies). Narva or Jaycar |
-| Diodes and resistors (see contents) | 1 | 30.00 | 30.00 | Estimate | Contents, counted from the wiring: 10SQ045 10 A Schottky diode x1, 10k resistor x1, 1N4007 x1, 1N4148 x11, 1N5408 x8, 1k resistor x3, 2.2k resistor x1, 3.3 V zener x1, SB560 5 A Schottky diode x18. Buy a few spare of each |
-| Heatshrink assortment (glue-lined) | 1 | 20.00 | 20.00 | Estimate |  |
-| Split corrugated loom 10mm + 16mm, 10m each | 1 | 30.00 | 30.00 | Estimate |  |
-| UV-black cable ties + adhesive P-clips | 1 | 20.00 | 20.00 | Estimate |  |
-| Dielectric grease, small tube | 1 | 12.00 | 12.00 | Estimate | Trailer plugs and outdoor connectors |
-| 2mm closed-cell foam tape, 1m+ | 1 | 10.00 | 10.00 | Estimate | Bezel to panel |
-| ASA filament 1.75mm 1kg (dash panel, hood, back plate, speaker pods and their T. rex heads) | 8 | 45.00 | 360.00 | Estimate | Stone grey or olive. The outside of the two sculpted T. rex heads takes about 1.8 kg each; their infill is ABS (next line). See cad/sculpt/README.md. Leave out what you already have |
+| [Narva 7-pin flat socket with reed switch](https://narva.com.au/products/narva-7-pin-flat-quickfit-trailer-socket-with-reed-switch-for-use-with-normally-closed-circuits-1-pack) (82043BL) | 1 | 35.00 | 35.00 | Estimate | NZ/AU flat 7-pin trailer socket with the reed switch that tells the dash a trailer is plugged in. Narva stockist (Repco, auto electrical) |
+| F-N-R switch: DPDT centre-off toggle, ON-OFF-ON, 6 terminals, 15A, with rubber boot | 1 | 20.00 | 20.00 | Estimate | Forward / neutral / reverse, straight to the Shinegle controller. Not momentary: it must stay where you put it. Jaycar or Narva stockist. It only carries a small signal, but check the controller's F/R wire voltage first (it might be 72 V, see the wiring notes) |
+| E-stop button: 22mm panel mount, 40mm red mushroom, twist to release, 1 NC contact (e.g. Schneider XB5AS8442 or XB4BS8442) | 1 | 25.00 | 25.00 | Estimate | RC mode only: cuts the Shinegle key line (KSI) with no software. NC means the contact opens when you hit it. Electrical wholesaler (Corys, JA Russell) or Jaycar. Needs a 22mm hole |
+| Prepaid SIM with 4G on 700MHz (band 28): Spark, One NZ or 2degrees | 1 | 10.00 | 10.00 | Estimate | For the A7670SA 4G board: SMS commands and light data. Any of the three works; cheapest yearly top-up wins |
+| Wago 221-415 lever connectors (5-way, up to 4mm², 32A), pack of 10+ | 1 | 20.00 | 20.00 | Estimate | Dash 12V rail splits. Genuine Wago from an electrical wholesaler, Bunnings or Mitre 10; lots of fakes online |
+| Backup lights switch: SPST ON-OFF toggle, 20A at 12V DC, 12mm hole, with waterproof rubber boot | 1 | 12.00 | 12.00 | Estimate | Hidden. Carries both low beams, tails and trailer tails at full (about 8 A) if the control box dies. Not momentary. Narva stockist or Jaycar |
+| Dielectric grease, small tube (CRC or Permatex) | 1 | 12.00 | 12.00 | Estimate | Repco or Supercheap. A smear in the trailer plugs and outdoor plugs before joining |
+| ASA filament 1.75mm 1kg (dash panel, hood, back plate, speaker pods and their T. rex heads) | 8 | 45.00 | 360.00 | Estimate | Bambu ASA or similar, stone grey or olive. The outside of the two sculpted T. rex heads takes about 1.8 kg each; their infill is ABS (next line). See cad/sculpt/README.md. Leave out what you already have |
 | ABS filament 1.75mm 1kg, any colour (infill and the hidden seat blocks in the T. rex heads) | 2 | 35.00 | 70.00 | Estimate | About 0.95 kg per head. Set as the sparse infill filament in Bambu Studio |
 | ASA filament 1.75mm, small spools: bone/off-white, amber/orange, black (T. rex teeth, eyes, pupils) | 3 | 45.00 | 135.00 | Estimate | Under 100 g of each ends up in the heads, the AMS purges the rest. Leave out what you already have |
-| Polyester fibre fill (speaker wadding or pillow stuffing), 200 g | 1 | 12.00 | 12.00 | Estimate | About 70 g per speaker pod, loose. Not foam (it holds water) |
-| PETG filament 1.75mm 1kg (boxes, liner) | 1 | 35.00 | 35.00 | Estimate |  |
-| 3mm aluminium cut from DXF: back plate + Pi lid plate | 1 | 80.00 | 80.00 | Estimate | Laser or waterjet shop; cad/stl/*.dxf |
-| Auto cable 0.5 mm² (metres) | 95 | 0.90 | 85.50 | Estimate; counted from config/wiring.yaml | About 76 m in the plan + 25%. Split red (+) / black (-) / a signal colour |
-| Auto cable 0.75 mm² (metres) | 15 | 1.10 | 16.50 | Estimate; counted from config/wiring.yaml | About 12 m in the plan + 25%. Split red (+) / black (-) / a signal colour |
-| Auto cable 1 mm² (metres) | 65 | 1.40 | 91.00 | Estimate; counted from config/wiring.yaml | About 52 m in the plan + 25%. Split red (+) / black (-) / a signal colour |
-| Auto cable 1.5 mm² (metres) | 105 | 1.90 | 199.50 | Estimate; counted from config/wiring.yaml | About 82 m in the plan + 25%. Split red (+) / black (-) / a signal colour |
-| Auto cable 2.5 mm² (metres) | 15 | 2.90 | 43.50 | Estimate; counted from config/wiring.yaml | About 10 m in the plan + 25%. Split red (+) / black (-) / a signal colour |
-| Auto cable 4 mm² (metres) | 5 | 4.50 | 22.50 | Estimate; counted from config/wiring.yaml | About 2 m in the plan + 25%. Split red (+) / black (-) / a signal colour |
-| Auto cable 6 mm² (metres) | 5 | 6.50 | 32.50 | Estimate; counted from config/wiring.yaml | About 3 m in the plan + 25%. Split red (+) / black (-) / a signal colour |
-| Auto cable 10 mm² (metres) | 7 | 11.00 | 77.00 | Estimate; counted from config/wiring.yaml | About 5 m in the plan + 25%. Split red (+) / black (-) / a signal colour |
-| Auto cable 35 mm² (metres) | 2 | 30.00 | 60.00 | Estimate; counted from config/wiring.yaml | About 2 m in the plan + 25%. Split red (+) / black (-) / a signal colour |
-| CAN cable, 2-core twisted + screen (metres) | 10 | 2.50 | 25.00 | Estimate; counted from config/wiring.yaml |  |
-| Speaker cable (metres) | 10 | 1.50 | 15.00 | Estimate; counted from config/wiring.yaml |  |
+| Polyester fibre fill (speaker wadding or pillow stuffing), 200 g | 1 | 12.00 | 12.00 | Estimate | Kmart or Spotlight pillow stuffing is fine. About 70 g per speaker pod, loose. Not foam (it holds water) |
+| PETG filament 1.75mm 1kg (boxes, liner) | 1 | 35.00 | 35.00 | Estimate | Bambu PETG or similar, any colour (inside the boxes) |
+| 3mm aluminium cut from DXF: back plate + Pi lid plate | 1 | 80.00 | 80.00 | Estimate | Laser or waterjet shop; send them the DXF files in cad/stl/*.dxf. 3mm 5052 or 5083 aluminium |
+| Auto cable 0.5 mm², pure copper (metres) | 120 | 0.90 | 108.00 | Estimate; counted from config/wiring.yaml | About 93 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| Auto cable 0.75 mm², pure copper (metres) | 15 | 1.10 | 16.50 | Estimate; counted from config/wiring.yaml | About 12 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| Auto cable 1 mm², pure copper (metres) | 65 | 1.40 | 91.00 | Estimate; counted from config/wiring.yaml | About 52 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| Auto cable 1.5 mm², pure copper (metres) | 105 | 1.90 | 199.50 | Estimate; counted from config/wiring.yaml | About 82 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| Auto cable 2.5 mm², pure copper (metres) | 15 | 2.90 | 43.50 | Estimate; counted from config/wiring.yaml | About 10 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| Auto cable 4 mm², pure copper (metres) | 5 | 4.50 | 22.50 | Estimate; counted from config/wiring.yaml | About 2 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| Auto cable 6 mm², pure copper (metres) | 5 | 6.50 | 32.50 | Estimate; counted from config/wiring.yaml | About 3 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| Auto cable 10 mm², pure copper (metres) | 7 | 11.00 | 77.00 | Estimate; counted from config/wiring.yaml | About 5 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| Auto cable 35 mm², pure copper (metres) | 2 | 30.00 | 60.00 | Estimate; counted from config/wiring.yaml | About 2 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| CAN cable: 2-core twisted pair, 0.5mm², screened (metres) | 15 | 2.50 | 37.50 | Estimate; counted from config/wiring.yaml |  |
+| Speaker cable 1.5mm² (16 AWG), pure copper (metres) | 10 | 1.50 | 15.00 | Estimate; counted from config/wiring.yaml |  |
 | Standard blade fuses, Narva or Jaycar (not AliExpress) | 35 | 1.50 | 52.50 | Estimate; counted from config/wiring.yaml | 1 A x3, 2 A x7, 3 A x5, 5 A x4, 7.5 A x5, 10 A x5, 15 A x6 (2 spare of each) |
-| Waterproof inline blade fuse holder | 9 | 6.00 | 54.00 | Estimate; counted from config/wiring.yaml | Feeds that don't come off the fuse block (bucks, screen, amp, 12V sense, accessories) |
+| Waterproof inline fuse holder, standard blade (ATO), 30A, with 4mm² leads | 9 | 6.00 | 54.00 | Estimate; counted from config/wiring.yaml | Feeds that don't come off the fuse block (bucks, screen, amp, 12V sense, accessories) |
 | 40 A MIDI fuse + bolt-down holder | 1 | 31.00 | 31.00 | Estimate; counted from config/wiring.yaml | At the battery, one per big feed (fuse block, power steering, amp) |
 | 60 A MIDI fuse + bolt-down holder | 2 | 31.00 | 62.00 | Estimate; counted from config/wiring.yaml | At the battery, one per big feed (fuse block, power steering, amp) |
-| Tinned lugs for 4 mm², M8 hole | 6 | 2.00 | 12.00 | Estimate; counted from config/wiring.yaml | 2 spare |
-| Tinned lugs for 6 mm², M8 hole | 6 | 2.00 | 12.00 | Estimate; counted from config/wiring.yaml | 2 spare |
-| Tinned lugs for 10 mm², M8 hole | 10 | 2.00 | 20.00 | Estimate; counted from config/wiring.yaml | 2 spare |
-| Tinned lugs for 35 mm², M8 hole | 4 | 2.00 | 8.00 | Estimate; counted from config/wiring.yaml | 2 spare |
-| **Total** | | | **1,925.50** | | |
+| **Total** | | | **1,728.50** | | |
 
 ### Separate pickup
 
 | Part | Qty | Each NZ$ | Total NZ$ | Price from | Notes |
 |---|---|---|---|---|---|
-| Toyota Aqua EPS column (ECU 89650-52B51) | 1 | 115.00 | 115.00 | About NZ$115 | Dodson's, picking up 19 Nov |
-| **Total** | | | **115.00** | | |
+| Toyota Aqua EPS ECU signal plug (ignition + CAN H/L), cut from an Aqua / Prius C loom with 300 mm of wire | 1 | 20.00 | 20.00 | Estimate | Sam has the column and its power plug (19 Nov). This is the other plug on the ECU. Ask Dodson's, or any wrecker with an NHP10 Aqua or Prius C. docs/power-steering-aqua.md |
+| **Total** | | | **20.00** | | |
 
 ### Totals
 
 | Shop | NZ$ |
 |---|---|
-| PB Tech (buy Thursday) | 623.21 |
-| AliExpress (one order, 2 to 4 weeks) | 722.01 |
-| Core Electronics (AU, online) | 246.68 |
-| Gogo:Tronics and element14 (NZ, online) | 7.43 |
-| Local: Jaycar, Narva stockist, Repco, auto electrical | 1,925.50 |
-| Separate pickup | 115.00 |
-| **Everything** | **3,639.83** |
+| AliExpress (one order, 2 to 4 weeks) | 120.00 |
+| AliExpress top-up (second order, not placed yet) | 172.00 |
+| Local: Jaycar, Narva stockist, Repco, auto electrical | 1,728.50 |
+| Separate pickup | 20.00 |
+| **Everything** | **2,040.50** |
 
 ### Already got (not in the totals)
 
-10.1 in touch screen, 12 V battery, 12 in light bar, 12-way fuse box (in the post; 12 fuses planned, so it is full), 200 degree rear camera (in the post), 250 A manual reset breaker (winch kill switch), 4 in pod, 5 A step-down buck (in the post; input must take 20 V+), 7 in light bar, ADS1115 (3 in the post), Amber + white LED roof beacon, BTS7960 (3 in the post), EU 7-pin round trailer plug (check the socket half and cap came too), Kenwood KFC-2053MRB 8 in marine speakers (pair), Kicker KM104 10 in marine sub (bought 18 Nov), XBull 5000 lb winch (and its 35 mm² cables), XBull remote, XBull solenoid box, short actuator (in the post), smart actuator with position feedback (in the post), spare light bar (trailer), tray actuator (in the post). Cable glands and M12 breather vents, 10 packs (boxes + speaker pods) (NZ$24), Heat-set insert kit (M2 to M6) and stainless bolt kit (M2 to M6) (NZ$45), Samsung Galaxy XCover 5 (RC remote) (NZ$187).
+1.5KE18A TVS diodes (AliExpress top-up, bought 23 Nov), 10.1 in touch screen, 12 V battery, 12 in light bar, 12-way fuse box (in the post; 12 fuses planned, so it is full), 12V USB-C panel socket (AliExpress main order, bought 22 Nov), 12V trailer camera (AliExpress main order, bought 22 Nov; one of the lesser 2, set to CVBS/PAL), 16-channel relay board (AliExpress main order, bought 22 Nov), 200 degree rear camera (in the post), 250 A manual reset breaker (winch kill switch), 4 in pod, 4-channel class D amp (AliExpress main order, bought 22 Nov), 5 A step-down buck (in the post; input must take 20 V+), 6-way blade fuse block (AliExpress main order, bought 22 Nov), 7 in light bar, 8-channel MOSFET driver board (AliExpress main order, bought 22 Nov), 8-channel PC817 opto boards (2) (AliExpress main order, bought 22 Nov), ADS1115 (3 in the post), ADS1115 (third of the 3 in the post, for the RC box), Amber + white LED roof beacon, BTS7960 (3 in the post), BTS7960 boards (6 more) (AliExpress main order, bought 22 Nov), Car camera, the best of Sam's 3 from AliExpress (26 Nov, Sam to confirm; set to CVBS/PAL), Carlinkit CCPA CarPlay dongle (AliExpress main order, bought 22 Nov), DPDT signal relay modules (2) (AliExpress top-up, bought 23 Nov), Dupont jumpers + pin headers (AliExpress main order, bought 22 Nov), EU 7-pin round trailer plug (check the socket half and cap came too), Kenwood KFC-2053MRB 8 in marine speakers (pair), Kicker KM104 10 in marine sub (bought 18 Nov), LTC3780 buck-boost board (AliExpress main order, bought 22 Nov), MCP23017 I/O boards (2) (AliExpress top-up, bought 23 Nov), MCP2515 CAN boards (5, swap the TJA1050 for SN65HVD230) (AliExpress top-up, bought 23 Nov), MCP4728 DAC board (AliExpress top-up, bought 23 Nov), MPU-6050 IMU board (AliExpress main order, bought 22 Nov), PCA9685 PWM boards (2) (AliExpress main order, bought 22 Nov), Raspberry Pi 5 8GB (PB Tech, bought 1 Dec), Raspberry Pi Pico 2 5-pack (PB Tech, bought 1 Dec, on backorder), SIMCom A7670SA 4G board (AliExpress main order, bought 22 Nov), Toyota Aqua EPS ECU 89650-52B51 on the column, with its power plug (Dodson's, 19 Nov), Toyota Aqua EPS column (Dodson's, 19 Nov), Waterproof roller limit switches (3) (AliExpress main order, bought 22 Nov), XBull 5000 lb winch (and its 35 mm² cables), XBull remote, XBull solenoid box, short actuator (in the post), smart actuator with position feedback (in the post), spare light bar (trailer), tray actuator (in the post). Cable glands and M12 breather vents, 10 packs (boxes + speaker pods) (NZ$24), Heat-set insert kit (M2 to M6) and stainless bolt kit (M2 to M6) (NZ$45), Samsung Galaxy XCover 5 (RC remote) (NZ$187), 4-channel BSS138 level shifter (NZ$2), Active GPS antenna, SMA male (NZ$8), LTE antenna 698-2700MHz, SMA male (NZ$12), u.FL to SMA female bulkhead pigtail with O-ring, 15cm x2 (NZ$6), Finned heatsink 100x100x40mm, flat 5mm+ base (NZ$20), Thermal pad 1mm, 4 W/mK+ (NZ$5), Solid aluminium block 20x20x50mm (NZ$5), Thermal paste small tube (NZ$3), Bootlace ferrule kit 0.5-6mm² with ratchet crimper (NZ$30), Heatshrink ring / spade / butt terminal kit 0.5-6mm² (NZ$25), Waterproof DT-style plug pairs (2, 3, 4 and 6 pin) (NZ$63), SN65HVD230 CAN chips, 10 pack (NZ$6), UV-black cable ties + adhesive P-clips (NZ$10), Pi 5 camera cable 200mm (PB Tech, 1 Dec, on backorder) (NZ$2), Raspberry Pi 27W USB-C power supply (PB Tech, 1 Dec) (NZ$25), Raspberry Pi micro HDMI to HDMI cable 1m (PB Tech, 1 Dec) (NZ$12), Raspberry Pi A2 SD card 128GB (PB Tech, 1 Dec) (NZ$47).
 
 ### Comes with the Shinegle kit or the stock Teryx
 
@@ -160,17 +113,16 @@ Traction battery pack, 150 A air-break switch, Main contactor, Shinegle SG1202 c
 
 | Part | Shop | About NZ$ | Notes |
 |---|---|---|---|
-| Small CVBS (analogue) cabin camera (Sentry face shot) | AliExpress | 25.00 | Spare input on the video board; both camera ribbon ports are used (front Pi camera + video board) |
+| Small CVBS (analogue) cabin camera (Sentry face shot) | AliExpress | 25.00 | 4th input on the video board (all cameras are on it now) |
 | Recording storage (e.g. Samsung PRO Endurance 128GB, MEMSAM11230) | PB Tech | 114.90 | For dashcam/Sentry. Sam to sort later |
 | Raspberry Pi AI HAT+ 2 | PB Tech | 423.43 | Not now |
 | Raspberry Pi Active Cooler | PB Tech | 11.21 | Only with the AI HAT |
 | Noctua NF-A4x10 5V fan | Newegg NZ | 21.85 | Only if the Pi box runs hot |
-| Brake pedal Hall sensor (+ pressure sensor) | AliExpress | 30.00 | Brake regen; the second ADS1115 is already owned |
 | GameSir G8 Galileo phone gamepad | AliExpress | 78.00 | RC mode, Sam: not now |
 | EasyCAP DC60 USB capture | PB Tech | 28.75 | Only if the rear camera turns out to be RCA |
 | Carlinkit CCPA from Audio City (NZ stock) | Audio City | 180.00 | Backup if the AliExpress one is slow |
 
-Wiring parts waiting on that: AIHAT: AI HAT+ 2, ~NZ$423 (Sam: not now). Box, power and cooling stay sized for it; BRAKE_PEDAL: Brake regen only, after the Shinegle regen check passes; BRAKE_PRESS: Brake regen cross-check only.
+Wiring parts waiting on that: AIHAT: AI HAT+ 2, ~NZ$423 (Sam: not now). Box, power and cooling stay sized for it.
 
 Tools aren't listed (crimpers, soldering iron, heat gun, multimeter, 3D printer).
 
@@ -182,7 +134,7 @@ Tools aren't listed (crimpers, soldering iron, heat gun, multimeter, 3D printer)
 
 | Part | Why |
 |---|---|
-| Raspberry Pi 5, Active Cooler, Camera Module 3, Pico 2 | Fakes and grey stock are common on AliExpress, and PB Tech gives you a local warranty. Prices are about the same once shipping is on |
+| Raspberry Pi 5, Active Cooler, Pico 2 | Fakes and grey stock are common on AliExpress, and PB Tech gives you a local warranty. Prices are about the same once shipping is on |
 | SD card | Fake cards that lie about their size are very common on AliExpress. They lose files and corrupt the OS |
 | The fuses themselves | The fuse block from AliExpress is fine (it's plastic and brass), but buy the **blade fuses** in NZ (Narva or Jaycar packs, 3/5/7.5/10/15 A). Cheap fuses often don't blow at their rated current, and they're the safety part |
 | Pololu 5V regulator | It powers the Pi and has to survive winch spikes. Pololu copies exist; buy it genuine from Core Electronics |
@@ -269,7 +221,7 @@ screens. Most "wireless CarPlay adapters" in NZ shops are the wrong kind.
 | AirTag (optional) | Backup tracker | about NZ$47-68 | Hidden somewhere separate from the Pi box |
 | **Kingston XS1000 1TB USB-C SSD** (optional) | Video drive for the dashcam and Sentry | NZ$189-253 at PB Tech (HDDKCP225100, the price moved between checks) | USB, not NVMe, so the PCIe slot stays free for the AI HAT. Sits in a cradle in the Pi box lid, no case needed |
 | Short right-angle USB-C to USB-A lead (optional) | For the SSD | Not priced | |
-| **Camera Module 3 NoIR Wide** (optional) | Cabin camera for the face shot | about NZ$70 at PB Tech (SEVRBP0399) | Plus a second 200 mm cable (SEVRBP0541, ~NZ$2) |
+| Small CVBS (PAL) car camera (later) | Cabin camera for the face shot | about NZ$25 on AliExpress | On the video board's 4th input; the Pi Camera Module 3 plan is dropped (26 Nov) |
 | Powered USB hub | Pi 5 only has 4 USB ports | Not priced | Touch, cameras, CarPlay dongle, audio, GPS, and later the 4G modem and SSD won't all fit. The Pi 5's USB ports share 1.6 A, so the modem and SSD may need the hub's power |
 | [EasyCAP DC60 USB capture](https://www.pbtech.co.nz/product/SEVOEM9701) (PB Tech SEVOEM9701) | Only if the rear camera is RCA | NZ$28.75 (search result) | Composite only, not AHD. See [`cameras.md`](cameras.md) |
 
@@ -278,7 +230,6 @@ screens. Most "wireless CarPlay adapters" in NZ shops are the wrong kind.
 | Part | PB Tech | Best other I found | Better? |
 |---|---|---|---|
 | Pi 5 8GB | NZ$371.39 | [Core Electronics](https://core-electronics.com.au/raspberry-pi-5-model-b-8gb.html) AU$283.85 (~NZ$350-366 landed) + shipping | **No.** About the same once shipping is on. Buy at PB Tech for the local warranty |
-| Camera Module 3 Wide | ~NZ$80.71, out of stock | element14 NZ ~NZ$69, out of stock | Whoever has stock first |
 | CarPlay dongle | Not stocked (CA525 is the wrong type) | AliExpress ~NZ$60-71, Carlinkit's own store ~NZ$118, Audio City NZ$180 | **AliExpress** (Sam's pick). Audio City if you want it now |
 | Phone gamepad grip (later) | Razer Kishi V3 NZ$167.58 | GameSir G8 Galileo ~NZ$73-82 on AliExpress | **Yes**, about half, when you get one |
 | AI HAT+ 2 (later) | ~NZ$423 | Core Electronics ~NZ$357-373 landed | **Yes**, when the time comes |

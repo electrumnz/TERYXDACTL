@@ -12,7 +12,7 @@ not stopped, not armed), the dash says why in plain words.
 
 | Screen | What it does |
 |---|---|
-| Drive | Speed, gear (R/N/D), claw mark power and regen meter, fang battery meter with % and range left (tap it to swap which is big), pack volts/amps/temp, 12V, motor and controller temps, throttle, mode, odometer, a top-down view showing 2WD/4WD, diff lock and lights, and the tilt and GPS widget |
+| Drive | Speed, gear (R/N/D), claw mark power meter, fang battery meter (the teeth glow green and pulse during regen) with % and range left (tap it to swap which is big), pack volts/amps/temp, 12V, motor and controller temps, throttle, mode, odometer, a top-down view showing 2WD/4WD, diff lock and lights, and the tilt and GPS widget |
 | Trips | This trip (key on to key off), trip A (reset with two taps), range left, energy used and put back, Wh/km, and past trips |
 | 4WD | 2WD/4WD switch and diff lock 0-100% (slider plus Open/25/50/75/Lock). Shows the target and where the actuator actually is, and locks out above the speed limits |
 | Lights | 4 front bars, interior bar, rear pods (Off / Auto in reverse / On), trailer status. Each bar is dimmable or on/off only (set in Settings). Presets (All on/off, Trail, Work, Spot) and effects (Steady, Breathe, Strobe, Chase, Outside pair, Inside pair) |
@@ -30,16 +30,21 @@ English text, and are listed under Settings > Faults.
 
 ![Predator](docs/screens/drive-predator.png)
 
-| Look | When (in Auto) | What it's like |
+Each look has its own Drive screen layout, not just its own colours. The layouts follow the
+three full-screen mock-ups made at the start (project files `dash-dino/img/trex-art/mockups`).
+
+| Look | When (in Auto) | Drive screen |
 |---|---|---|
-| **Predator** | Everyday driving | Dark T. rex hide, lava orange, the T. rex head |
-| **Fossil** | 4WD on, or the diff lock above 0% | A T. rex skull in rock, stone plates, amber. Darker after sunset |
-| **Night Hunt** | Light bars on, or after sunset | Almost black, dim ember orange, the head in shadow |
+| **Predator** | Everyday driving | Big speed slab, three claw marks for power, a row of fangs for the battery (whole teeth light up, the gum doesn't), and the T. rex head filling the right half. Its jaw opens as you put the power down |
+| **Fossil** | 4WD on, or the diff lock above 0% | A T. rex skull in rock and a round speedo ringed with vertebrae. Stone cards down the right: battery and range, motor power and temperature, 4WD and diff lock (tap for the 4WD screen), and an inclinometer with the Teryx tipping with the slope. Darker after sunset |
+| **Night Hunt** | Light bars on, or after sunset | The Teryx from above in T. rex tracks. Speed in a notch at the top, a tall claw power meter on the left, one big tooth for the battery on the right (it fills from the tip up), and a readout by each wheel: front drive, diff lock, motor and controller temperature. Driven wheels glow |
 
 Off-road wins over night. Fossil stays on for 8 s after 4WD and the diff lock come off, so a
-quick flick doesn't flash the screen. The looks cross-fade over about a second. Settings >
-Display can lock one look instead of Auto. The logic is in `web/js/look.js`, colours in
-`web/css/theme.css`, the look itself in `web/css/dino.css`, art in `web/img/dino`.
+quick flick doesn't flash the screen. Settings > Display can lock one look instead of Auto; the
+online demo has look buttons beside the screen, and the phone sim (`/rig/`) has them in its panel.
+The warning lights and the "what's on" shortcut buttons show in every look. The logic is in
+`web/js/look.js`, the three layouts in `web/js/screens/drive.js` and `web/css/drive-looks.css`,
+colours in `web/css/theme.css`, the plates and keys in `web/css/dino.css`, art in `web/img/dino`.
 
 ![Fossil](docs/screens/drive-fossil.png)
 ![Night Hunt](docs/screens/drive-night-hunt.png)
@@ -113,8 +118,10 @@ guide lines). Any of these work:
 - **USB camera**: shows up as a video device and opens straight in the browser.
 - **RCA / AHD camera**: plug it into a cheap USB AV capture dongle (UVC). It then looks
   exactly like a USB camera. The Pi 5 has no analogue video input, so a dongle is needed.
-- **Raspberry Pi ribbon camera** (Camera Module 3, for the front one in the screen housing):
-  set its `v4l2Device` to `csi0` or `csi1`. Chromium can't open these, so it always comes
+- **Car camera on the video board** (what the Teryx uses for all four, since 26 Nov): a 12 V
+  car camera in CVBS/PAL mode into the ADV728x-M board on the ribbon port. Set its
+  `v4l2Device` to `adv:N` (rear 0, trailer 1, cabin 2, front 3). One live at a time.
+- **Raspberry Pi ribbon camera** (not used now): set its `v4l2Device` to `csi0` or `csi1`. Chromium can't open these, so it always comes
   through the server stream, using `rpicam-vid`.
 - **Fallback**: Source > Server stream uses ffmpeg on the Pi to serve
   `/api/camera.mjpg?cam=rear` (or `front`, `trailer`), in case the browser can't open the device.

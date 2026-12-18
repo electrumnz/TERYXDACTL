@@ -18,10 +18,8 @@
 version: 1
 
 shops:
-  pbtech:    {title: "PB Tech (buy Thursday)", order: 1}
   aliexpress: {title: "AliExpress (one order, 2 to 4 weeks)", order: 2}
-  core:      {title: "Core Electronics (AU, online)", order: 3}
-  nz_online: {title: "Gogo:Tronics and element14 (NZ, online)", order: 4}
+  ali_topup: {title: "AliExpress top-up (second order, not placed yet)", order: 3}
   local:     {title: "Local: Jaycar, Narva stockist, Repco, auto electrical", order: 5}
   pickup:    {title: "Separate pickup", order: 6}
 
@@ -58,7 +56,11 @@ blade_fuse_each: 1.5         # Narva standard blade
 inline_holder_each: 6.0      # waterproof standard blade holder with lead
 midi_fuse_each: 9.0
 midi_holder_each: 22.0
-lug_each: 2.0                # tinned copper lug, heatshrink
+lug_each: 1.0                # tinned copper lug, heatshrink (AliExpress kit price)
+lug_shop: ali_topup          # moved from local to the AliExpress top-up 22 Nov
+# Sam bought the plugs in the main AliExpress order (22 Nov), so the generator
+# no longer adds them to the shopping list. Set false to list them again.
+plugs_bought: true
 plug_pair: {2: 2.5, 3: 3.0, 4: 3.5, 6: 5.0}   # waterproof DT-style pair, AliExpress estimate
 
 # What each `via:` in the wiring is made of. Counted up into one line.
@@ -74,94 +76,74 @@ via_parts:
   "Schottky diode 10 A": {10SQ045 10 A Schottky diode: 1}
   "flyback diode 1N5408 (band to the coil wire)": {1N5408: 1}
 
+# How each via part is bought (smallparts line above is split into these).
+# Every part counted from via_parts must be here, or it shows as its own line.
+via_buy:
+  SB560 5 A Schottky diode: {part: "SB560 Schottky diode, 5A 60V (DO-201AD, through hole), 20 pack", each: 4.00}
+  1N5408: {part: "1N5408 rectifier diode, 3A 1000V, 20 pack", each: 3.00}
+  1N4148: {part: "1N4148 small signal diode, 50 pack", each: 2.00}
+  10SQ045 10 A Schottky diode: {part: "10SQ045 Schottky diode, 10A 45V (R-6, through hole), 5 pack", each: 4.00}
+  1N4007: {part: "1N4007 rectifier diode, 1A 1000V, 20 pack", each: 2.00}
+  3.3 V zener: {part: "1N4728A zener diode, 3.3V 1W, 20 pack", each: 2.00}
+  resistors: {part: "Resistor kit, 1/4W metal film 1%, about 30 values x 20 (600 pcs)", each: 6.00, covers: [1k resistor, 2.2k resistor, 10k resistor, 20k resistor]}
+
 # Devices out in the weather that get a waterproof plug, so they unplug.
 # The plug size comes from how many of their pins are wired.
 plugs: [LB1, LB2, LB3, LB4, LB_INT, FLOOD_L, FLOOD_R, BEACON, ACT_DIFF, ACT_4WD, ACT_TRAY,
-        LIM_DN, LIM_UP, HSW_WINCH, CAM_REAR, CAM_TRAILER, IMU]
+        LIM_DN, LIM_UP, HSW_WINCH, CAM_REAR, CAM_TRAILER, CAM_FRONT, IMU]
 
 lines:
-  # ------------------------------------------------------------- PB Tech
-  - {id: pi5, shop: pbtech, part: Raspberry Pi 5 8GB, sku: SEVRBP0502, qty: 1, each: 371.39, source: Checked 17 Nov, covers: [PI5], notes: "On order, ships about 30 Nov; ask in store", link: "https://www.pbtech.co.nz/product/SEVRBP0502"}
-  - {id: cam_front, shop: pbtech, part: Raspberry Pi Camera Module 3 Wide (front), sku: SEVRBP0398, qty: 1, each: 80.71, source: Search result 18 Nov, covers: [CAM_FRONT], notes: "Out of stock when indexed; alt element14 SC0874 ~NZ$69", link: "https://www.pbtech.co.nz/product/SEVRBP0398"}
-  - {id: cam_cable, shop: pbtech, part: Pi 5 camera cable 200mm, sku: SEVRBP0541, qty: 2, each: 2.12, source: Search result 18 Nov, notes: Front camera + video board, link: "https://www.pbtech.com/pacific/product/SEVRBP0541"}
-  - {id: pico, shop: pbtech, part: Raspberry Pi Pico 2 5-pack, sku: SEVRBP0628, qty: 1, each: 47.20, source: Checked 17 Nov, covers: [PICO], notes: "Control box, CAN sniffer, steering bench test, 2 spare", link: "https://www.pbtech.co.nz/product/SEVRBP0628"}
-  - {id: psu27, shop: pbtech, part: Raspberry Pi 27W USB-C power supply (bench), sku: SEVRBP0512, qty: 1, each: 24.90, source: Search result 18 Nov, notes: Bench only, link: "https://www.pbtech.co.nz/product/SEVRBP0512"}
-  - {id: hdmi, shop: pbtech, part: Raspberry Pi micro HDMI to HDMI cable 1m, sku: SEVRBP0207, qty: 1, each: 11.80, source: Search result 18 Nov, notes: "Alt black SEVRBP0262 ~11.10", link: "https://www.pbtech.co.nz/product/SEVRBP0207"}
-  - {id: sd, shop: pbtech, part: "Raspberry Pi A2 SD card 128GB (OS)", sku: SEVRBP0538, qty: 1, each: 47.32, source: "Search result 18 Nov", notes: "Official card, in the Pi's own slot. Not made for non-stop writes, so dashcam/Sentry recording stays off or minimal until extra storage is added", link: "https://www.pbtech.co.nz/product/SEVRBP0538"}
-  - {id: dac_hat, shop: pbtech, part: "Raspberry Pi DAC+ HAT (ex IQaudio DAC+, SC0368)", sku: SEVRBP0313, qty: 1, each: 35.65, source: "Search result 18 Nov (out of stock when indexed)", covers: [DAC_HAT], notes: "Official board, RCA out. If PB Tech has none: Pakronics NZ ~NZ$40", link: "https://www.pbtech.co.nz/product/SEVRBP0313"}
 
   # ------------------------------------------------------------- AliExpress
-  - {id: ccpa, shop: aliexpress, part: Carlinkit CPC200-CCPA (or CCPA-MIC) CarPlay dongle, qty: 1, each: 65.00, source: "US$33-39 x 1.822", covers: [CARPLAY], notes: "Title must say CCPA + Android head unit; lsusb 1314:1520/1521"}
-  - {id: amp, shop: aliexpress, part: "4-channel class D amp, 4 x 63W RMS at 4 ohm, 2 x 200W bridged, 90Hz HPF/LPF (Sam's pick)", qty: 1, each: 100.00, source: "Sam, AliExpress ~NZ$100", covers: [AMP], notes: "Ch 1-2 Kenwoods, ch 3-4 bridged to the Kicker KM104 sub; under the seat, not waterproof"}
-  - {id: opto, shop: aliexpress, part: 8-channel PC817 opto board 12V in, qty: 2, each: 9.00, source: "~US$5 estimate", covers: [OPTO], notes: "Board 1 = all 8 inputs; board 2 = 8 spare on MCP2"}
-  - {id: mosfet, shop: aliexpress, part: "8-Channel Opto-Isolated MOSFET Driver Module, DC 3.7-27V, 10A per channel, PWM 3-20V input, 0-20kHz (Sam's pick)", qty: 1, each: 22.00, source: "~US$12 estimate", covers: [MOSFET], notes: "Front bars, cabin bar, trailer bar, rear floods (all 8 used)"}
-  - {id: bts_lights, shop: aliexpress, part: "BTS7960 43A motor driver board (IBT-2), same as the 3 already owned", qty: 6, each: 10.00, source: "~US$5-6 estimate", covers: [BTS4, BTS5, BTS6, BTS7, BTS8, BTS9], notes: "Used as two + side (high side) switches each: headlights L and R (low + high), tail/brake L and R, trailer tail/stop, beacon amber/white. The stock bulbs share one earth per bulb, so the MOSFET boards can't do them"}
-  - {id: fuse6, shop: aliexpress, part: "6-way blade fuse block with cover", qty: 1, each: 15.00, source: Estimate, covers: [FB2], notes: "Stock lights, beacon, backup toggle and brake switch feed; the 12-way is full. All 6 ways used"}
-  - {id: relay16, shop: aliexpress, part: "16-channel 5V relay board, mechanical, opto + JD-VCC jumper, 10A", qty: 1, each: 21.00, source: "~US$11.28 x 1.822", covers: [RELAYS, RELAYS2], notes: "7 used, 9 spare after the lights moved to MOSFET/BTS7960 boards and the winch isolator was dropped; an 8-ch board would leave 1 spare. Must have the JD-VCC jumper"}
-  - {id: limits, shop: aliexpress, part: "Waterproof micro limit switch, roller lever (NC)", qty: 3, each: 2.67, source: Estimate, covers: [LIM_DN, LIM_UP], notes: Tray up/down + 1 spare}
-  - {id: screen_psu, shop: aliexpress, part: "LTC3780 auto buck-boost board, 5-32V in, 80W (set to 12.0V)", qty: 1, each: 18.00, source: "Spec from sellers (5-32V in, 1-30V out, 80W cont); price estimate", covers: [SCREEN_PSU], notes: "Search AliExpress: LTC3780 buck boost module. Bare board, lives in the Pi box. Screen draws well under 80W. Skip if the screen board says 9-36V in"}
-  - {id: glove_usb, shop: aliexpress, part: "12V USB-C PD panel socket, 30W, waterproof cap", qty: 1, each: 15.00, source: Estimate, covers: [GLOVE_USB], notes: Glove box phone (RC remote)}
-  - {id: pca9685, shop: aliexpress, part: "PCA9685 16-channel 12-bit PWM board (I2C)", qty: 1, each: 8.00, source: Estimate, covers: [PCA], notes: "Trailer light bar dimming + 15 spare. Solder wires to the pads, skip the header pins"}
-  - {id: imu, shop: aliexpress, part: MPU-6050 IMU board (roll / pitch), qty: 1, each: 5.00, source: Estimate, covers: [IMU], notes: "I2C to the Pi"}
-  - {id: tcam, shop: aliexpress, part: "12V AHD reversing camera (trailer)", qty: 1, each: 30.00, source: Estimate, covers: [CAM_TRAILER]}
-  - {id: tcam_dongle, shop: aliexpress, part: "CVBS (PAL) to MIPI CSI-2 board, ADV7280-M, multi-input", qty: 1, each: 120.00, source: "Estimate. AliExpress search: ADV7282 MIPI CSI (or ADV7280 CSI Raspberry Pi). No official Pi product does this", covers: [TCAM_DONGLE], notes: "Chip must be ADV7280-M, ADV7281-M or ADV7282-M (the -M is the ribbon output), 2+ CVBS inputs, Pi camera ribbon socket. Not TP28xx (no Pi driver) or HDMI-to-CSI. Bench test on the Pi 5"}
-  - {id: a7670, shop: aliexpress, part: "SIMCom A7670SA 4G board (B28, GPS 'FASE' option)", qty: 1, each: 28.00, source: "US$15.46 x 1.822", covers: [MODEM_4G], notes: "Must list B28; V pin from the 2nd Mini560, never raw 12V"}
-  - {id: bss138, shop: aliexpress, part: 4-channel BSS138 level shifter, qty: 1, each: 2.00, source: Estimate, notes: "Probably not needed; measure the T pin first"}
-  - {id: gps_ant, shop: aliexpress, part: "Active GPS antenna, SMA male", qty: 1, each: 8.00, source: Estimate}
-  - {id: lte_ant, shop: aliexpress, part: "LTE antenna 698-2700MHz, SMA male", qty: 1, each: 12.00, source: Estimate, notes: Must cover 700MHz B28}
-  - {id: sma_pig, shop: aliexpress, part: "u.FL to SMA female bulkhead pigtail with O-ring, 15cm", qty: 2, each: 3.00, source: Estimate, notes: Through the Pi box wall for both aerials}
-  - {id: heatsink, shop: aliexpress, part: "Finned heatsink 100x100x40mm, flat 5mm+ base", qty: 1, each: 20.00, source: Estimate, notes: Pi box lid}
-  - {id: pad, shop: aliexpress, part: "Thermal pad 1mm, 4 W/mK+", qty: 1, each: 5.00, source: Estimate}
-  - {id: pillar, shop: aliexpress, part: Solid aluminium block 20x20x50mm, qty: 1, each: 5.00, source: Estimate, notes: Cut to ~45.3mm}
-  - {id: paste, shop: aliexpress, part: Thermal paste small tube, qty: 1, each: 3.00, source: Estimate}
-  - {id: ferrules, shop: aliexpress, part: "Bootlace ferrule kit 0.5-6mm² with ratchet crimper", qty: 1, each: 30.00, source: Estimate, notes: "Every wire end into a screw terminal in the boxes"}
-  - {id: rings, shop: aliexpress, part: "Heatshrink ring / spade / butt terminal kit 0.5-6mm²", qty: 1, each: 25.00, source: Estimate}
-  - {id: dupont, shop: aliexpress, part: "Dupont jumper wires (F-F, M-F, 20cm) + 2.54mm pin headers", qty: 1, each: 10.00, source: Estimate, covers: [DEBUG], notes: "Pico, Pi and board-to-board links inside the boxes; debug header"}
+  - {id: tcam_dongle, shop: aliexpress, part: "CVBS (PAL) to MIPI CSI-2 board, ADV728x-M, 3-4 video inputs", qty: 1, each: 120.00, source: "Estimate. AliExpress search: ADV7282 MIPI CSI (or ADV7280 CSI Raspberry Pi). No official Pi product does this", covers: [TCAM_DONGLE], notes: "Sam unsure if ordered: check your AliExpress orders first. Search: ADV7282 MIPI CSI Raspberry Pi (or ADV7280 CVBS to CSI2). Chip must be ADV7280-M, ADV7281-M or ADV7282-M (the -M is the ribbon output), at least 3 video inputs on plugs or pads (front, rear, trailer), 4 to add the cabin camera later. All the cameras go into this board now, so check the photos and count the inputs. Pi camera ribbon socket. Not TP28xx (no Pi driver) or HDMI-to-CSI. Bench test on the Pi 5"}
 
-  # ------------------------------------------------------------- Core Electronics
-  - {id: can, shop: core, part: Seeed MCP2515 + SN65HVD230 CAN board, qty: 4, each: 22.77, source: "AU$18.45 x 1.234", covers: [PI_CAN, PICO_CAN, EPS_CAN], notes: "Pi, control box, steering bus, sniffer", link: "https://core-electronics.com.au"}
-  - {id: mcp23017, shop: core, part: MCP23017 board, sku: WS-15391, qty: 2, each: 13.45, source: "AU$10.90 x 1.234", covers: [MCP1, MCP2], link: "https://core-electronics.com.au/catalog/product/view/sku/WS-15391"}
-  - {id: pololu, shop: core, part: Pololu D36V50F5 5V 5.5A regulator, sku: POLOLU-4091, qty: 1, each: 111.20, source: "AU$90.11 x 1.234", covers: [PI_BUCK], link: "https://core-electronics.com.au/catalog/product/view/sku/POLOLU-4091"}
-  - {id: core_ship, shop: core, part: Shipping to NZ (estimate), qty: 1, each: 17.50, source: "AU$12-16"}
-
-  # ------------------------------------------------------------- NZ online
-  - {id: mini560, shop: nz_online, part: Mini560 5V 5A buck (Gogo:Tronics), qty: 1, each: 2.95, source: Checked 17 Nov, covers: [MODEM_BUCK], notes: "4G board only; the control box uses Sam's own 5A buck", link: "https://sparks.gogo.co.nz/catalog/DC-Power-260/Fixed-Output-Step-Down-Converter-Out-5v-up-to-5A-Continuous-In-7-20v-1009.html"}
-  - {id: tvs, shop: nz_online, part: 1.5KE18A TVS diode (element14), sku: "9884831", qty: 2, each: 2.24, source: Checked 17 Nov, covers: [TVS], link: "https://nz.element14.com/stmicroelectronics/1-5ke18a/diode-tvs-1-5kw-18v/dp/9884831"}
+  # ------------------------------------------------------------- AliExpress top-up
+  # 19 Nov: replaces the Core Electronics order (CAN, MCP23017, Pololu) and the
+  # Gogo:Tronics / element14 bits, since the main AliExpress order had already gone.
+  - {id: pi_buck, shop: ali_topup, part: "Waterproof DC-DC step-down converter, 12V/24V in, 5V 10A 50W out (finned aluminium case, wire leads)", qty: 1, each: 22.00, source: "Estimate, AliExpress", covers: [PI_BUCK], notes: "Search: DC DC converter 12V 24V to 5V 10A waterproof. The finned aluminium ones with wire leads are the right kind (potted means filled with resin inside that case). Listing must say input 8-40V or wider, 10A, and no USB plug. 5V or 5.2V out are both fine for the Pi 5. Powers the Pi + 4G board"}
+  - {id: as5600, shop: ali_topup, part: "AS5600 magnetic angle sensor board, with its round magnet", qty: 1, each: 6.00, source: "Estimate, AliExpress", covers: [RC_ANGLE], notes: "Search: AS5600 magnetic encoder module. It's a small square board (about 23 x 23 mm) that reads the angle of a little round magnet spinning over its chip. The round thing in the photos is that magnet (6 mm across, 2.5 mm thick, magnetised across its face, called diametric), sometimes in a plastic holder. Get the plain board with the magnet. Skip the kits with a second board or bracket, you don't need them. If no magnet is included, add a 6x2.5mm diametric magnet. Only needed if the Aqua ECU doesn't send the angle"}
+  - {id: lvl_shift, shop: ali_topup, part: "4-channel I2C logic level converter board, bi-directional, 3.3V to 5V, 5 pack", qty: 1, each: 4.00, source: "Estimate, AliExpress", covers: [RC_LVL], notes: "Search: 4 channel IIC I2C logic level converter bi-directional module 3.3V 5V. Small board with pins marked HV, LV, GND, HV1-4 and LV1-4. The chips on it are BSS138s, that's just the part inside, so don't search for the bare BSS138"}
+  - {id: foam, shop: ali_topup, part: "Closed-cell EVA foam tape, single-sided sticky, 2mm thick x 10mm wide, black, 3-5m roll", qty: 1, each: 5.00, source: "Estimate, AliExpress", notes: "Seals the screen bezel to the dash panel (needs about 1 m round the cut-out). The bezel lip is about 28 mm, so 10 mm wide sits in the recess with room to spare"}
+  - {id: loom, shop: ali_topup, part: "Split corrugated conduit (black ribbed tube with a slit), about 10mm and 16mm inside size, 10m each", qty: 1, each: 18.00, source: "Estimate, AliExpress", notes: "Yes, split conduit, not spiral wrap. It takes rubbing, mud and sun better and wires can be added later through the slit. Listings often give the outside size (AD13, AD21.2 etc), so pick by the inside size in the size chart. Nylon (PA) if you can, it handles heat better than PP near the motor"}
+  - {id: heatshrink, shop: ali_topup, part: "Heatshrink, 3:1 glue-lined (adhesive), black kit: 1.6, 2.4, 3.2, 4.8, 6.4, 9.5, 12.7 and 19.1mm, plus a small red pack", qty: 1, each: 15.00, source: "Estimate, AliExpress", notes: "3.2mm for 0.5-1mm² joins, 4.8mm for 1.5-2.5mm², 6.4-9.5mm for 4-10mm², 19.1mm for the 35mm² lugs (that cable is about 12mm thick). Red for the + ends of the big cables"}
+  - {id: smallparts, shop: ali_topup, part: "Diodes and resistors", qty: 1, each: 0, source: "Estimate, AliExpress", notes: "AUTO"}   # split into one line per part from via_buy
+  - {id: busbar, shop: ali_topup, part: "Ground bus bar, 150A or more, M8 studs plus small screw terminals, with cover", qty: 1, each: 15.00, source: "Estimate, AliExpress", covers: [GND_STAR], notes: "About 25 earths land here, the biggest is the 10mm² battery negative, and the total is well under 100 A. A bar with 2-4 M8 studs plus 8-12 small screw terminals saves stacking lots of rings on a stud. The winch earth goes straight to the battery, not here"}
+  - {id: dac, shop: ali_topup, part: "PCM5102 (PCM5102A) I2S DAC board with 3.5mm stereo jack", qty: 1, each: 8.00, source: "Estimate, AliExpress", covers: [DAC_HAT], notes: "Search: PCM5102 I2S DAC Raspberry Pi (or PCM5102A DAC module). The small board (often purple, about 32 x 24 mm) with pins marked VIN, GND, LCK, DIN, BCK, SCK and a 3.5mm jack. Takes 3.3-5V. Replaces the official DAC+ HAT from PB Tech (26 Nov). Wired with 5 jumper leads, so no HAT version needed. Pi overlay: hifiberry-dac"}
+  - {id: rca, shop: ali_topup, part: "3.5mm stereo jack to 2x RCA male lead, 3m", qty: 1, each: 6.00, source: "Estimate, AliExpress", notes: "DAC board's 3.5mm jack to the amp's left + right RCA inputs. If the amp has a 2CH/4CH input switch set it to 2CH so the sub channels get signal too, if not add a pair of RCA Y splitters (1 male to 2 female)"}
+  - {id: gli, shop: ali_topup, part: "Ground loop isolator, RCA stereo (2 RCA in, 2 RCA out), car audio noise filter", qty: 1, each: 8.00, source: "Estimate, AliExpress (Jaycar has them too, about NZ$20-30, if you want one sooner)", notes: "Search: car audio ground loop isolator RCA. Goes between the RCA lead and the amp. Stops hum or whine from the motor, DC-DC and the Pi sharing earths. A cheap DAC board has no filtering of its own, so fit it from the start"}
+  - {id: hsw, shop: ali_topup, part: "Heavy duty momentary toggle switch, (ON)-OFF-(ON), SPDT 3 terminals, 20A 12V DC, 12mm hole, with waterproof rubber boot", qty: 2, each: 8.00, source: "Estimate, AliExpress", covers: [HSW_WINCH, HSW_CAB], notes: "Search: 12V 20A momentary toggle switch ON-OFF-ON 3 pin, and pick one where both sides spring back to the middle (shown as (ON)-OFF-(ON) or momentary on both sides). Hidden winch in/out switches, one at the winch and one in the cab. They work the solenoid coil (5 A fuse), so 20A is plenty. Get boots that match the thread (usually 12mm)"}
 
   # ------------------------------------------------------------- local
-  - {id: narva_7pin, shop: local, part: Narva 7-pin flat socket with reed switch, sku: 82043BL, qty: 1, each: 35.00, source: Estimate, covers: [TRAILER], link: "https://narva.com.au/products/narva-7-pin-flat-quickfit-trailer-socket-with-reed-switch-for-use-with-normally-closed-circuits-1-pack"}
-  - {id: fnr, shop: local, part: "F-N-R switch, DPDT centre-off, 10A+", qty: 1, each: 20.00, source: Estimate, covers: [FNR]}
-  - {id: estop, shop: local, part: "E-stop mushroom button, twist release, NC, IP65", qty: 1, each: 25.00, source: Estimate, covers: [ESTOP], notes: "RC mode: cuts KSI with no software"}
-  - {id: hsw, shop: local, part: "Momentary (ON)-OFF-(ON) toggle, 10A, with waterproof boot", qty: 2, each: 15.00, source: Estimate, covers: [HSW_WINCH, HSW_CAB], notes: Hidden winch switches}
-  - {id: rca, shop: local, part: RCA to RCA stereo lead 3m, qty: 1, each: 15.00, source: Estimate, notes: DAC HAT to the amp under the seat}
-  - {id: sim, shop: local, part: Prepaid SIM, qty: 1, each: 10.00, source: Estimate}
-  - {id: busbar, shop: local, part: "Ground bus bar, M8 studs, 6+ ways, with cover", qty: 1, each: 25.00, source: Estimate, covers: [GND_STAR]}
-  - {id: wago, shop: local, part: "Wago 221 lever connectors, 5-way pack", qty: 1, each: 20.00, source: Estimate, covers: [RAIL], notes: Dash 12V rail splits}
-  - {id: limp_sw, shop: local, part: "Waterproof toggle switch, on-off, 15 A+ at 12 V, with rubber boot", qty: 1, each: 12.00, source: Estimate, covers: [LIMP_SW], notes: "Hidden backup lights switch (low beams + tails at full if the control box dies). Narva or Jaycar"}
-  - {id: smallparts, shop: local, part: "Diodes and resistors (see contents)", qty: 1, each: 30.00, source: Estimate, notes: "AUTO"}
-  - {id: heatshrink, shop: local, part: Heatshrink assortment (glue-lined), qty: 1, each: 20.00, source: Estimate}
-  - {id: loom, shop: local, part: "Split corrugated loom 10mm + 16mm, 10m each", qty: 1, each: 30.00, source: Estimate}
-  - {id: ties, shop: local, part: "UV-black cable ties + adhesive P-clips", qty: 1, each: 20.00, source: Estimate}
-  - {id: grease, shop: local, part: "Dielectric grease, small tube", qty: 1, each: 12.00, source: Estimate, notes: "Trailer plugs and outdoor connectors"}
-  - {id: foam, shop: local, part: "2mm closed-cell foam tape, 1m+", qty: 1, each: 10.00, source: Estimate, notes: Bezel to panel}
-  - {id: asa, shop: local, part: "ASA filament 1.75mm 1kg (dash panel, hood, back plate, speaker pods and their T. rex heads)", qty: 8, each: 45.00, source: Estimate, notes: "Stone grey or olive. The outside of the two sculpted T. rex heads takes about 1.8 kg each; their infill is ABS (next line). See cad/sculpt/README.md. Leave out what you already have"}
+  - {id: narva_7pin, shop: local, part: Narva 7-pin flat socket with reed switch, sku: 82043BL, qty: 1, each: 35.00, source: Estimate, covers: [TRAILER], link: "https://narva.com.au/products/narva-7-pin-flat-quickfit-trailer-socket-with-reed-switch-for-use-with-normally-closed-circuits-1-pack", notes: "NZ/AU flat 7-pin trailer socket with the reed switch that tells the dash a trailer is plugged in. Narva stockist (Repco, auto electrical)"}
+  - {id: fnr, shop: local, part: "F-N-R switch: DPDT centre-off toggle, ON-OFF-ON, 6 terminals, 15A, with rubber boot", qty: 1, each: 20.00, source: Estimate, covers: [FNR], notes: "Forward / neutral / reverse, straight to the Shinegle controller. Not momentary: it must stay where you put it. Jaycar or Narva stockist. It only carries a small signal, but check the controller's F/R wire voltage first (it might be 72 V, see the wiring notes)"}
+  - {id: estop, shop: local, part: "E-stop button: 22mm panel mount, 40mm red mushroom, twist to release, 1 NC contact (e.g. Schneider XB5AS8442 or XB4BS8442)", qty: 1, each: 25.00, source: Estimate, covers: [ESTOP], notes: "RC mode only: cuts the Shinegle key line (KSI) with no software. NC means the contact opens when you hit it. Electrical wholesaler (Corys, JA Russell) or Jaycar. Needs a 22mm hole"}
+  - {id: sim, shop: local, part: "Prepaid SIM with 4G on 700MHz (band 28): Spark, One NZ or 2degrees", qty: 1, each: 10.00, source: Estimate, notes: "For the A7670SA 4G board: SMS commands and light data. Any of the three works; cheapest yearly top-up wins"}
+  - {id: wago, shop: local, part: "Wago 221-415 lever connectors (5-way, up to 4mm², 32A), pack of 10+", qty: 1, each: 20.00, source: Estimate, covers: [RAIL], notes: "Dash 12V rail splits. Genuine Wago from an electrical wholesaler, Bunnings or Mitre 10; lots of fakes online"}
+  - {id: limp_sw, shop: local, part: "Backup lights switch: SPST ON-OFF toggle, 20A at 12V DC, 12mm hole, with waterproof rubber boot", qty: 1, each: 12.00, source: Estimate, covers: [LIMP_SW], notes: "Hidden. Carries both low beams, tails and trailer tails at full (about 8 A) if the control box dies. Not momentary. Narva stockist or Jaycar"}
+  - {id: grease, shop: local, part: "Dielectric grease, small tube (CRC or Permatex)", qty: 1, each: 12.00, source: Estimate, notes: "Repco or Supercheap. A smear in the trailer plugs and outdoor plugs before joining"}
+  - {id: asa, shop: local, part: "ASA filament 1.75mm 1kg (dash panel, hood, back plate, speaker pods and their T. rex heads)", qty: 8, each: 45.00, source: Estimate, notes: "Bambu ASA or similar, stone grey or olive. The outside of the two sculpted T. rex heads takes about 1.8 kg each; their infill is ABS (next line). See cad/sculpt/README.md. Leave out what you already have"}
   - {id: abs_infill, shop: local, part: "ABS filament 1.75mm 1kg, any colour (infill and the hidden seat blocks in the T. rex heads)", qty: 2, each: 35.00, source: Estimate, notes: "About 0.95 kg per head. Set as the sparse infill filament in Bambu Studio"}
   - {id: asa_colours, shop: local, part: "ASA filament 1.75mm, small spools: bone/off-white, amber/orange, black (T. rex teeth, eyes, pupils)", qty: 3, each: 45.00, source: Estimate, notes: "Under 100 g of each ends up in the heads, the AMS purges the rest. Leave out what you already have"}
-  - {id: pod_fill, shop: local, part: "Polyester fibre fill (speaker wadding or pillow stuffing), 200 g", qty: 1, each: 12.00, source: Estimate, notes: "About 70 g per speaker pod, loose. Not foam (it holds water)"}
-  - {id: petg, shop: local, part: "PETG filament 1.75mm 1kg (boxes, liner)", qty: 1, each: 35.00, source: Estimate}
-  - {id: alu_cut, shop: local, part: "3mm aluminium cut from DXF: back plate + Pi lid plate", qty: 1, each: 80.00, source: Estimate, notes: "Laser or waterjet shop; cad/stl/*.dxf"}
+  - {id: pod_fill, shop: local, part: "Polyester fibre fill (speaker wadding or pillow stuffing), 200 g", qty: 1, each: 12.00, source: Estimate, notes: "Kmart or Spotlight pillow stuffing is fine. About 70 g per speaker pod, loose. Not foam (it holds water)"}
+  - {id: petg, shop: local, part: "PETG filament 1.75mm 1kg (boxes, liner)", qty: 1, each: 35.00, source: Estimate, notes: "Bambu PETG or similar, any colour (inside the boxes)"}
+  - {id: alu_cut, shop: local, part: "3mm aluminium cut from DXF: back plate + Pi lid plate", qty: 1, each: 80.00, source: Estimate, notes: "Laser or waterjet shop; send them the DXF files in cad/stl/*.dxf. 3mm 5052 or 5083 aluminium"}
 
   # ------------------------------------------------------------- pickup
-  - {id: aqua, shop: pickup, part: Toyota Aqua EPS column (ECU 89650-52B51), qty: 1, each: 115.00, source: About NZ$115, covers: [EPS_ECU, EPS_COL], notes: "Dodson's, picking up 19 Nov"}
+  - {id: aqua_plug, shop: pickup, part: "Toyota Aqua EPS ECU signal plug (ignition + CAN H/L), cut from an Aqua / Prius C loom with 300 mm of wire", qty: 1, each: 20.00, source: Estimate, notes: "Sam has the column and its power plug (19 Nov). This is the other plug on the ECU. Ask Dodson's, or any wrecker with an NHP10 Aqua or Prius C. docs/power-steering-aqua.md"}
 
 # Already got (not in the totals).
 owned:
   SCREEN: 10.1 in touch screen
+  PI5: Raspberry Pi 5 8GB (PB Tech, bought 1 Dec)
+  PICO: Raspberry Pi Pico 2 5-pack (PB Tech, bought 1 Dec, on backorder)
+  RC_PICO: Raspberry Pi Pico 2 5-pack (PB Tech, bought 1 Dec, on backorder)
+  EPS_ECU: Toyota Aqua EPS ECU 89650-52B51 on the column, with its power plug (Dodson's, 19 Nov)
+  EPS_COL: Toyota Aqua EPS column (Dodson's, 19 Nov)
+  RC_ADC: ADS1115 (third of the 3 in the post, for the RC box)
   BEACON: Amber + white LED roof beacon
   BRK_WINCH: 250 A manual reset breaker (winch kill switch)
   CAM_REAR: 200 degree rear camera (in the post)
   ADS1: ADS1115 (3 in the post)
-  ADS2: ADS1115 (3 in the post)
   BTS1: BTS7960 (3 in the post)
   BTS2: BTS7960 (3 in the post)
   BTS3: BTS7960 (3 in the post)
@@ -185,6 +167,38 @@ owned:
   BAT12: 12 V battery
   SPEAKERS: Kenwood KFC-2053MRB 8 in marine speakers (pair)
   SUB: Kicker KM104 10 in marine sub (bought 18 Nov)
+  PI_CAN: MCP2515 CAN boards (5, swap the TJA1050 for SN65HVD230) (AliExpress top-up, bought 23 Nov)
+  PICO_CAN: MCP2515 CAN boards (5, swap the TJA1050 for SN65HVD230) (AliExpress top-up, bought 23 Nov)
+  EPS_CAN: MCP2515 CAN boards (5, swap the TJA1050 for SN65HVD230) (AliExpress top-up, bought 23 Nov)
+  RC_CAN: MCP2515 CAN boards (5, swap the TJA1050 for SN65HVD230) (AliExpress top-up, bought 23 Nov)
+  MCP1: MCP23017 I/O boards (2) (AliExpress top-up, bought 23 Nov)
+  MCP2: MCP23017 I/O boards (2) (AliExpress top-up, bought 23 Nov)
+  RC_DAC: MCP4728 DAC board (AliExpress top-up, bought 23 Nov)
+  RC_REL: DPDT signal relay modules (2) (AliExpress top-up, bought 23 Nov)
+  TVS: 1.5KE18A TVS diodes (AliExpress top-up, bought 23 Nov)
+  CARPLAY: Carlinkit CCPA CarPlay dongle (AliExpress main order, bought 22 Nov)
+  AMP: 4-channel class D amp (AliExpress main order, bought 22 Nov)
+  OPTO: 8-channel PC817 opto boards (2) (AliExpress main order, bought 22 Nov)
+  MOSFET: 8-channel MOSFET driver board (AliExpress main order, bought 22 Nov)
+  BTS4: BTS7960 boards (6 more) (AliExpress main order, bought 22 Nov)
+  BTS5: BTS7960 boards (6 more) (AliExpress main order, bought 22 Nov)
+  BTS6: BTS7960 boards (6 more) (AliExpress main order, bought 22 Nov)
+  BTS7: BTS7960 boards (6 more) (AliExpress main order, bought 22 Nov)
+  BTS8: BTS7960 boards (6 more) (AliExpress main order, bought 22 Nov)
+  BTS9: BTS7960 boards (6 more) (AliExpress main order, bought 22 Nov)
+  FB2: 6-way blade fuse block (AliExpress main order, bought 22 Nov)
+  RELAYS: 16-channel relay board (AliExpress main order, bought 22 Nov)
+  RELAYS2: 16-channel relay board (AliExpress main order, bought 22 Nov)
+  LIM_DN: Waterproof roller limit switches (3) (AliExpress main order, bought 22 Nov)
+  LIM_UP: Waterproof roller limit switches (3) (AliExpress main order, bought 22 Nov)
+  SCREEN_PSU: LTC3780 buck-boost board (AliExpress main order, bought 22 Nov)
+  GLOVE_USB: 12V USB-C panel socket (AliExpress main order, bought 22 Nov)
+  PCA: PCA9685 PWM boards (2) (AliExpress main order, bought 22 Nov)
+  IMU: MPU-6050 IMU board (AliExpress main order, bought 22 Nov)
+  CAM_TRAILER: 12V trailer camera (AliExpress main order, bought 22 Nov; one of the lesser 2, set to CVBS/PAL)
+  CAM_FRONT: "Car camera, the best of Sam's 3 from AliExpress (26 Nov, Sam to confirm; set to CVBS/PAL)"
+  MODEM_4G: SIMCom A7670SA 4G board (AliExpress main order, bought 22 Nov)
+  DEBUG: Dupont jumpers + pin headers (AliExpress main order, bought 22 Nov)
 
 # Comes with the Shinegle kit, or is stock Teryx.
 kit:
@@ -209,17 +223,14 @@ kit:
 # Not part of this build (Sam's call, or waiting on a check).
 later:
   AIHAT: "AI HAT+ 2, ~NZ$423 (Sam: not now). Box, power and cooling stay sized for it"
-  BRAKE_PEDAL: "Brake regen only, after the Shinegle regen check passes"
-  BRAKE_PRESS: "Brake regen cross-check only"
 
 # Not in the totals; shown so nothing is forgotten.
 later_lines:
-  - {part: "Small CVBS (analogue) cabin camera (Sentry face shot)", shop: AliExpress, each: 25.00, notes: "Spare input on the video board; both camera ribbon ports are used (front Pi camera + video board)"}
+  - {part: "Small CVBS (analogue) cabin camera (Sentry face shot)", shop: AliExpress, each: 25.00, notes: "4th input on the video board (all cameras are on it now)"}
   - {part: "Recording storage (e.g. Samsung PRO Endurance 128GB, MEMSAM11230)", shop: PB Tech, each: 114.90, notes: "For dashcam/Sentry. Sam to sort later"}
   - {part: Raspberry Pi AI HAT+ 2, shop: PB Tech, each: 423.43, notes: Not now}
   - {part: Raspberry Pi Active Cooler, shop: PB Tech, each: 11.21, notes: Only with the AI HAT}
   - {part: Noctua NF-A4x10 5V fan, shop: Newegg NZ, each: 21.85, notes: Only if the Pi box runs hot}
-  - {part: "Brake pedal Hall sensor (+ pressure sensor)", shop: AliExpress, each: 30.00, notes: "Brake regen; the second ADS1115 is already owned"}
   - {part: GameSir G8 Galileo phone gamepad, shop: AliExpress, each: 78.00, notes: "RC mode, Sam: not now"}
   - {part: EasyCAP DC60 USB capture, shop: PB Tech, each: 28.75, notes: Only if the rear camera turns out to be RCA}
   - {part: Carlinkit CCPA from Audio City (NZ stock), shop: Audio City, each: 180.00, notes: Backup if the AliExpress one is slow}
@@ -228,3 +239,20 @@ bought:
   - {part: "Cable glands and M12 breather vents, 10 packs (boxes + speaker pods)", shop: AliExpress, each: 24.00}
   - {part: "Heat-set insert kit (M2 to M6) and stainless bolt kit (M2 to M6)", shop: AliExpress, each: 45.00}
   - {part: Samsung Galaxy XCover 5 (RC remote), shop: Trade Me, each: 187.00}
+  - {part: "4-channel BSS138 level shifter", shop: AliExpress, each: 2.00}
+  - {part: "Active GPS antenna, SMA male", shop: AliExpress, each: 8.00}
+  - {part: "LTE antenna 698-2700MHz, SMA male", shop: AliExpress, each: 12.00}
+  - {part: "u.FL to SMA female bulkhead pigtail with O-ring, 15cm x2", shop: AliExpress, each: 6.00}
+  - {part: "Finned heatsink 100x100x40mm, flat 5mm+ base", shop: AliExpress, each: 20.00}
+  - {part: "Thermal pad 1mm, 4 W/mK+", shop: AliExpress, each: 5.00}
+  - {part: "Solid aluminium block 20x20x50mm", shop: AliExpress, each: 5.00}
+  - {part: "Thermal paste small tube", shop: AliExpress, each: 3.00}
+  - {part: "Bootlace ferrule kit 0.5-6mm² with ratchet crimper", shop: AliExpress, each: 30.00}
+  - {part: "Heatshrink ring / spade / butt terminal kit 0.5-6mm²", shop: AliExpress, each: 25.00}
+  - {part: "Waterproof DT-style plug pairs (2, 3, 4 and 6 pin)", shop: AliExpress, each: 63.00}
+  - {part: "SN65HVD230 CAN chips, 10 pack", shop: AliExpress, each: 6.00}
+  - {part: "UV-black cable ties + adhesive P-clips", shop: AliExpress, each: 10.00}
+  - {part: "Pi 5 camera cable 200mm (PB Tech, 1 Dec, on backorder)", shop: PB Tech, each: 2.12}
+  - {part: "Raspberry Pi 27W USB-C power supply (PB Tech, 1 Dec)", shop: PB Tech, each: 24.90}
+  - {part: "Raspberry Pi micro HDMI to HDMI cable 1m (PB Tech, 1 Dec)", shop: PB Tech, each: 11.80}
+  - {part: "Raspberry Pi A2 SD card 128GB (PB Tech, 1 Dec)", shop: PB Tech, each: 47.32}

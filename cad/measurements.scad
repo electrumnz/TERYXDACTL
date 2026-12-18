@@ -88,6 +88,11 @@ bp_split_x = 60;        // cut line if too big; kept away from the frame cut so
 // How the back plate fixes to the Teryx. Measure the stock gauge cluster's
 // bolt holes (or wherever you will bolt it) relative to where you want the
 // centre of the new screen. List as many as you like.
+// From the 3D scan (docs/teryx-scan.md, about +-1 cm): the stock gauge is about
+// 135 x 100 mm, 20 mm right of the dash centre. The ignition key is only about
+// 40 mm past the left edge of a screen centred on the gauge, so think about
+// sliding the screen 20 to 25 mm right. The centre cubby (about 260 x 135 mm)
+// is straight under it. Bolt holes still need measuring on the vehicle.
 dash_holes   = [[-128, -80], [128, -80], [-128, 80], [128, 80]];  // GUESS
 // Keep these outside the screen's body (about +-110 x +-68) so the nuts can go
 // on the front of the back plate before the panel goes on.
@@ -148,6 +153,9 @@ M12V = 12.2;            // M12 breather vent plug (membrane vent)
 //   hence the module.
 //   CHECK on the real parts before printing.
 // ---------------------------------------------------------------------------
+// 2026-11-26: the DAC is now a small PCM5102 board (about 32 x 24 mm, AliExpress). The HAT-sized
+// space and standoffs below stay; the board goes on a small printed plate across the HAT standoffs
+// (or foam tape). Space not resized, so the box prints the same.
 // Audio DAC HAT off the Pi (2026-11-18, Sam): Raspberry Pi DAC+ (ex IQaudio DAC+,
 // PB Tech SEVRBP0313), 65 x 56.5 mm HAT, on 7 jumper leads from the Pi's header
 // (later from the AI HAT+ 2's stacking header), so the top of the Pi stays free. The box is dac_room wider on the right for it and everything that was in the

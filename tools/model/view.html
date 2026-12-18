@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Headless view of the parts model for tools/model/render.mjs (checks and screenshots). -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#20242a}</style>
+<script type="importmap">{"imports":{"three":"/teryx/web/vendor/three/three.module.min.js"}}</script></head>
+<body><script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "/teryx/web/vendor/three/GLTFLoader.js";
+const q = new URLSearchParams(location.search);
+const W = innerWidth, H = innerHeight;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x20242a);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 5, 4); scene.add(sun);
+const grid = new THREE.GridHelper(6, 60, 0x888833, 0x3a4048); scene.add(grid);
+const gltf = await new GLTFLoader().loadAsync(q.get("glb"));
+const root = gltf.scene; scene.add(root);
+const hide = (q.get("hide") || "").split(",").filter(Boolean);
+const only = (q.get("only") || "").split(",").filter(Boolean);
+root.traverse(o => {
+  const layer = o.userData && o.userData.layer;
+  if (layer && (hide.includes(layer) || (only.length && !only.includes(layer)))) o.visible = false;
+  if (layer === "bay" && !only.includes("bay")) o.visible = false;
+  if (q.get("xray") && o.isMesh && layer === "body") { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.15; o.material.depthWrite = false; }
+});
+const mixer = new THREE.AnimationMixer(root);
+const anim = q.get("anim");
+if (anim) {
+  const clip = gltf.animations.find(a => a.name === anim);
+  const act = mixer.clipAction(clip); act.play();
+  mixer.setTime(parseFloat(q.get("t") || "0") * clip.duration);
+}
+window.info = { anims: gltf.animations.map(a => [a.name, a.duration]), nodes: [] };
+root.traverse(o => { if (o.userData && o.userData.layer) window.info.nodes.push([o.name, o.userData.layer]); });
+const views = { iso: [[3.2, 2.2, 3.2], [0, 0.6, 0]], side: [[0, 0.7, 5], [0, 0.7, 0]], front: [[5, 0.7, 0], [0, 0.7, 0]],
+  top: [[0, 6, 0.001], [0, 0, 0]], rear: [[-5, 0.7, 0], [0, 0.7, 0]], bay: [[0.6, 1.9, 1.3], [-0.3, 0.42, 0]],
+  under: [[0.2, -2.5, 0.01], [0, 0.4, 0]], mtop: [[0.23, 2, 0.001], [0.23, 0, 0.07]], mside: [[0.23, 0, 2], [0.23, 0, 0.07]], mend: [[-2, 0, 0.07], [0.23, 0, 0.07]], corner: [[1.6, 0.6, 1.6], [0.96, 0.4, 0.5]], baytop: [[-0.3, 3, 0.001], [-0.3, 0.4, 0]] };
+const [pos, tgt] = views[q.get("view") || "iso"];
+const ortho = ["side", "front", "top", "rear", "under", "baytop", "mtop", "mside", "mend"].includes(q.get("view"));
+const z = parseFloat(q.get("zoom") || (q.get("view") === "baytop" ? "0.45" : q.get("view")?.startsWith("m") ? "0.3" : "1.7"));
+const cam = ortho ? new THREE.OrthographicCamera(-z * W / H, z * W / H, z, -z, 0.01, 50) : new THREE.PerspectiveCamera(35, W / H, 0.01, 50);
+cam.position.set(...pos); cam.lookAt(...tgt);
+if (["top", "baytop", "mtop"].includes(q.get("view"))) { cam.up.set(1, 0, 0); cam.lookAt(...tgt); }
+r.render(scene, cam);
+window.ready = true;
+</script></body></html>

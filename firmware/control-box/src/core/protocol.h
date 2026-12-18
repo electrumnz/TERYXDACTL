@@ -21,9 +21,10 @@
 #define CAN_ID_PICO_ACT       0x712u  // Pico -> Pi, 10 Hz
 #define CAN_ID_PICO_POWER     0x713u  // Pico -> Pi, 1 Hz
 #define CAN_ID_PICO_SET_ACK   0x714u  // Pico -> Pi, reply to every 0x704
-#define CAN_ID_PICO_REGEN     0x715u  // Pico -> Pi, 10 Hz, brake pedal regen (not sent yet)
+// 0x715 reserved: was PICO_REGEN (brake pedal regen, dropped 2026-11-19)
 #define CAN_ID_PICO_LOCK      0x716u  // Pico -> Pi, 10 Hz, vehicle lock state
 #define CAN_ID_PICO_LIGHTS2   0x717u  // Pico -> Pi, 10 Hz, PCA9685 lamp levels (4 bits each)
+#define CAN_ID_PICO_STEER     0x718u  // Pico -> Pi, 10 Hz, power steering state (eps.h, docs/power-steering-aqua.md)
 #define CAN_ID_PI_FW_UPDATE   0x71Fu  // Pi -> Pico, on demand (magic 0x5445)
 #define CAN_ID_BENCH          0x7E0u  // Simulator -> host build only
 
@@ -60,12 +61,14 @@ enum {
 
 // ---- 0x706 more lights ---------------------------------------------------------
 // [0] low beam [1] high beam [2] tail (0 = auto) [3] rear flood level (0 = full)
-// [4] trailer bar [5] beacon [6] show (SHOW_* in lights.h) [7] counter.
+// [4] trailer bar [5] beacon amber [6] bits 0-3 show (SHOW_* in lights.h), bits 4-5 flash
+// mode (FLASH_* in lights.h), bits 6-7 counter [7] beacon white.
 // ---- 0x717 lamp levels ------------------------------------------------------------
 // 15 x 4-bit levels in LP_* order (low nibble first), then the top nibble of byte 7:
 #define LIGHTS2_FLAG_SHOW_RUNNING 0x10u
 #define LIGHTS2_FLAG_SHOW_BLOCKED 0x20u
 #define LIGHTS2_FLAG_PWM_OK       0x40u
+#define LIGHTS2_FLAG_FLASH        0x80u   // beacon warning / full emergency running
 
 // ---- 0x702 drive --------------------------------------------------------------
 #define DRIVE_NO_CHANGE 0xFFu
@@ -103,21 +106,24 @@ enum {
     SET_TRAY_FULL_TRAVEL_MS = 19, // used for the tray % estimate
     SET_LOW_12V_MV = 20,
     SET_WINCH_TIMED_MAX_S = 21,   // longest timed pull the Pico will run
-    // Brake pedal regen (docs/brake-regen.md). Stored and acked only for now:
-    // the rules live in teryx/regen.py and get ported once the Shinegle is checked.
-    SET_BRAKE_REGEN_ON = 22,      // feature flag, 0 = off (default)
-    SET_BRAKE_REGEN_PCT = 23,     // strength, % of the Shinegle's max regen
-    SET_BRAKE_REGEN_START = 24,   // pedal travel % where regen starts
-    SET_BRAKE_REGEN_FULL = 25,    // pedal travel % where regen is full
-    SET_BRAKE_REGEN_FADE_KMH = 26,// fades to 0 below this speed
-    SET_BRAKE_REGEN_2WD_PCT = 27, // share allowed when not in 4WD
-    SET_BRAKE_PEDAL_MIN = 28,     // raw ADS1115 counts, pedal up
-    SET_BRAKE_PEDAL_MAX = 29,     // raw ADS1115 counts, pedal on the floor
+    // 22-29 reserved: were the brake pedal regen settings, dropped 2026-11-19
+    // (regen is left to the Shinegle). Don't reuse them: old saved settings may hold values there.
     // Safe drive changes (docs/drive-changes.md)
     SET_SHIFT_WAIT_MS = 30,       // how long a 4WD / diff request waits for the right speed, 0 = refuse at once
     SET_SHIFT_THROTTLE_HOLD = 31, // 1 = ask the Shinegle to hold throttle while a shift runs from a standstill
     // Sentry (docs/sentry.md)
     SET_SENTRY_MIN_12V_MV = 32,   // key off: keep the Pi on for sentry only while the 12V is above this
+    // Power steering, Aqua column (docs/power-steering-aqua.md). Defaults are guesses until the bench test.
+    SET_EPS_MODE = 33,            // 0 manual (relay off), 1 limp (no frames), 2 normal. Applies when stopped or key off
+    SET_EPS_FLOOR_KMH_X10 = 34,   // below this speed tell the ECU this one (lightest steering when crawling)
+    SET_EPS_SPEED_GAIN_PCT = 35,  // above the floor tell the ECU real speed x this %. Higher = firms up sooner
+    SET_EPS_MAX_KMH = 36,         // never tell the ECU more than this
+    SET_EPS_LISTEN = 37,          // 1 = expect the ECU to talk back, warn if it goes quiet
+    SET_EPS_SILENT_MS = 38,       // how long quiet counts as "no reply"
+    SET_EPS_RPM = 39,             // engine RPM we pretend to have
+    SET_EPS_WAKE_MS = 40,         // grace after power-on before judging the ECU
+    // Park brake interlock (docs/park-brake.md)
+    SET_PARK_INTERLOCK = 41,      // 1 = no drive while the park brake is on (relay 6 opens the pedal switch)
     SET_COUNT,
     SET_CMD_SAVE = 0xF0,          // write current settings to flash
     SET_CMD_DEFAULTS = 0xF1,      // go back to defaults (not saved until 0xF0)
@@ -170,6 +176,7 @@ enum { CB_STATE_BOOT = 0, CB_STATE_OK = 1, CB_STATE_DEGRADED = 2, CB_STATE_FAILS
 #define STATE_BIT_4WD_WAIT      0x10u   // b4 bit 4: a 4WD/2WD request is waiting for the right speed
 #define STATE_BIT_DIFF_WAIT     0x20u   // b4 bit 5: a diff lock request is waiting for the right speed
 #define STATE_BIT_THROTTLE_HOLD 0x40u   // b4 bit 6: throttle held while a shift runs from a standstill
+#define STATE_BIT_PARK_BLOCK    0x80u   // b4 bit 7: park brake on, drive blocked (relay 6 open)
 
 #define FLAG_WINCH_ARMED        0x01u   // b6
 #define FLAG_SPEED_VALID        0x02u
@@ -196,6 +203,12 @@ enum {
     FAULT_DIFF_OVERCURRENT = 13,
     FAULT_IO_BUS = 14,            // I2C expander or ADC not answering
 };
+
+// ---- 0x718 power steering ----------------------------------------------------------
+// [0] state (STEER_* in eps.h) low nibble, counter high nibble, [1] flags (STEER_F_*),
+// [2-3] i16 driver torque (raw from the ECU, 0 if not heard), [4-5] i16 steering angle
+// 0.1 deg (0 if not heard), [6] speed told to the ECU km/h (0xFF = no frames),
+// [7] ECU status byte (EPS_STATUS LKA_STATE, 0xFF = never heard).
 
 // Reject reasons, b5 low nibble. High nibble counts rejects (wraps at 16).
 // 0-7 match teryx/canbus/messages.py REJECT_REASON, 8+ added by the firmware.

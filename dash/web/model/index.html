@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0c0a07">
+  <title>Teryx 3D model</title>
+  <!-- Shows the latest output of the parts and physics build (data/manifest.json + the GLB it names).
+       Until that exists it shows the current bodywork (teryx.glb). See docs/model-viewer.md. -->
+  <link rel="stylesheet" href="model.css">
+  <script type="importmap">
+  { "imports": { "three": "../vendor/three/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <div id="view"></div>
+
+  <header class="top">
+    <div class="title"><b id="title">Teryx 3D model</b><small id="sub">Loading</small></div>
+    <div class="views" role="group" aria-label="Camera">
+      <button data-cam="iso" class="on">3D</button>
+      <button data-cam="side">Side</button>
+      <button data-cam="front">Front</button>
+      <button data-cam="rear">Rear</button>
+      <button data-cam="top">Top</button>
+    </div>
+  </header>
+
+  <aside class="panel" id="panel">
+    <button class="grab" id="grab" aria-label="Show or hide the panel"><span></span></button>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="layers" class="on">Parts</button>
+      <button role="tab" data-tab="fit">Motor fit</button>
+      <button role="tab" data-tab="play">Physics</button>
+      <button role="tab" data-tab="about">About</button>
+    </div>
+
+    <section data-pane="layers" class="pane on">
+      <div class="row">
+        <button id="all-on">All on</button>
+        <button id="all-off">All off</button>
+        <button id="xray" aria-pressed="false">See-through</button>
+      </div>
+      <ul class="list" id="layers"></ul>
+    </section>
+
+    <section data-pane="fit" class="pane">
+      <ul class="list" id="fit"></ul>
+      <p class="dim" id="fit-none" hidden>No motor fit results yet. They show up here once the parts build publishes them.</p>
+    </section>
+
+    <section data-pane="play" class="pane">
+      <ul class="list" id="clips"></ul>
+      <div class="player" id="player" hidden>
+        <div class="row">
+          <button id="play" class="big">Play</button>
+          <button id="loop" aria-pressed="true" class="on">Loop</button>
+          <select id="speed" aria-label="Speed">
+            <option value="0.25">1/4 speed</option><option value="0.5">1/2 speed</option>
+            <option value="1" selected>Normal</option><option value="2">2x</option>
+          </select>
+        </div>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Time">
+        <div class="dim" id="time">0.00 s</div>
+      </div>
+      <p class="dim" id="clips-none" hidden>Nothing to play yet. Suspension travel, tray lift and the physics runs show up here once the parts build publishes them.</p>
+    </section>
+
+    <section data-pane="about" class="pane">
+      <p id="note"></p>
+      <p class="dim" id="built"></p>
+      <p class="dim">Drag to spin, pinch or scroll to zoom, two fingers to move. Tap a part to see what it is.</p>
+    </section>
+  </aside>
+
+  <div class="pick" id="pick" hidden></div>
+  <div class="msg" id="msg">Loading the model</div>
+
+  <script type="module" src="model.js"></script>
+  <script src="../js/site-nav.js" defer></script>
+</body>
+</html>

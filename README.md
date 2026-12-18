@@ -6,7 +6,7 @@ control box does the safety-critical switching, and they talk over CAN.
 
 | Part | Where | Start here |
 |---|---|---|
-| Plan, IO list, wiring | `docs/` | [`io-list.md`](docs/io-list.md), [`wiring.md`](docs/wiring.md), whole-vehicle wiring [`docs/wiring/`](docs/wiring/README.md) from [`config/wiring.yaml`](config/wiring.yaml), [`bench-test.md`](docs/bench-test.md) |
+| Plan, IO list, wiring | `docs/` | [`io-list.md`](docs/io-list.md), [`wiring.md`](docs/wiring.md), whole-vehicle wiring [`docs/wiring/`](docs/wiring/README.md) from [`config/wiring.yaml`](config/wiring.yaml), [`bench-test.md`](docs/bench-test.md), and the system sim that tests the wiring with the real firmware: [`system-sim.md`](docs/system-sim.md) |
 | Test bench (fake Shinegle + control box) | `teryx/` | [`docs/TEST_ENVIRONMENT.md`](docs/TEST_ENVIRONMENT.md) |
 | Dash touch UI (Pi 5) | `dash/` | [`dash/README.md`](dash/README.md) |
 | Control box firmware (Pico 2) | `firmware/control-box/` | [`firmware/control-box/README.md`](firmware/control-box/README.md) |
@@ -15,15 +15,21 @@ control box does the safety-critical switching, and they talk over CAN.
 | Decoding the Shinegle CAN bus (sniffer + tools) | `firmware/can-sniffer/`, `teryx/decode/` | [`docs/shinegle-decode.md`](docs/shinegle-decode.md) |
 | Shinegle SG1202 controller: manual summary and J1 pinout | `docs/` | [`docs/shinegle-controller.md`](docs/shinegle-controller.md) |
 | Shinegle SG1810 programmer: manual copy (EN + CN), parameters, fault codes | `config/shinegle-*.yaml`, `teryx/shinegle_manual.py` | [`docs/shinegle-sg1810-programmer.md`](docs/shinegle-sg1810-programmer.md) |
-| Brake pedal regen (test feature, off by default) | `teryx/regen.py` | [`docs/brake-regen.md`](docs/brake-regen.md) |
+| Regen: left to the Shinegle, dash shows it on/off (brake pedal regen dropped) | `dash/web/js/regen.js` | [`docs/brake-regen.md`](docs/brake-regen.md) |
 | Ideas and open-source projects to learn from | `docs/` | [`inspiration.md`](docs/inspiration.md) |
 | What the AI HAT+ 2 could do, and is it worth it | `docs/` | [`ai-hat-ideas.md`](docs/ai-hat-ideas.md) |
 | 4G anti-theft: text it to find it, lock it or see the cameras | `dash/server/teryx_dash/remote.py` | [`docs/remote-access.md`](docs/remote-access.md) |
 | Sentry, dashcam and saved clips on a USB SSD | `dash/server/teryx_dash/sentry.py` | [`docs/sentry.md`](docs/sentry.md) |
 | Power steering kit (AliExpress vs SuperATV) and remote control (RC) mode | `docs/` | [`power-steering-rc.md`](docs/power-steering-rc.md) |
-| Power steering from a wrecked car (Prius / Kia Soul / Yaris column, run by the Pico) | `docs/`, `teryx/eps_toyota.py` | [`power-steering-wrecker.md`](docs/power-steering-wrecker.md) |
+| Power steering: Toyota Aqua column run by the Pico (code, guesses, bench test), and why a wrecker column | `docs/`, `teryx/eps_toyota.py`, `firmware/control-box/src/core/eps.c` | [`power-steering-aqua.md`](docs/power-steering-aqua.md), [`power-steering-wrecker.md`](docs/power-steering-wrecker.md) |
 
 Everything runs on a laptop with no Teryx attached, using the simulator.
+
+**Whole-Teryx simulator on your phone:** <https://electrumnz.github.io/TERYXDACTL/rig/>.
+The real dash with working buttons, on top of the real control box firmware, the wiring
+diagram, the Shinegle and the power steering, all running in the browser. A panel next to
+the screen is your hands and feet (key, pedals, F-N-R, wheel, switches, fuses, faults).
+On a laptop: `python -m teryx rig-web`. See [`docs/system-sim.md`](docs/system-sim.md).
 
 ## Quick start (any laptop: Windows, Mac or Linux)
 

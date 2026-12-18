@@ -541,6 +541,45 @@ def test_throttle_hold_only_from_a_standstill(b):
     assert b.cb.diff.moving and not b.cb.throttle_hold
 
 
+def test_park_brake_blocks_drive_never_on_the_move(b):
+    """Rule 11, same as test_park_interlock in the firmware tests (docs/park-brake.md)."""
+    cb = b.cb
+    cb.forced["in.park"] = True
+    b.run(0.1)
+    assert cb.park_block and status(b)["park_block"] == 1 and cb.relays()["drive.park_block"]
+    cb.forced["in.park"] = False
+    b.run(0.1)
+    assert not cb.park_block
+    b.speed = 15                # pulled on while rolling: not cut on the move
+    b.run(0.2)
+    cb.forced["in.park"] = True
+    b.run(0.2)
+    assert not cb.park_block
+    b.speed = 0                 # stopped: blocks, and stays on if it creeps
+    b.run(0.2)
+    assert cb.park_block
+    b.speed = 3
+    b.run(0.2)
+    assert cb.park_block
+    cb.settings["park_interlock"] = 0
+    b.run(0.1)
+    assert not cb.park_block
+
+
+def test_vehicle_honours_park_block():
+    from teryx.sim.vehicle import Vehicle
+    v = Vehicle()
+    v.inp.direction, v.inp.throttle = "forward", 0.5
+    v.park_block = True
+    for _ in range(50):
+        v.step(0.02)
+    assert v.speed_ms < 0.05
+    v.park_block = False
+    for _ in range(50):
+        v.step(0.02)
+    assert v.speed_ms > 0.5
+
+
 def test_vehicle_honours_throttle_hold():
     from teryx.sim.vehicle import Vehicle
     v = Vehicle()
@@ -572,3 +611,33 @@ def test_sentry_keeps_power_while_12v_ok(b):
     cb.forced["in.ignition"] = True
     b.run(0.5)
     assert not cb.sentry_flat
+
+
+# ---- Power steering (docs/power-steering-aqua.md), same rules as firmware eps.c
+
+def _steer(b):
+    return dict(b.cb.frames())["PICO_STEER"]
+
+
+def test_steering_wakes_then_ok(b):
+    assert M.STEER_STATE[_steer(b)["state"]] == "waking"
+    b.run(3.0)
+    s = _steer(b)
+    assert M.STEER_STATE[s["state"]] == "ok" and s["frames_on"] and s["told_kmh"] == 16
+    b.speed = 30
+    b.run(0.5)
+    assert _steer(b)["told_kmh"] == 30
+
+
+def test_steering_mode_waits_until_stopped(b):
+    b.speed = 20
+    b.run(0.5)
+    b.cb.on_frame("PI_SETTINGS", {"key": M.SETTING_KEYS["eps_mode"], "value": 0}, b.t)
+    b.run(0.5)
+    assert b.cb.eps_powered() and _steer(b)["mode_pending"]
+    b.speed = 0
+    b.run(0.5)
+    s = _steer(b)
+    assert not b.cb.eps_powered() and M.STEER_STATE[s["state"]] == "manual" and not s["mode_pending"]
+    outputs = dict(b.cb.frames())["PICO_OUTPUTS"]
+    assert not outputs["relays2"] & 1

@@ -78,7 +78,6 @@ Prices and links checked live: [`shopping-list.md`](shopping-list.md).
 | Power-hold relay (or use relay 8) | Lets the Pi shut down cleanly after key-off | – |
 | Spare Pico + MCP2515 module | USB CAN adaptor for sniffing the Shinegle in step 4 (`firmware/can-sniffer`, slcan + SavvyCAN GVRET) | $20 |
 | IMU (ICM-20948 or MPU-6050), optional | Roll / pitch gauge | $10 |
-| Brake regen parts, optional, **only once the Shinegle check passes**: Hall angle sensor for the pedal pivot, 2nd ADS1115, divider resistors, opto + RC filter if the Shinegle wants an analogue signal | Brake pedal regen ([`brake-regen.md`](brake-regen.md)) | $150–250 |
 | Carlinkit CPC200-CCPA (or Autokit) USB adapter, optional | CarPlay and Android Auto on the dash ([`audio.md`](audio.md)) | $80–150 |
 | USB DAC or I2S DAC HAT, 12V marine amp, marine speakers, optional | Sound: the Pi feeds the amp, no head unit ([`audio.md`](audio.md)) | $350–1500 |
 
@@ -103,10 +102,10 @@ Prices and links checked live: [`shopping-list.md`](shopping-list.md).
 | GP13 | PWM | BTS7960 #3 (tray) RPWM |
 | GP14 | PWM | BTS7960 #3 LPWM |
 | GP15 | Out | BTS7960 #3 R_EN + L_EN |
-| GP16 | PWM | Front bar 1 (far left) MOSFET |
-| GP17 | PWM | Front bar 2 (inner left) MOSFET |
-| GP18 | PWM | Front bar 3 (inner right) MOSFET |
-| GP19 | PWM | Front bar 4 (far right) MOSFET |
+| GP16 | PWM | Front bar 1 (top) MOSFET |
+| GP17 | PWM | Front bar 2 (2nd down) MOSFET |
+| GP18 | PWM | Front bar 3 (3rd down) MOSFET |
+| GP19 | PWM | Front bar 4 (bottom) MOSFET |
 | GP20 | PWM | Interior 7" bar MOSFET |
 | GP21 | IRQ in | MCP23017 INTB (inputs changed) |
 | GP22 | SPI CS out | Steering CAN board (MCP2515 #2) chip select. ADS1115 ALERT left free, "ready" is read over I2C |
@@ -123,10 +122,10 @@ so the wiring doesn't change. Effects (strobe, chase) still work.
 
 | ID | Output | Driver | Pico control | Fuse | Notes |
 |---|---|---|---|---|---|
-| `light.front_1` | Front bar 1 (far left) | MOSFET ch1 | GP16 PWM | 10A | Dimmable **TBC** |
-| `light.front_2` | Front bar 2 (inner left) | MOSFET ch2 | GP17 PWM | 10A | |
-| `light.front_3` | Front bar 3 (inner right) | MOSFET ch3 | GP18 PWM | 10A | |
-| `light.front_4` | Front bar 4 (far right) | MOSFET ch4 | GP19 PWM | 10A | |
+| `light.front_1` | Front bar 1 (top) | MOSFET ch1 | GP16 PWM | 10A | Dimmable **TBC** |
+| `light.front_2` | Front bar 2 (2nd down) | MOSFET ch2 | GP17 PWM | 10A | |
+| `light.front_3` | Front bar 3 (3rd down) | MOSFET ch3 | GP18 PWM | 10A | |
+| `light.front_4` | Front bar 4 (bottom) | MOSFET ch4 | GP19 PWM | 10A | |
 | `light.interior` | Interior 7" bar | MOSFET ch5 | GP20 PWM | 5A | |
 | `light.rear` | Rear / reverse pods (pair) | Relay 1 | MCP23017 A0 | 10A | Auto on in reverse |
 | `trailer.tail` | Trailer tail lights | Relay 2 | MCP23017 A1 | 5A | On with any front light |
@@ -157,7 +156,7 @@ shifter. **TBC** on the bench.
 | `in.tray_up` | Tray up limit | B4 | Normally closed |
 | `in.winch_remote` | Winch being run by hand: handheld remote, or either hidden hand switch | B5 | All of them diode-OR'd into this one input. The dash shows "by hand", counts it towards winch motor heat, and the Pico won't let the dash drive the winch while it's on |
 | `in.park` | Parking brake pedal switch | B6 | The stock Teryx has one (it lights the red parking brake light in the meter). Tap that wire. Ground or 12V switching **TBC** |
-| `in.trailer` | Trailer plugged in | B7 | Reed switch in the 7-pin socket (Narva 82043BL type, see [`cameras.md`](cameras.md)). Shows the trailer camera. Was the spare input |
+| `in.trailer` | Trailer plugged in | 2nd MCP23017 (0x21) B0 | Reed switch in the 7-pin socket (Narva 82043BL type, see [`cameras.md`](cameras.md)). Shows the trailer camera. Moved off MCP1 B7 on 19 Nov: newer MCP23017 datasheets (rev D on) say GPA7/GPB7 are output only. The firmware still reports it as bit 7 |
 
 ### Analogue
 | ID | Input | Where | Scaling |
@@ -167,8 +166,6 @@ shifter. **TBC** on the bench.
 | `an.4wd_current` | BTS7960 #2 current | ADS1115 A2 | IS pins diode-OR'd, 1k to ground |
 | `an.tray_current` | BTS7960 #3 current | ADS1115 A3 | Same as above |
 | `an.diff_current` | BTS7960 #1 current | Pico GP28 | Same as above |
-| `an.brake_pedal` | Brake pedal position (Hall angle sensor, 0.5–4.5 V) | 2nd ADS1115 (addr 0x49) A0 | Divider 10k/20k so 4.5 V reads 3.0 V. Calibrate up/floor points (settings 28/29). Only needed for brake regen, see [`brake-regen.md`](brake-regen.md) |
-| `an.brake_pressure` | Brake line pressure, optional | 2nd ADS1115 A1 | 0.5–4.5 V transducer, same divider. Optional cross-check for the pedal sensor |
 
 ### From the Shinegle controller (CAN, to be decoded)
 Expected values, all **TBC** once we record the bus with the Shinegle dash
@@ -191,7 +188,7 @@ and programmer plugged in.
 | ID | Input | How |
 |---|---|---|
 | `pi.touch` | Touch screen | USB |
-| `pi.camera` | Cameras | Front: Camera Module 3 on ribbon port 1. Rear + trailer (+ cabin later): CVBS into an ADV7280-M board on ribbon port 2. See `cameras.md` |
+| `pi.camera` | Cameras | All car cameras in CVBS/PAL into one ADV728x-M video board on the ribbon port: rear (input 0), trailer (1), cabin later (2), front (3). One live at a time. See `cameras.md` |
 | `pi.imu` | Roll / pitch | MPU-6050 on the Pi's I2C (GPIO2/3), read by `dash/server/teryx_dash/imu.py` |
 | `pi.gps` | Position / speed backup | The A7670SA 4G board's own GPS, read by `dash/server/teryx_dash/remote.py`, see `shopping-list.md` 4b |
 
@@ -216,14 +213,14 @@ and programmer plugged in.
 | 0x711 | Pico → Pi | 10 Hz | Outputs: b0 relay bits, b1–5 light levels (u8 ×5), b6 active light effect, b7 second relay board (bit 0 power steering on, bit 1 drive lock) |
 | 0x712 | Pico → Pi | 10 Hz | Actuators: b0 diff %, b1 4WD state, b2 tray state, b3–5 currents (u8 ×3, 0.1A), b6 tray estimated % (from run time), b7 diff target % |
 | 0x713 | Pico → Pi | 1 Hz | 12V aux (u16, mV), Pico temp (i8) |
-| 0x715 | Pico → Pi | 10 Hz | Brake regen: pedal % (u8), regen request % (u8), state + limit (nibbles), pedal raw (u16), brake light bit. See [`brake-regen.md`](brake-regen.md) |
+| 0x715 | | | Reserved (was brake pedal regen, dropped 2026-11-19) |
 | 0x71F | Pi → Pico | on demand | Firmware update request (Pico reboots to bootloader) |
 
 **Fault flag bits (0x710 b1–2):** 0 dash link lost, 1 speed unknown,
 2 4WD timeout, 3 4WD overcurrent, 4 diff timeout, 5 diff pot stuck,
 6 tray timeout, 7 tray overcurrent, 8 tray limit switch, 9 winch interlock,
 10 low 12V, 11 Pico hot, 12 watchdog reset, 13 diff overcurrent, 14 IO bus,
-15 brake pedal sensor (only while brake regen is on).
+15 reserved.
 
 The Shinegle's own messages are read by **both** the Pi (for the screen) and
 the Pico (for speed interlocks).
@@ -276,13 +273,9 @@ All limits are adjustable in settings, with these defaults:
    On boot every output starts **off**.
 10. **Every output fused.** Winch motor cable gets its own breaker at the
     battery, sized to the winch (usually 250–300A for a 5000lb).
-11. **Brake pedal regen (test feature, off by default):** the first part of
-    the brake pedal asks the Shinegle for regen. The hydraulic brakes are
-    never touched. No regen if the pedal sensor is out of range or disagrees
-    with the brake switch (latched fault), if speed is unknown, out of
-    forward, throttle on, or the battery is nearly full. Fades out under
-    5 km/h, cut to 60% when not in 4WD. Full rules and what still has to be
-    checked on the Shinegle: [`brake-regen.md`](brake-regen.md).
+11. **Regen is left to the Shinegle.** The brake pedal is standard and the
+    control box doesn't touch regen. The dash only shows when it's happening
+    (the battery teeth glow green). See [`brake-regen.md`](brake-regen.md).
 
 ---
 
@@ -308,10 +301,9 @@ Wiring detail: [`docs/wiring.md`](wiring.md).
 - [ ] Shinegle reverse signal: CAN or a wire?
 - [x] 12V battery: yes, kept after the conversion
 - [ ] DC-DC converter rating
-- [x] 5V buck converter rating: Pi on the Pololu D36V50F5 (5.5 A), owned 5 A buck for the rest
+- [x] 5V buck converter rating: Pi + 4G board on a potted 12/24 V to 5 V 10 A buck (19 Nov, replaced the Pololu D36V50F5), owned 5 A buck for the control box
 - [ ] Relay board works off 3.3V logic? (Pico drives it through the MCP23017; check on the bench)
 - [ ] Trailer indicators wanted? (Teryx has none stock; would need 2 more outputs)
-- [ ] Brake pedal regen: does the Shinegle take a brake/regen input (analogue, switch or CAN)? Checklist in [`brake-regen.md`](brake-regen.md)
 
 
 ## Winch hand switches and motor heat

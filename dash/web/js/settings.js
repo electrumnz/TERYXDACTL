@@ -5,12 +5,13 @@
 import { FEATURE_DEFAULTS } from "./features.js";
 import { CAMP_DEFAULTS } from "./fun/campcalc.js";
 import { NIGHT_CABIN_DEFAULTS } from "./nightcabin.js";
+import { BAR_PRESET_DEFAULTS } from "./barstack.js";
 
 export const LIGHTS = [
-  { id: "light.front_1", name: "Bar 1", where: "Front far left", dimmable: true },
-  { id: "light.front_2", name: "Bar 2", where: "Front inner left", dimmable: true },
-  { id: "light.front_3", name: "Bar 3", where: "Front inner right", dimmable: true },
-  { id: "light.front_4", name: "Bar 4", where: "Front far right", dimmable: true },
+  { id: "light.front_1", name: "Bar 1", where: "Grille, top", dimmable: true },
+  { id: "light.front_2", name: "Bar 2", where: "Grille, 2nd down", dimmable: true },
+  { id: "light.front_3", name: "Bar 3", where: "Grille, 3rd down", dimmable: true },
+  { id: "light.front_4", name: "Bar 4", where: "Grille, bottom", dimmable: true },
   { id: "light.interior", name: "Interior", where: "7\" cab bar", dimmable: true },
 ];
 
@@ -25,10 +26,15 @@ export const DEFAULTS = {
   tilt: { rollWarn: 25, rollBad: 32, pitchWarn: 28, pitchBad: 35 },   // degrees, for the tilt alerts
   service: { dueKm: 0 },    // service reminder light at this odometer reading, 0 = off
   powerMaxKw: 10,          // scale of the power bar (7.5 kW motor, peaks above)
-  regenMaxKw: 4,
+  regenFrom: "throttle",   // how the dash spots regen: throttle (moving + throttle at rest) | current (amps back into the pack). See regen.js
   cells: 24,               // for a voltage-based battery % if the Shinegle doesn't send one (72V pack, TBC)
   lights: Object.fromEntries(LIGHTS.map((l) => [l.id, { name: l.name, dimmable: l.dimmable }])),
   nightCabin: { ...NIGHT_CABIN_DEFAULTS },   // Night mode fades the cabin light to this % (nightcabin.js)
+  // Front bars (barstack.js): Low / Med / High are saved levels for the 4 bars ("Save as" in
+  // the Each bar menu changes them). barOrder is the order the one slider fills them in:
+  // top (1 2 3 4), bottom (4 3 2 1) or middle (2 3 1 4).
+  barPresets: structuredClone(BAR_PRESET_DEFAULTS),
+  barOrder: "top",
   lightPresets: {
     trail: { "light.front_1": 0, "light.front_2": 255, "light.front_3": 255, "light.front_4": 0 },
     work:  { "light.front_1": 255, "light.front_2": 255, "light.front_3": 255, "light.front_4": 255 },
@@ -45,14 +51,19 @@ export const DEFAULTS = {
     trailerDetect: "either",
     reverseView: "single",  // reverse pops up one big camera ("single") or the combined view ("combo")
     current: "rear",       // last camera picked on the Cameras screen ("combo" = the combined view)
+    // Combined view: the video board shows one camera at a time. 0 = the live one follows what
+    // you're doing (front driving forward, rear or trailer in reverse) and you tap to swap.
+    // 3, 5 or 10 = take turns every that many seconds (not in reverse).
+    comboCycle: 0,
     // One entry per camera (see CAMS in screens/camera.js). No USB cameras (docs/cameras.md):
-    // v4l2Device is "csi0" for the Pi Camera Module 3 on the first ribbon port, or "adv:N" for
-    // input N of the analogue video board on the second ribbon port (rear 0, trailer 1, cabin 2).
-    // Both come through the server stream. deviceId is only for a browser camera on the bench.
+    // all four are car cameras (CVBS/PAL) on the analogue video board on the ribbon port, and
+    // v4l2Device "adv:N" is its input N (rear 0, trailer 1, cabin 2, front 3). "csi0"/"csi1" (a
+    // Pi ribbon camera) still works. All come through the server stream. deviceId is only for a
+    // browser camera on the bench.
     // Rear cameras are usually mirrored so left is left.
     cams: {
       rear:    { fitted: true,  name: "Rear",    deviceId: "", v4l2Device: "adv:0", mirror: true,  guides: true },
-      front:   { fitted: true,  name: "Front",   deviceId: "", v4l2Device: "csi0", mirror: false, guides: false },
+      front:   { fitted: true,  name: "Front",   deviceId: "", v4l2Device: "adv:3", mirror: false, guides: false },
       trailer: { fitted: false, name: "Trailer", deviceId: "", v4l2Device: "adv:1", mirror: true,  guides: true },
       // Small analogue camera looking at the seats, on the video board's spare input (later).
       // Takes the face shot when someone tries the key while locked.
@@ -99,12 +110,14 @@ function merge(a, b) {
   return out;
 }
 
-/** Older settings files had one camera (camera.deviceId, .mirror, .guides, .v4l2Device). Those are the rear camera now. */
+/** Older settings files had one camera (camera.deviceId, .mirror, .guides, .v4l2Device). Those are the rear camera now.
+ *  Before 26 Nov the front was a Pi Camera Module 3 on csi0; it's a car camera on video board input 3 now. */
 export function migrate(v) {
   const c = v.camera || {};
   for (const k of ["deviceId", "mirror", "guides", "v4l2Device"]) {
     if (k in c) { if (c[k] !== "" && c[k] != null) c.cams.rear[k] = c[k]; delete c[k]; }
   }
+  if (c.cams && c.cams.front && c.cams.front.v4l2Device === "csi0") c.cams.front.v4l2Device = "adv:3";
   return v;
 }
 

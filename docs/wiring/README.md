@@ -1,71 +1,40 @@
 # Teryx wiring (made from `config/wiring.yaml`)
 
-Don't edit this file or the SVGs here. Edit [`config/wiring.yaml`](../../config/wiring.yaml), then run
+Don't edit this file or schematic.json here. Edit [`config/wiring.yaml`](../../config/wiring.yaml), then run
 `python -m teryx wiring`. A test fails if they get out of step, and it also checks the wiring
 itself: every fused feed has a fuse, wires are thick enough for their fuse, no 12 V or 72 V
 wire lands on a 3.3 V pin, each CAN bus has exactly two 120 ohm ends, the Pico pins match
 `config/io-map.yaml`, and the Pi's PCIe port and header stay free for the AI HAT+ 2.
 
 Why things are wired this way (power hold, diodes, CAN rules): [`docs/wiring.md`](../wiring.md).
-Viewer with search: [`index.html`](index.html), also online at
-<https://electrumnz.github.io/TERYXDACTL/wiring/>.
+The drawing: one big schematic of the whole Teryx on a pan and zoom grid, online at
+<https://electrumnz.github.io/TERYXDACTL/wiring/> (or open [`index.html`](index.html) through any
+web server). It's laid out from [`schematic.json`](schematic.json) by [`sld.js`](sld.js) with ELK
+(elkjs, EPL-2.0, unchanged copy in [`vendor/`](vendor/)). The simulator page links to it and lights
+up the live wires.
 
-**94 devices, 327 wires.** By status: 19 from_manual, 3 confirmed, 263 planned, 38 tbc, 4 placeholder.
+**97 devices, 377 wires.** By status: 18 from_manual, 3 confirmed, 300 planned, 52 tbc, 4 placeholder.
 Nothing has been checked on the real Teryx yet.
 
 Wire sizes follow the conservative table in the YAML (from
 [speedingparts.eu](https://info.speedingparts.eu/what-cable-size-should-you-use-in-a-12v-automotive-system),
 runs up to about 5 m). Go one size up for bundled or hot runs.
 
-## Sheets
+## Systems on the drawing
 
-### Traction: 72 V pack, controller, motor, DC-DC
-
-![hv](sheet-hv.svg)
-
-### Shinegle low voltage: key, F-N-R, throttle, sensors, programmer
-
-![sg](sheet-sg.svg)
-
-### 12 V power: battery, fuses, key, dash rail, bucks
-
-![power](sheet-power.svg)
-
-### Grounds (chassis, star point)
-
-![ground](sheet-ground.svg)
-
-### CAN buses: main Teryx bus and the steering bus
-
-![can](sheet-can.svg)
-
-### Control box inside: Pico 2 and its boards
-
-![logic](sheet-logic.svg)
-
-### 12 V signals into the control box (opto board)
-
-![inputs](sheet-inputs.svg)
-
-### Lights
-
-![lights](sheet-lights.svg)
-
-### Winch
-
-![winch](sheet-winch.svg)
-
-### Drive: 4WD, diff lock, tray, power steering
-
-![drive](sheet-drive.svg)
-
-### Trailer plug and trailer camera
-
-![trailer](sheet-trailer.svg)
-
-### Dash computer: Pi 5, screen, cameras, USB, audio
-
-![dash](sheet-dash.svg)
+1. Traction: 72 V pack, controller, motor, DC-DC (10 wires)
+2. 12 V power: battery, fuses, key, dash rail, bucks (25 wires)
+3. Grounds (chassis, star point) (1 wires)
+4. Shinegle low voltage: key, F-N-R, throttle, sensors, programmer (19 wires)
+5. Winch (20 wires)
+6. Lights (85 wires)
+7. Drive: 4WD, diff lock, tray, power steering (39 wires)
+8. Trailer plug and trailer camera (24 wires)
+9. Control box inside: Pico 2 and its boards (52 wires)
+10. 12 V signals into the control box (opto board) (18 wires)
+11. CAN buses: main Teryx bus and the steering bus (8 wires)
+12. RC box: steering by remote (fake torque sensor) (37 wires)
+13. Dash computer: Pi 5, screen, cameras, USB, audio (39 wires)
 
 ## Things to check or photograph on the Teryx
 
@@ -75,6 +44,7 @@ runs up to about 5 m). Go one size up for bundled or hot runs.
 - [ ] **DC-DC converter 72 V to 12 V** (DCDC): DC-DC label (amps out), where its 72 V feed comes from, and whether it is isolated (does its 12 V negative join the pack negative?)
 - [ ] **Shinegle kit key switch** (KIT_KEY): Is the kit key the same switch as the Teryx key? Meter what voltage reaches J1-1 with the key on (12 V or 72 V)
 - [ ] **Blade fuse block** (FB): Check the 12-way's rating (want 30 A per way, about 100 A total, a cover). Read the front bar labels. Each pair (1+4, 2+3) must draw under about 12 A together (about 140 W) to share a 15 A fuse. If not, give each bar its own 10 A again
+- [ ] **Potted 5 V 10 A buck (12/24 V in)** (PI_BUCK): Measure its output on the bench under load: 5.0-5.25 V. The Pi flags low voltage below about 4.6 V
 - [ ] **Screen 12 V supply** (SCREEN_PSU): Read the label on the screen's power brick (volts and amps)
 - [ ] **16-ch relay board, channels 1-8** (RELAYS): Does the relay board click from 3.3 V logic? Active high or low? Relays are SRD-05VDC type, 10 A at 28-30 V DC. Keep each load under about 7 A. Nothing on the relays gets near that now the floods are on the MOSFET board (relay 1 only feeds the trailer reversing lamp)
 - [ ] **16-ch relay board, channels 9-16 (2 used, 6 spare)** (RELAYS2): Relay 10 is rated 30 V DC. If the Shinegle KSI turns out to be 72 V (see KIT_KEY), swap relay 10 for one rated 80 V DC or more
@@ -87,12 +57,14 @@ runs up to about 5 m). Go one size up for bundled or hot runs.
 - [ ] **2WD/4WD actuator** (ACT_4WD): Is the stock electric 4WD actuator still on the front diff, and is the dash 2WD/4WD switch still wired to it? Photo its plug
 - [ ] **Brake light switch (stock)** (BRAKE_SW): Find the brake light switch's two wires and meter them. Feed one from the 6-way (way 6), the other is OUT. If the stock loom still feeds the switch, cut that feed so it's only on our fuse. The switch now carries both brake filaments plus the trailer stop lamps (about 8 A with bulbs): if its contacts look small, put a 12 V automotive relay after it
 - [ ] **Parking brake switch (stock)** (PARK_SW): Find the parking brake switch wire at the meter plug. Does it switch ground or 12 V?
-- [ ] **Toyota Aqua EPS ECU (89650-52B51)** (EPS_ECU): Photo both EPS ECU plugs (pin numbers and wire colours) when the column is picked up
-- [ ] **Aqua steering column (motor + torque sensor)** (EPS_COL): Measure the space from the steering wheel to where the Teryx shaft goes to the rack
+- [ ] **Toyota Aqua EPS ECU (89650-52B51)** (EPS_ECU): Photo both EPS ECU sockets (pin numbers) and the power plug's wire colours
+- [ ] **Aqua steering column (motor + torque sensor)** (EPS_COL): Measure the space from the steering wheel to where the Teryx shaft goes to the rack. Meter TRQ1/TRQ2 at centre, hard left and hard right effort (Toyota: about 2.5 V centre, the two moving in opposite directions)
+- [ ] **AS5600 magnetic angle sensor + magnet** (RC_ANGLE): Fit check: magnet centred over the chip, 1-2 mm gap (spec 0.5-3 mm), gear backlash small enough to hold centre
 - [ ] **7-pin flat trailer socket (Narva 82043BL, reed switch)** (TRAILER): Which way does the Narva reed switch switch, and what triggers it?
-- [ ] **Analogue video to camera-ribbon (CSI) board, ADV7280-M (rear + trailer)** (TCAM_DONGLE): Confirm the board works on the Pi 5 (dtoverlay=adv728x-m,adv7280m=1); set each AHD camera to CVBS/PAL (OSD menu or mode wire)
+- [ ] **Analogue video to camera-ribbon (CSI) board, ADV728x-M (front + rear + trailer, cabin later)** (TCAM_DONGLE): Count the video inputs on the board (need 3, 4 with the cabin cam). Confirm it works on the Pi 5 (dtoverlay=adv728x-m,adv7280m=1); set each camera to CVBS/PAL, not AHD (OSD menu, button or mode wire)
 - [ ] **Glove box USB-C charger (RC phone)** (GLOVE_USB): Pick a 12 V USB-C PD panel socket (waterproof cap, about 20-30 W)
 - [ ] **Rear camera (200 degree, Sam's)** (CAM_REAR): Rear camera: AHD with a CVBS mode? Photo its plug and label
+- [ ] **Front camera (12 V car camera, Sam's best of the 3)** (CAM_FRONT): Front camera: CVBS (PAL) or AHD with a CVBS mode? Photo its plug and label
 
 Wires marked TBC, with what's unknown:
 
@@ -104,17 +76,24 @@ Wires marked TBC, with what's unknown:
 - G27 HEAD_L.GND to GND_STAR.G: Stock earth, keep it if it's good
 - C01 SG1202.CAN_H to PICO_CAN.CANH: Twisted pair. CAN is optional on the SG1202, check it's fitted. Bit rate TBC (try 250k then 500k)
 - I03 FNR.R to OPTO.IN3: The F-N-R switch is on the Shinegle key line. If J1-1 runs at 72 V, this needs a 72 V rated input, not the 12 V opto
-- I10 WINCH_SOL.COIL_IN to OPTO.IN6: Remote taps: only if the remote's own lines can be reached. TBC
+- I10 WINCH_SOL.REM_IN to OPTO.IN6: Remote tap, on the remote's own line before its diode (WN21). Not on COIL_IN: that would also see relay 4 and make the Pico stop its own pull
+- I16 WINCH_SOL.REM_OUT to OPTO.IN6: Remote tap, out side
 - I11 PARK_SW.OUT to OPTO.IN7: If the switch grounds, wire the opto input the other way round
 - LT63 FB2.F6 to BRAKE_SW.IN: Brake switch feed, always live
 - WN19 WINCH_SOL.COIL_IN to WINCH_SOL.GND: Across the coil, at the solenoid box, unless the box already has one. Stops the coil's kick arcing the relay contacts and spiking the 12 V
+- WN21 WINCH_SOL.REM_IN to WINCH_SOL.COIL_IN: Inside the solenoid box: cut the remote socket's in wire off the coil and rejoin it through this diode
 - D33 EPS_ECU.MOTOR to EPS_COL.MOTOR: Toyota's own plug, keep it from the wrecker
+- RC23 EPS_COL.TRQ1 to RC_REL.NC1: Cut into Toyota's torque sensor lead; twisted with TRQ2
+- RC32 RC_ANGLE.OUT to RC_ADC.A2: Screened lead from the column
 - T05 BRAKE_SW.OUT to TRAILER.P6_STOP: Trailer brake lights still work with the control box off
 - T06 RELAYS.NO1 to TRAILER.P2_REV: Reversing pin. Relay 1 follows the rear floods, so trailer reverse lights come on with them
 - X03 CAM_REAR.VID to TCAM_DONGLE.VID_R: Shielded video lead, soldered
 - X05 RELAYS.NO7 to CAM_REAR.V12: 2 A inline fuse. On with the key, like the trailer camera
 - G34 CAM_REAR.GND to GND_STAR.G: Or a good chassis earth near the camera
 - X04 TCAM_DONGLE.CSI to PI5.CSI1: Camera ribbon, 2nd port
+- X11 CAM_FRONT.VID to TCAM_DONGLE.VID_F: Shielded video lead to video board input 3, soldered
+- X12 RELAYS.NO7 to CAM_FRONT.V12: 2 A inline fuse. On with the key, like the rear camera
+- G61 CAM_FRONT.GND to GND_STAR.G: Or a good chassis earth near the camera
 
 ## Fuse block
 
@@ -169,7 +148,7 @@ Fuses not in the block (inline, at the battery or on a board):
 | T07 | 2 A | RELAYS.NO7 | TCAM_PLUG.V12 |
 | T08 | 2 A | TCAM_PLUG.V12 | CAM_TRAILER.V12 |
 | X05 | 2 A | RELAYS.NO7 | CAM_REAR.V12 |
-| P21 | 2 A | RAIL.BUS | MODEM_BUCK.VIN |
+| X12 | 2 A | RELAYS.NO7 | CAM_FRONT.V12 |
 
 ## Wire schedule
 
@@ -200,7 +179,8 @@ Fuses not in the block (inline, at the battery or on a board):
 | S07 | SG1202.J1-25 | THROTTLE.V12 |  |  |  | from_manual |  |
 | S08 | THROTTLE.WIPER | SG1202.J1-16 |  |  |  | from_manual |  |
 | S09 | THROTTLE.GND | SG1202.J1-18 |  |  |  | from_manual |  |
-| S10 | THROTTLE.SW | SG1202.J1-9 |  |  |  | from_manual |  |
+| S10 | THROTTLE.SW | RELAYS.COM6 |  |  |  | planned | Pedal switch wire cut and run through relay 6 (park brake interlock, docs/park-brake.md) |
+| S10b | RELAYS.NC6 | SG1202.J1-9 |  |  |  | planned | NC contact: relay off = pedal switch works as normal, so a dead control box never strands you. Relay on (park brake on) = Shinegle sees the pedal as up, no drive |
 | S11 | SG1202.J1-25 | MOTOR.SPD_12V |  |  |  | from_manual | Speed sensor plugs J6/J7 |
 | S12 | MOTOR.SPD_A | SG1202.J1-31 |  |  |  | from_manual |  |
 | S13 | MOTOR.SPD_B | SG1202.J1-32 |  |  |  | from_manual |  |
@@ -234,8 +214,7 @@ Fuses not in the block (inline, at the battery or on a board):
 | P17 | RAIL.BUS | AMP.REM | 0.5 mm² | 2 A |  | planned (optional) | Remote turn-on, goes off with the rail |
 | P18 | DCDC.out_pos | BAT12.pos |  |  |  | tbc | DC-DC charge lead. Size and fuse depend on its rating |
 | P19 | BAT12.pos | EPS_ECU.B+ | 10 mm² | 60 A |  | planned (optional) | Own 60 A fuse and cable straight to the battery (Toyota fuses the Prius EPS at 60 A) |
-| P21 | RAIL.BUS | MODEM_BUCK.VIN | 0.5 mm² | 2 A |  | planned (optional) | 2 A inline fuse |
-| P22 | MODEM_BUCK.VOUT | MODEM_4G.V | 0.5 mm² |  |  | planned (optional) | Soldered lead to the V pin |
+| P22 | PI_BUCK.VOUT | MODEM_4G.V | 0.5 mm² |  |  | planned (optional) | Soldered lead to the V pin, from the Pi buck |
 
 ### Grounds (chassis, star point)
 
@@ -270,13 +249,35 @@ Fuses not in the block (inline, at the battery or on a board):
 | G17 | WINCH_SOL.GND | BAT12.neg | 35 mm² |  |  | planned | Winch return straight to the battery, cable from the winch kit |
 | G37 | RELAYS.GND | PICO_BUCK.GND | 0.5 mm² |  |  | planned | Relay coil return (JD-VCC side) |
 | G38 | RELAYS2.GND | PICO_BUCK.GND | 0.5 mm² |  |  | planned (optional) |  |
+| G39 | MCP1.GND | PICO.GND |  |  |  | planned | Logic ground. Without it the board has no ground and never answers on I2C |
+| G40 | MCP2.GND | PICO.GND |  |  |  | planned |  |
+| G41 | ADS1.GND | PICO.GND |  |  |  | planned | Also the diff pot's low end (D10) |
+| G42 | PCA.GND | PICO.GND |  |  |  | planned |  |
+| G43 | PICO_CAN.GND | PICO.GND |  |  |  | planned |  |
+| G44 | EPS_CAN.GND | PICO.GND |  |  |  | planned (optional) |  |
+| G45 | OPTO.GND | PICO.GND |  |  |  | planned | 3.3 V side only. COM12 (12 V side) stays on the chassis ground (G19), so the opto still isolates |
+| G46 | BTS1.GND | PICO.GND |  |  |  | planned | BTS7960 logic header ground, so the Pico's PWM has a reference. B- carries the load current |
+| G47 | BTS2.GND | PICO.GND |  |  |  | planned |  |
+| G48 | BTS3.GND | PICO.GND |  |  |  | planned |  |
+| G49 | BTS4.GND | PICO.GND |  |  |  | planned |  |
+| G50 | BTS5.GND | PICO.GND |  |  |  | planned |  |
+| G51 | BTS6.GND | PICO.GND |  |  |  | planned |  |
+| G52 | BTS7.GND | PICO.GND |  |  |  | planned |  |
+| G53 | BTS8.GND | PICO.GND |  |  |  | planned |  |
+| G54 | BTS9.GND | PICO.GND |  |  |  | planned |  |
+| G55 | PI_CAN.GND | PI5.GND |  |  |  | planned | Header ground pin, with the CAN board's other leads |
+| G56 | RC_CAN.GND | RC_PICO.GND |  |  |  | planned (optional) |  |
+| G57 | RC_LVL.GND | RC_PICO.GND |  |  |  | planned (optional) |  |
+| G58 | RC_DAC.GND | RC_PICO.GND |  |  |  | planned (optional) |  |
+| G59 | RC_ADC.GND | RC_PICO.GND |  |  |  | planned (optional) |  |
+| G60 | RC_REL.GND | RC_PICO.GND |  |  |  | planned (optional) |  |
 | G19 | OPTO.COM12 | GND_STAR.G | 0.5 mm² |  |  | planned | 12 V side ground of the opto board |
 | G20 | TRAILER.P3_EARTH | GND_STAR.G | 2.5 mm² |  |  | planned |  |
 | G21 | TCAM_PLUG.GND | GND_STAR.G | 0.5 mm² |  |  | planned (optional) |  |
 | G22 | EPS_ECU.GND | BAT12.neg | 10 mm² |  |  | planned (optional) |  |
 | G23 | CAM_TRAILER.GND | TCAM_PLUG.GND | 0.5 mm² |  |  | planned (optional) | Earth the camera at the hitch, not through the 7-pin earth |
 | G34 | CAM_REAR.GND | GND_STAR.G | 0.5 mm² |  |  | tbc | Or a good chassis earth near the camera |
-| G35 | MODEM_BUCK.GND | PI_BUCK.GND | 0.5 mm² |  |  | planned (optional) |  |
+| G61 | CAM_FRONT.GND | GND_STAR.G | 0.5 mm² |  |  | tbc | Or a good chassis earth near the camera |
 | G36 | MODEM_4G.G | PI5.GND |  |  |  | planned (optional) | Ground with the UART leads |
 
 ### CAN buses: main Teryx bus and the steering bus
@@ -289,6 +290,8 @@ Fuses not in the block (inline, at the battery or on a board):
 | C04 | PICO_CAN.CANL | PI_CAN.CANL | 0.5 mm² |  |  | planned |  |
 | C05 | EPS_CAN.CANH | EPS_ECU.CANH | 0.5 mm² |  |  | planned (optional) | Own bus, 500 kbit/s, Toyota frames 0x0B4 and 0x2C4 |
 | C06 | EPS_CAN.CANL | EPS_ECU.CANL | 0.5 mm² |  |  | planned (optional) |  |
+| RC03 | PICO_CAN.CANH | RC_CAN.CANH | 0.5 mm² |  |  | planned (optional) | Short stub inside the control box, under 30 cm |
+| RC04 | PICO_CAN.CANL | RC_CAN.CANL | 0.5 mm² |  |  | planned (optional) |  |
 
 ### Control box inside: Pico 2 and its boards
 
@@ -307,14 +310,13 @@ Fuses not in the block (inline, at the battery or on a board):
 | L11 | PICO.GP27 | MCP1.SCL |  |  |  | planned |  |
 | L12 | PICO.GP26 | ADS1.SDA |  |  |  | planned |  |
 | L13 | PICO.GP27 | ADS1.SCL |  |  |  | planned |  |
-| L14 | PICO.GP26 | MCP2.SDA |  |  |  | planned (optional) |  |
-| L15 | PICO.GP27 | MCP2.SCL |  |  |  | planned (optional) |  |
-| L16 | PICO.GP26 | ADS2.SDA |  |  |  | planned (optional) |  |
-| L17 | PICO.GP27 | ADS2.SCL |  |  |  | planned (optional) |  |
+| L14 | PICO.GP26 | MCP2.SDA |  |  |  | planned |  |
+| L15 | PICO.GP27 | MCP2.SCL |  |  |  | planned |  |
 | L18 | MCP1.INTB | PICO.GP21 |  |  |  | planned |  |
 | L19 | MCP1.A0 | RELAYS.IN1 |  |  |  | planned | light.rear (relay 1 now only feeds the trailer reverse pin) |
 | L22 | MCP1.A3 | RELAYS.IN4 |  |  |  | planned | winch.in |
 | L23 | MCP1.A4 | RELAYS.IN5 |  |  |  | planned | winch.out |
+| L24 | MCP1.A5 | RELAYS.IN6 |  |  |  | planned | drive.park_block (park brake interlock) |
 | L25 | MCP1.A6 | RELAYS.IN7 |  |  |  | planned | aux.accessory |
 | L26 | MCP1.A7 | RELAYS.IN8 |  |  |  | planned | power.hold |
 | L27 | MCP2.A0 | RELAYS2.IN1 |  |  |  | planned (optional) | steering enable |
@@ -326,14 +328,13 @@ Fuses not in the block (inline, at the battery or on a board):
 | L33 | OPTO.OUT5 | MCP1.B4 |  |  |  | planned | in.tray_up |
 | L34 | OPTO.OUT6 | MCP1.B5 |  |  |  | planned | in.winch_remote |
 | L35 | OPTO.OUT7 | MCP1.B6 |  |  |  | planned | in.park |
-| L36 | OPTO.OUT8 | MCP1.B7 |  |  |  | planned | in.trailer |
+| L36 | OPTO.OUT8 | MCP2.B0 |  |  |  | planned | in.trailer (not MCP1 B7: GPB7 is output only on newer chips) |
 | L37 | PICO.3V3 | MCP1.VDD |  |  |  | planned |  |
 | L38 | PICO.3V3 | ADS1.VDD |  |  |  | planned |  |
 | L39 | PICO.3V3 | PICO_CAN.VCC |  |  |  | planned |  |
 | L40 | PICO.3V3 | RELAYS.VCC |  |  |  | planned |  |
 | L41 | PICO.3V3 | OPTO.VCC |  |  |  | planned |  |
-| L42 | PICO.3V3 | MCP2.VDD |  |  |  | planned (optional) |  |
-| L43 | PICO.3V3 | ADS2.VDD |  |  |  | planned (optional) |  |
+| L42 | PICO.3V3 | MCP2.VDD |  |  |  | planned |  |
 | L44 | PICO.3V3 | EPS_CAN.VCC |  |  |  | planned (optional) |  |
 | L45 | PICO.3V3 | RELAYS2.VCC |  |  |  | planned (optional) |  |
 | L46 | PICO.GP0 | DEBUG.RX |  |  |  | planned | UART0 TX |
@@ -355,7 +356,8 @@ Fuses not in the block (inline, at the battery or on a board):
 | I07 | HSW_WINCH.OUT | OPTO.IN6 | 0.5 mm² |  | 1N4148 | planned |  |
 | I08 | HSW_CAB.IN | OPTO.IN6 | 0.5 mm² |  | 1N4148 | planned |  |
 | I09 | HSW_CAB.OUT | OPTO.IN6 | 0.5 mm² |  | 1N4148 | planned |  |
-| I10 | WINCH_SOL.COIL_IN | OPTO.IN6 | 0.5 mm² |  | 1N4148 | tbc | Remote taps: only if the remote's own lines can be reached. TBC |
+| I10 | WINCH_SOL.REM_IN | OPTO.IN6 | 0.5 mm² |  | 1N4148 | tbc | Remote tap, on the remote's own line before its diode (WN21). Not on COIL_IN: that would also see relay 4 and make the Pico stop its own pull |
+| I16 | WINCH_SOL.REM_OUT | OPTO.IN6 | 0.5 mm² |  | 1N4148 | tbc | Remote tap, out side |
 | I11 | PARK_SW.OUT | OPTO.IN7 | 0.5 mm² |  |  | tbc | If the switch grounds, wire the opto input the other way round |
 | I12 | TRAILER.REED_A | OPTO.IN8 | 0.5 mm² |  |  | tbc |  |
 | I13 | FB.F6 | LIM_DN.C | 0.5 mm² | 3 A |  | planned | Limit switch and reed feed from a small fused 12 V |
@@ -450,6 +452,8 @@ Fuses not in the block (inline, at the battery or on a board):
 | WN11 | RELAYS.NO5 | WINCH_SOL.COIL_OUT | 0.5 mm² | 5 A | 3 A diode (1N5408) | planned | winch.out, interlocked with in |
 | WN19 | WINCH_SOL.COIL_IN | WINCH_SOL.GND |  |  | flyback diode 1N5408 (band to the coil wire) | tbc | Across the coil, at the solenoid box, unless the box already has one. Stops the coil's kick arcing the relay contacts and spiking the 12 V |
 | WN20 | WINCH_SOL.COIL_OUT | WINCH_SOL.GND |  |  | flyback diode 1N5408 (band to the coil wire) | tbc |  |
+| WN21 | WINCH_SOL.REM_IN | WINCH_SOL.COIL_IN | 0.5 mm² |  | 3 A diode (1N5408) | tbc | Inside the solenoid box: cut the remote socket's in wire off the coil and rejoin it through this diode |
+| WN22 | WINCH_SOL.REM_OUT | WINCH_SOL.COIL_OUT | 0.5 mm² |  | 3 A diode (1N5408) | tbc |  |
 | WN13 | FB.F6 | HSW_WINCH.FEED | 0.5 mm² | 5 A |  | planned |  |
 | WN14 | FB.F6 | HSW_CAB.FEED | 0.5 mm² | 5 A |  | planned |  |
 | WN15 | HSW_WINCH.IN | WINCH_SOL.COIL_IN | 0.5 mm² | 5 A | 3 A diode (1N5408) | planned |  |
@@ -489,12 +493,6 @@ Fuses not in the block (inline, at the battery or on a board):
 | D26 | PICO.3V3 | BTS2.VCC |  |  |  | planned |  |
 | D27 | PICO.3V3 | BTS3.VCC |  |  |  | planned |  |
 | D28 | BAT12.pos | ADS1.A1 | 0.5 mm² | 1 A | divider 10k / 2.2k + 3.3 V zener | planned | an.aux_12v. Fuse the sense lead |
-| D29 | PICO_BUCK.VOUT | BRAKE_PEDAL.V5 |  |  |  | planned (optional) | 5 V sensor, fed from the control box so it shares the ADC's ground |
-| D36 | BRAKE_PEDAL.GND | ADS2.GND |  |  |  | planned (optional) |  |
-| D37 | BRAKE_PRESS.GND | ADS2.GND |  |  |  | planned (optional) |  |
-| D30 | BRAKE_PEDAL.SIG | ADS2.A0 |  |  | divider 10k / 20k | planned (optional) | an.brake_pedal, 4.5 V reads 3.0 V |
-| D34 | BRAKE_PRESS.SIG | ADS2.A1 |  |  | divider 10k / 20k | planned (optional) | an.brake_pressure |
-| D35 | PICO_BUCK.VOUT | BRAKE_PRESS.V5 |  |  |  | planned (optional) |  |
 | D31 | RAIL.BUS | RELAYS2.COM1 | 0.5 mm² | 3 A |  | planned (optional) | Steering ignition feed through relay 9, so the lock and RC kill can turn assist off |
 | D32 | RELAYS2.NO1 | EPS_ECU.IG | 0.5 mm² | 3 A |  | tbc (optional) |  |
 | D33 | EPS_ECU.MOTOR | EPS_COL.MOTOR |  |  |  | tbc (optional) | Toyota's own plug, keep it from the wrecker |
@@ -534,7 +532,9 @@ Fuses not in the block (inline, at the battery or on a board):
 | X03b | CAM_REAR.VID_GND | TCAM_DONGLE.VID_R_GND |  |  |  | tbc |  |
 | X04 | TCAM_DONGLE.CSI | PI5.CSI1 |  |  |  | tbc | Camera ribbon, 2nd port |
 | X07 | CARPLAY.USB | PI5.USB2_A |  |  |  | planned (optional) | CarPlay dongle is USB only. Right-angle lead, dongle zip-tied down inside the box |
-| X11 | CAM_FRONT.CSI | PI5.CSI0 |  |  |  | planned |  |
+| X11 | CAM_FRONT.VID | TCAM_DONGLE.VID_F |  |  |  | tbc | Shielded video lead to video board input 3, soldered |
+| X11b | CAM_FRONT.VID_GND | TCAM_DONGLE.VID_F_GND |  |  |  | tbc |  |
+| X12 | RELAYS.NO7 | CAM_FRONT.V12 | 0.5 mm² | 2 A |  | tbc | 2 A inline fuse. On with the key, like the rear camera |
 | X13 | AIHAT.PCIE | PI5.PCIE |  |  |  | placeholder (optional) | Keep the PCIe port free for this |
 | X14 | AIHAT.HDR | PI5.HAT_HDR |  |  |  | placeholder (optional) | 16 mm stacking header over the Active Cooler |
 | X15 | PI5.P1_3V3 | PI_CAN.VCC |  |  |  | planned |  |
@@ -543,14 +543,12 @@ Fuses not in the block (inline, at the battery or on a board):
 | X18 | PI_CAN.SO | PI5.P21_MISO |  |  |  | planned |  |
 | X19 | PI5.P24_CE0 | PI_CAN.CS |  |  |  | planned |  |
 | X20 | PI_CAN.INT | PI5.P22_GPIO25 |  |  |  | planned |  |
-| X21 | DAC_HAT.OUT | AMP.IN |  |  |  | planned (optional) | RCA to RCA lead out through the Pi box's spare PG7 gland |
+| X21 | DAC_HAT.OUT | AMP.IN |  |  |  | planned (optional) | 3.5 mm to 2x RCA lead out through the Pi box's spare PG7 gland, then a ground loop isolator at the amp |
 | X32 | PI5.P8_TXD | MODEM_4G.R |  |  |  | placeholder (optional) | Soldered lead, 115200 baud |
 | X33 | MODEM_4G.T | PI5.P10_RXD |  |  |  | placeholder (optional) | Soldered lead. Measure T first: 3.3 V ok, else BSS138 |
 | X25 | PI5.P12_GPIO18 | DAC_HAT.BCK |  |  |  | planned (optional) | jumper lead |
 | X26 | PI5.P35_GPIO19 | DAC_HAT.LRCK |  |  |  | planned (optional) | jumper lead |
 | X27 | PI5.P40_GPIO21 | DAC_HAT.DIN |  |  |  | planned (optional) | jumper lead |
-| X28 | PI5.P3_SDA | DAC_HAT.SDA |  |  |  | planned (optional) | jumper lead |
-| X29 | PI5.P5_SCL | DAC_HAT.SCL |  |  |  | planned (optional) | jumper lead |
 | X30 | PI5.P2_5V | DAC_HAT.V5 |  |  |  | planned (optional) | jumper lead |
 | X31 | DAC_HAT.GND | PI5.GND |  |  |  | planned (optional) | jumper lead |
 | X22 | AMP.SPK | SPEAKERS.IN |  |  |  | planned (optional) |  |
@@ -559,6 +557,42 @@ Fuses not in the block (inline, at the battery or on a board):
 | X35 | PI5.P17_3V3 | IMU.VCC |  |  |  | planned (optional) |  |
 | X36 | IMU.GND | PI5.GND |  |  |  | planned (optional) |  |
 | X24 | PI5.P5_SCL | IMU.SCL |  |  |  | planned (optional) |  |
+
+### RC box: steering by remote (fake torque sensor)
+
+| Wire | From | To | Size | Fuse | Via | Status | Note |
+|---|---|---|---|---|---|---|---|
+| RC01 | PICO_BUCK.VOUT | RC_PICO.VSYS | 0.5 mm² |  |  | planned (optional) |  |
+| RC02 | RC_PICO.GND | PICO_BUCK.GND | 0.5 mm² |  |  | planned (optional) | Same ground as the control box Pico |
+| RC05 | RC_PICO.GP2 | RC_CAN.SCK |  |  |  | planned (optional) |  |
+| RC06 | RC_PICO.GP3 | RC_CAN.SI |  |  |  | planned (optional) |  |
+| RC07 | RC_PICO.GP4 | RC_CAN.SO |  |  |  | planned (optional) |  |
+| RC08 | RC_PICO.GP5 | RC_CAN.CS |  |  |  | planned (optional) |  |
+| RC09 | RC_CAN.INT | RC_PICO.GP6 |  |  |  | planned (optional) |  |
+| RC10 | RC_PICO.3V3 | RC_CAN.VCC |  |  |  | planned (optional) |  |
+| RC11 | RC_PICO.3V3 | RC_LVL.LV |  |  |  | planned (optional) |  |
+| RC12 | PICO_BUCK.VOUT | RC_LVL.HV |  |  |  | planned (optional) |  |
+| RC13 | RC_PICO.GP8 | RC_LVL.LV1 |  |  |  | planned (optional) | SDA |
+| RC14 | RC_PICO.GP9 | RC_LVL.LV2 |  |  |  | planned (optional) | SCL |
+| RC15 | RC_LVL.HV1 | RC_DAC.SDA |  |  |  | planned (optional) |  |
+| RC16 | RC_LVL.HV2 | RC_DAC.SCL |  |  |  | planned (optional) |  |
+| RC17 | RC_LVL.HV1 | RC_ADC.SDA |  |  |  | planned (optional) |  |
+| RC18 | RC_LVL.HV2 | RC_ADC.SCL |  |  |  | planned (optional) |  |
+| RC19 | PICO_BUCK.VOUT | RC_DAC.VDD |  |  |  | planned (optional) |  |
+| RC20 | PICO_BUCK.VOUT | RC_ADC.VDD |  |  |  | planned (optional) |  |
+| RC21 | PICO_BUCK.VOUT | RC_REL.VCC |  |  |  | planned (optional) |  |
+| RC22 | RC_PICO.GP10 | RC_REL.IN |  |  |  | planned (optional) | High = RC steering. Pico reset or unpowered = relay off = real sensor |
+| RC23 | EPS_COL.TRQ1 | RC_REL.NC1 | 0.5 mm² |  |  | tbc (optional) | Cut into Toyota's torque sensor lead; twisted with TRQ2 |
+| RC24 | EPS_COL.TRQ2 | RC_REL.NC2 | 0.5 mm² |  |  | tbc (optional) |  |
+| RC25 | RC_DAC.VOUTA | RC_REL.NO1 |  |  |  | planned (optional) |  |
+| RC26 | RC_DAC.VOUTB | RC_REL.NO2 |  |  |  | planned (optional) |  |
+| RC27 | RC_REL.COM1 | EPS_ECU.TRQ1 | 0.5 mm² |  |  | tbc (optional) |  |
+| RC28 | RC_REL.COM2 | EPS_ECU.TRQ2 | 0.5 mm² |  |  | tbc (optional) |  |
+| RC29 | RC_REL.COM1 | RC_ADC.A0 |  |  |  | planned (optional) | Read back what the ECU actually sees |
+| RC30 | RC_REL.COM2 | RC_ADC.A1 |  |  |  | planned (optional) |  |
+| RC31 | PICO_BUCK.VOUT | RC_ANGLE.VCC | 0.5 mm² |  |  | tbc (optional) |  |
+| RC32 | RC_ANGLE.OUT | RC_ADC.A2 | 0.5 mm² |  |  | tbc (optional) | Screened lead from the column |
+| RC33 | RC_ANGLE.GND | PICO_BUCK.GND | 0.5 mm² |  |  | tbc (optional) |  |
 
 ## Devices
 
@@ -583,19 +617,18 @@ Fuses not in the block (inline, at the battery or on a board):
 | KEY | Teryx key switch | cab | confirmed |  |
 | RAIL | Dash 12 V rail | dash | planned | Key OR relay 8 (power hold). Stays up after key-off until the Pico lets go See [`docs/wiring.md`](../../docs/wiring.md). |
 | TVS | 1.5KE18A TVS diode | dash | planned | Clamps spikes on the dash rail |
-| PI_BUCK | Pololu D36V50F5 5 V 5.5 A | dash | planned | Pi 5 power. About 16 W of its 27 W with the AI HAT+ 2 fitted |
+| PI_BUCK | Potted 5 V 10 A buck (12/24 V in) | dash | planned | Sealed car-type 12/24 V to 5 V 10 A (50 W) buck, input 8-35 V or wider. Feeds the Pi 5 (about 16 W with the AI HAT+ 2) and the 4G board (2 A peaks), so about 30 W worst case of its 50 W. Wide input rides out spikes the Mini560 (20 V max) couldn't |
 | PICO_BUCK | 5 V 5 A buck (Sam's, control box) | control_box | planned |  |
 | SCREEN_PSU | Screen 12 V supply | dash | tbc | LTC3780 buck-boost board (5-32 V in, set to 12.0 V, 80 W) in the Pi box. Keeps the screen on a steady 12 V while the battery swings 11-14.4 V. No reverse-polarity protection, so it sits after the fuse. Skip it if the screen's own board says 9-36 V in |
 | PICO | Raspberry Pi Pico 2 | control_box | planned | Talks to the Pi over CAN only. No USB lead to the Pi; reflash with a laptop on its own USB port in the workshop See [`docs/io-list.md`](../../docs/io-list.md). |
 | DEBUG | Debug UART header | control_box | planned | Inside the box. Vehicle lock workshop reset |
-| PICO_CAN | MCP2515 CAN module (control box) | control_box | planned | Seeed MCP2515 + SN65HVD230 (3.3 V). Crystal TBC on the bench |
-| EPS_CAN | MCP2515 CAN module (steering bus) | control_box | planned (optional) | Own 500 kbit/s bus to the steering ECU. Transmit only, INT not wired See [`docs/power-steering-wrecker.md`](../../docs/power-steering-wrecker.md). |
+| PICO_CAN | MCP2515 CAN module (control box) | control_box | planned | Blue AliExpress MCP2515 board (8 MHz crystal) with its 5 V TJA1050 swapped for a 3.3 V SN65HVD230 (same pins), so the whole board runs on 3.3 V. Never fit one with the TJA1050 still on: it puts 5 V on the Pico pins |
+| EPS_CAN | MCP2515 CAN module (steering bus) | control_box | planned (optional) | Own 500 kbit/s bus to the steering ECU. INT not wired, the Pico polls it for the ECU's replies See [`docs/power-steering-wrecker.md`](../../docs/power-steering-wrecker.md). |
 | MCP1 | MCP23017 I/O expander (0x20) | control_box | planned |  |
-| MCP2 | Second MCP23017 (0x21) | control_box | planned (optional) | More outputs for the steering enable and the drive lock relay. The first one is full See [`docs/vehicle-lock.md`](../../docs/vehicle-lock.md). |
+| MCP2 | Second MCP23017 (0x21) | control_box | planned | Steering enable and drive lock relays, and the trailer input on B0. Newer MCP23017 chips say GPA7/GPB7 are outputs only (Microchip datasheet rev D on), so the trailer input moved here off MCP1 B7 See [`docs/vehicle-lock.md`](../../docs/vehicle-lock.md). |
 | PCA | PCA9685 16-ch PWM board (0x40) | control_box | planned (optional) | Every light that isn't a front bar or the cabin bar dims through this (docs/lights.md). Wires soldered straight to the pads, no header pins. VCC 3.3 V so the outputs are 3.3 V, which the MOSFET boards (3-20 V input) and the BTS7960s (3.3 V logic like BTS1-3) take. Leave V+ (servo power) empty. OE tied low on the board. PWM0 trailer bar, 1-10 stock lights on BTS7960 4-8, 11-12 rear floods, 13-14 beacon amber / white on BTS7960 9, 15 BTS7960 enable. All outputs are off at power-up |
 | ADS1 | ADS1115 ADC (0x48) | control_box | planned | ALERT pin left free so GP22 can be the steering CAN chip select (read "ready" over I2C) |
-| ADS2 | Second ADS1115 (0x49) | control_box | planned (optional) | Brake pedal regen only See [`docs/brake-regen.md`](../../docs/brake-regen.md). |
-| OPTO | 8-ch opto board (PC817, 12 V in) | control_box | planned | All 8 channels used. A second 8-ch board (AliExpress cart) gives 8 spare inputs, read on MCP2 port B |
+| OPTO | 8-ch opto board (PC817, 12 V in) | control_box | planned | All 8 channels used. OUT8 (trailer) goes to MCP2 B0. A second 8-ch board (AliExpress cart) gives spare inputs on MCP2 B1-B6 (B7 is output only) |
 | RELAYS | 16-ch relay board, channels 1-8 | control_box | planned | One 16-channel board of mechanical 5 V relays with opto and JD-VCC jumper (AliExpress cart), in an aux box next to the control box. RELAYS2 is channels 9-16 of the same board. The solid state G3MB-202P board Sam has is AC only and won't turn off on 12 V DC. JD-VCC jumper off, coils on 5 V, inputs from 3.3 V |
 | RELAYS2 | 16-ch relay board, channels 9-16 (2 used, 6 spare) | control_box | planned (optional) | Same board as RELAYS. Relay 9 steering enable, relay 10 drive lock (uses the NC contact) |
 | BTS1 | BTS7960 1 (front diff) | control_box | confirmed |  |
@@ -608,10 +641,10 @@ Fuses not in the block (inline, at the battery or on a board):
 | BTS8 | BTS7960 8 (trailer tail / stop) | control_box | planned |  |
 | BTS9 | BTS7960 9 (roof beacon amber / white) | control_box | planned | Two-colour beacons usually share one earth wire, so the colours are switched on the + side like the stock lamps: RPWM amber, LPWM white |
 | MOSFET | 8-ch isolated MOSFET board (low side, all 8 used) | control_box | planned | Sam's board: 8-channel opto-isolated MOSFET driver, DC 3.7-27 V, 10 A per channel, PWM input 3-20 V, 0-20 kHz. 1-4 front bars, 5 cabin bar, 6 trailer bar, 7-8 rear floods. Low side switching, so each light's + comes from its fuse and its - goes to an OUT pin |
-| LB1 | Front bar 1 (far left) | front | confirmed |  |
-| LB2 | Front bar 2 (inner left) | front | confirmed |  |
-| LB3 | Front bar 3 (inner right) | front | confirmed |  |
-| LB4 | Front bar 4 (far right) | front | confirmed |  |
+| LB1 | Front bar 1 (top) | front | confirmed |  |
+| LB2 | Front bar 2 (2nd down) | front | confirmed |  |
+| LB3 | Front bar 3 (3rd down) | front | confirmed |  |
+| LB4 | Front bar 4 (bottom) | front | confirmed |  |
 | LB_INT | Interior 7 in bar | cab | confirmed |  |
 | LB_TRL | Trailer light bar (Sam's spare) | trailer | planned (optional) | On the trailer, through the 8-pin plug. On/off from the dash and the phone remote; only live when the trailer plug is in |
 | FLOOD_L | Rear flood left (4 in pod) | rear | confirmed | Outside of the roll cage mounting plate. Also the reverse light. Dimmable on MOSFET channel 7 (left) and 8 (right) |
@@ -623,7 +656,7 @@ Fuses not in the block (inline, at the battery or on a board):
 | LIMP_SW | Backup lights toggle (hidden) | cab | planned | The Teryx has no headlight switch, so the dash and the Pico do everything. This hidden toggle is the backup if the control box dies: it feeds both low beams, both tails and the trailer tail at full through diodes. Leave it off normally. The Pico also turns low beams and tails on by itself if the dash goes quiet with the key on |
 | BEACON | Roof beacon (amber + white LED, steady-on) | rear | planned | Sam's amber + white LED beacon (bought 18 Nov). Each colour stays on steady and the Pico flashes them at 3 Hz (NZ Vehicle Lighting Rule 11.1(2): 2 to 4 Hz), amber and white taking turns. White only when stopped: on the road only red or amber may show to the rear. Fits Sam's existing hole on the roof |
 | BRK_WINCH | 250 A breaker | engine_bay | planned | Manual reset breaker, also the winch's kill switch: push it off to make the winch dead. No isolator contactor (Sam, 18 Nov), so the XBull remote and hand switches work whenever this is on |
-| WINCH_SOL | XBull solenoid box | front | confirmed |  |
+| WINCH_SOL | XBull solenoid box | front | confirmed | The remote socket's in and out lines are cut from the coils inside the box and rejoined through their own diodes (WN21, WN22), like the hand switches. Then the in.winch_remote tap sees only the remote, not the Pico's own relays 4-5 driving the coils (found by the system sim, 23 Nov: tapped at the coil, the Pico would stop its own winch pull) |
 | WINCH_MOTOR | XBull 5000 lb winch motor | front | confirmed |  |
 | WINCH_REMOTE | XBull handheld remote | front | confirmed |  |
 | HSW_WINCH | Hidden winch switch (at the winch) | front | confirmed | Momentary (ON)-OFF-(ON) |
@@ -634,26 +667,30 @@ Fuses not in the block (inline, at the battery or on a board):
 | LIM_DN | Tray down limit (NC) | rear | planned |  |
 | LIM_UP | Tray up limit (NC) | rear | planned |  |
 | BRAKE_SW | Brake light switch (stock) | cab | tbc | Also feeds both brake filaments and the trailer stop pin through diodes, so the brake lights work at full even with the control box off |
-| PARK_SW | Parking brake switch (stock) | cab | tbc | Lights the red parking brake light in the meter |
-| BRAKE_PEDAL | Brake pedal Hall sensor | cab | planned (optional) | Brake regen only, once the Shinegle check passes See [`docs/brake-regen.md`](../../docs/brake-regen.md). |
-| BRAKE_PRESS | Brake line pressure sensor | front | planned (optional) | Optional cross-check for the pedal sensor, 0.5-4.5 V See [`docs/brake-regen.md`](../../docs/brake-regen.md). |
-| EPS_ECU | Toyota Aqua EPS ECU (89650-52B51) | cab | tbc (optional) | Wrecker column, bench test with the Prius CAN frames first. ECU plug pinout TBC See [`docs/power-steering-wrecker.md`](../../docs/power-steering-wrecker.md). |
-| EPS_COL | Aqua steering column (motor + torque sensor) | cab | tbc (optional) | Motor and torque sensor plugs go to the ECU on Toyota's own loom |
+| PARK_SW | Parking brake switch (stock) | cab | tbc | Foot pedal park brake, cable only, no actuator. This switch only senses it: it lights the red park brake light in the meter and tells the control box (in.park), which then blocks drive through relay 6 (docs/park-brake.md) |
+| EPS_ECU | Toyota Aqua EPS ECU (89650-52B51) | cab | tbc (optional) | Owned with its power plug (B+, GND). Still need the signal plug (IG, CANH, CANL). Pin numbers TBC: Toyota's RAV4 EPS ECU has IG, CANH, CANL on one plug and PIG, PGND on the other See [`docs/power-steering-aqua.md`](../../docs/power-steering-aqua.md). |
+| EPS_COL | Aqua steering column (motor + torque sensor) | cab | tbc (optional) | Motor and torque sensor plugs go to the ECU on Toyota's own loom. For RC, the two torque sensor signal wires (TRQ1, TRQ2) are cut and go through the RC changeover relay; the sensor's own 5 V and ground stay as Toyota wired them |
+| RC_PICO | RC box Raspberry Pi Pico 2 (spare from the 5-pack) | control_box | planned (optional) | Second Pico, only for RC. Drives the steering by faking the torque sensor. If it stops or loses power the changeover relay drops and the real torque sensor is back. Pins TBC in the RC firmware; these are a starting point See [`docs/rc-beach-launch.md`](../../docs/rc-beach-launch.md). |
+| RC_CAN | MCP2515 CAN module (RC box, main bus) | control_box | planned (optional) | Same 3.3 V-converted board as the control box (TJA1050 swapped for SN65HVD230). A short stub off the main bus inside the control box, no terminator |
+| RC_LVL | I2C level shifter, 4-ch BSS138 (3.3 V to 5 V) | control_box | planned (optional) | The DAC and ADC run on 5 V so they can reach the torque sensor's range (up to about 3.5 V). The Pico's I2C is 3.3 V, so it goes through this |
+| RC_DAC | MCP4728 4-ch 12-bit DAC (0x60) | control_box | planned (optional) | VOUTA = fake TRQ1, VOUTB = fake TRQ2 (a mirrored pair about the centre, trq_volts() in teryx/rc_mode.py). C and D spare (throttle wiper later). VDD 5 V, so 0-5 V out |
+| RC_ADC | ADS1115 ADC (third one, 0x48 on the RC box's own I2C) | control_box | planned (optional) | Reads back what actually reaches the ECU (A0 TRQ1, A1 TRQ2) and the steering angle (A2). If TRQ1/TRQ2 stop mirroring, the RC box drops the relay. VDD 5 V so it can read up to 5 V |
+| RC_REL | DPDT signal relay module, 5 V coil, gold contacts | control_box | planned (optional) | Off (NC) = the real torque sensor goes to the ECU. On (NO) = the DAC does. Not the 16-ch board: its 10 A silver contacts aren't made for tiny sensor currents. The coil only gets power from the RC box, so anything that stops the RC box hands the steering back |
+| RC_ANGLE | AS5600 magnetic angle sensor + magnet | cab | planned (optional) | Steering angle for the RC steering loop. The bought Aqua column has no clock spring or angle sensor, so the AS5600 sits on a small printed gear driven off the column, geared down so lock to lock is under one turn, magnet on that gear. Analogue OUT (not I2C) because it's a long run from the cab. May not be needed if the Aqua ECU sends the angle on 0x260 (bench test step 4, docs/power-steering-aqua.md) |
 | TRAILER | 7-pin flat trailer socket (Narva 82043BL, reed switch) | rear | planned | See [`docs/cameras.md`](../../docs/cameras.md). |
 | TCAM_PLUG | Trailer EU 7-pin round plug (camera + light bar, Sam's) | rear | planned (optional) | Sam's EU round 7-pin, next to the flat NZ/AU 7-pin for the main trailer lights, so they can't be mixed up. NOT wired to the EU light standard. 1 cam +12 V, 2 video, 3 cam ground, 4 video shield, 5 light bar +12 V, 6 light bar - (switched), 7 spare. Light bar on 1.5 mm² (pins are good for 10 A+). Spring cap on the socket and dielectric grease on the pins |
-| CAM_TRAILER | Trailer camera (12 V AHD) | trailer | planned (optional) |  |
-| TCAM_DONGLE | Analogue video to camera-ribbon (CSI) board, ADV7280-M (rear + trailer) | dash | tbc | No USB (Sam). The cameras run in CVBS (PAL) mode into this board, which sits in the Pi box on the Pi's 2nd camera ribbon port. ADV7280-M has several analogue inputs picked in software (adv728x-m overlay, adv7180 driver), so it swaps rear/trailer itself, no relay. A spare input can take a small cabin camera later. Pi 5 support for these boards is not proven yet: bench test it first |
+| CAM_TRAILER | Trailer camera (12 V car camera, CVBS/PAL mode) | trailer | planned (optional) |  |
+| TCAM_DONGLE | Analogue video to camera-ribbon (CSI) board, ADV728x-M (front + rear + trailer, cabin later) | dash | tbc | No USB (Sam). ALL the cameras are car cameras in CVBS (PAL) mode into this one board, which sits in the Pi box on the Pi's camera ribbon port (CSI1). The Pi Camera Module 3 is dropped (26 Nov, PB Tech had none and Sam has car cameras). Inputs picked in software (adv728x-m overlay, adv7180 driver): input 0 rear, 1 trailer, 2 cabin (later), 3 front. The chip has 6-8 inputs (ADV7280-M 8, ADV7281-M/ADV7282-M 6) but cheap boards only bring some out to plugs: needs 3 now, 4 with the cabin camera. ONE decoder: only one camera is live at a time, the others show their last picture (or take turns, see docs/cameras.md). Pi 5 support for these boards is not proven yet: bench test it first |
 | PI5 | Raspberry Pi 5 8GB | dash | confirmed | The 40-pin header and the PCIe port are kept for the AI HAT+ 2. CAN module wires go to header pins that come up through the HAT See [`docs/wiring.md`](../../docs/wiring.md). |
 | AIHAT | AI HAT+ 2 (later) | dash | placeholder (optional) | Not buying yet. Room, cooling (about 4.5 W) and the PCIe port stay free for it See [`docs/ai-hat-ideas.md`](../../docs/ai-hat-ideas.md). |
-| PI_CAN | MCP2515 CAN module (Pi) | dash | planned | Seeed MCP2515 + SN65HVD230 on the Pi box wall |
+| PI_CAN | MCP2515 CAN module (Pi) | dash | planned | Blue MCP2515 board with the SN65HVD230 swap (as the control box one), on the Pi box wall. 8 MHz crystal: pi-setup.sh default |
 | SCREEN | 10.1 in touch screen | dash | confirmed | 1280x800, HDMI + USB touch, 3.5 mm audio in |
 | GLOVE_USB | Glove box USB-C charger (RC phone) | dash | planned (optional) | 12 V to USB-C PD socket for the phone that lives in the glove box (docs/rc-beach-launch.md 4b). Fed from the accessory relay so it's off with the key off |
 | CAM_REAR | Rear camera (200 degree, Sam's) | rear | tbc | Sam thinks it's AHD. Set to CVBS/PAL mode, soldered shielded video lead to the analogue-to-ribbon board. Rear or trailer is picked in software when the trailer plug is in. 12 V from the accessory relay (relay 7) through its own 2 A inline fuse |
-| CAM_FRONT | Camera Module 3 Wide (front) | dash | planned | Inside the screen housing, 200-300 mm ribbon |
-| MODEM_4G | SIMCom A7670SA 4G board | dash | placeholder (optional) | 6-pin header S G V K T R G. V takes 5-10 V from the spare Mini560 5 V buck. NEVER raw 12 V (10 V max, and the car runs 14.4 V with spikes). K is tied to ground on the board, so it starts by itself. T/R are 115200 baud TTL to the Pi's GPIO 15/14; measure T before connecting (3.3 V ok, else BSS138). Micro USB also on board. Its GNSS (FASE version, u.FL GPS socket on Sam's board) is the dash GPS too, so there is no separate USB GPS. Check on arrival that it gets a fix with the SIM out / 4G off. No USB: it's on the header pins (soldered leads), so texts, GPS and slow data only, no live video over 4G |
-| MODEM_BUCK | Mini560 5 V buck (4G board) | dash | planned (optional) | Feeds the 4G board's V pin (5 V, 2 A peaks when it transmits). In the Pi box, on the dash rail, so the 4G board is on when the Pi is |
+| CAM_FRONT | Front camera (12 V car camera, Sam's best of the 3) | front | tbc | Replaces the Pi Camera Module 3 (26 Nov). Use the best of Sam's 3 AliExpress car cameras here: the front is the dashcam and the trail view at speed, so detail matters most. CVBS/PAL mode, not AHD. Mount behind the grille or on the bull bar, looking ahead, not mirrored. 12 V from the accessory relay (relay 7) through its own 2 A inline fuse, shielded video lead to video board input 3 |
+| MODEM_4G | SIMCom A7670SA 4G board | dash | placeholder (optional) | 6-pin header S G V K T R G. V takes 5-10 V: a soldered lead from the Pi buck (5 V). NEVER raw 12 V (10 V max, and the car runs 14.4 V with spikes). K is tied to ground on the board, so it starts by itself. T/R are 115200 baud TTL to the Pi's GPIO 15/14; measure T before connecting (3.3 V ok, else BSS138). Micro USB also on board. Its GNSS (FASE version, u.FL GPS socket on Sam's board) is the dash GPS too, so there is no separate USB GPS. Check on arrival that it gets a fix with the SIM out / 4G off. No USB: it's on the header pins (soldered leads), so texts, GPS and slow data only, no live video over 4G |
 | CARPLAY | Carlinkit CPC200-CCPA | dash | planned (optional) |  |
-| DAC_HAT | Raspberry Pi DAC+ (on jumper leads) | dash | planned (optional) | PCM5122 DAC HAT (ex IQaudio DAC+), RCA line out to the amp. Sits on standoffs in the right-hand end of the Pi box, off the Pi, so the top of the Pi stays free for the AI HAT+ 2. Joined by 7 male-to-female jumper leads (about 20 cm), not a full 40-way ribbon: a ribbon would cover the header pins the CAN board, 4G board and IMU leads plug onto. Uses GPIO 18, 19, 21 (I2S), 2 and 3 (I2C, shared with the IMU: DAC 0x4D, IMU 0x68), 5 V and GND. Nothing else on the Pi uses 18-21 (CAN is SPI0 + GPIO 25, 4G is UART GPIO 14/15). The ID EEPROM pins 27/28 are left off, so it never fights the AI HAT's EEPROM; set the overlay by hand: scripts/audio-setup.sh --i2s iqaudio-dacplus. A dab of hot glue on the leads at both ends against vibration. Later the leads move onto the AI HAT's stacking header pins See [`docs/audio.md`](../../docs/audio.md). |
+| DAC_HAT | PCM5102 I2S DAC board (on jumper leads) | dash | planned (optional) | Swapped 26 Nov from the official Raspberry Pi DAC+ HAT to a cheap PCM5102(A) I2S DAC board from AliExpress (Sam). The ID stays DAC_HAT so nothing else moves. Small board with a 3.5 mm stereo jack out, to the amp's RCA inputs with a 3.5 mm to 2x RCA lead and a ground loop isolator. Sits on standoffs in the right-hand end of the Pi box, off the Pi, so the top of the Pi stays free for the AI HAT+ 2. Joined by 5 male-to-female jumper leads (about 20 cm): GPIO 18 to BCK, 19 to LCK, 21 to DIN, 5 V to VIN, GND to GND. No I2C on this chip, so SDA/SCL stay free for the IMU. On the board: SCK tied to GND (most boards have a solder bridge for it, else a short jumper), FLT, DEMP, FMT low and XSMT high (unmuted), which is how the usual purple board comes. Overlay: scripts/audio-setup.sh --i2s hifiberry-dac. Nothing else on the Pi uses 18-21 (CAN is SPI0 + GPIO 25, 4G is UART GPIO 14/15). A dab of hot glue on the leads at both ends against vibration. Later the leads move onto the AI HAT's stacking header pins See [`docs/audio.md`](../../docs/audio.md). |
 | AMP | 4-ch class D amp (AliExpress, 4 x 63 W RMS at 4 ohm) | cab | confirmed (optional) | Sam's pick. 4 x 63 W RMS at 4 ohm, or 2 x 200 W RMS bridged at 4 ohm; built-in 90 Hz high and low pass; 8-16 V; up to 33 A flat out (16.5 A on music); 145 x 100 x 45 mm. Channels 1 and 2 drive the Kenwoods (set the HPF on). Channels 3 and 4 bridged (200 W at 4 ohm) drive the Kicker KM104 sub (LPF on, gain set so it stays under the sub's 150 W RMS) See [`docs/audio.md`](../../docs/audio.md). |
 | SPEAKERS | Kenwood KFC-2053MRB 8 in marine speakers (pair) | cab | confirmed (optional) | Sam has these. 8 in 2-way, 4 ohm, about 50 W RMS each (100 W the pair), 180 mm cut-out, about 86 mm mounting depth (Kenwood spec page). One amp channel each; speaker cable 1.5 mm² is plenty. In sealed printed pods on the roll cage (cad/parts/speaker_pod.scad, docs/speaker-pods.md); the cable goes in through a PG7 gland underneath each pod |
 | SUB | Kicker KM104 10 in marine subwoofer | cab | confirmed (optional) | Sam has bought it (18 Nov). 10 in, 4 ohm, 150 W RMS, 30-500 Hz. On amp ch 3 + 4 bridged, low pass on (90 Hz, matches the pods' EQ handover). Sealed printed box under the seat, on hold until Sam scans the space. 1.5 mm² speaker cable |

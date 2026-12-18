@@ -95,6 +95,22 @@ void ctl_init(controller_t *c, const settings_t *saved, bool watchdog_reset,
     c->winch.off_since_ms = now;
     c->in.io_ok = true;
     vlock_init(&c->lock, NULL, now);
+    eps_init(&c->eps, (uint8_t)S(c, SET_EPS_MODE));
+}
+
+void ctl_on_eps_frame(controller_t *c, const can_frame_t *f, uint32_t now) {
+    eps_on_frame(&c->eps, f, now);
+}
+
+static eps_cfg_t eps_cfg(const controller_t *c) {
+    return (eps_cfg_t){
+        .floor_x10 = S(c, SET_EPS_FLOOR_KMH_X10),
+        .gain_pct = S(c, SET_EPS_SPEED_GAIN_PCT),
+        .max_kmh = S(c, SET_EPS_MAX_KMH),
+        .listen = S(c, SET_EPS_LISTEN) != 0,
+        .silent_ms = S(c, SET_EPS_SILENT_MS),
+        .wake_ms = S(c, SET_EPS_WAKE_MS),
+    };
 }
 
 void ctl_load_lock(controller_t *c, const lock_blob_t *saved, uint32_t now) {
@@ -246,6 +262,21 @@ static void wait_diff(controller_t *c, uint32_t now) {
 // Throttle hold: only while a shift runs AND the Teryx was stopped when it
 // started. If it starts rolling the hold drops and stays off for that shift,
 // so throttle is never cut while moving.
+// Park brake interlock (docs/park-brake.md). The park brake is a foot pedal with a
+// switch (in.park), no actuator. With it on, relay 6 opens the throttle pedal switch
+// line so the Shinegle sees the pedal as up and gives no drive. F-N-R can still be
+// moved. It only goes on if the Teryx isn't known to be rolling (stopped, or speed
+// not known yet at key-on), then stays on until the park brake is let off. Off with
+// the key off, the setting off, or the inputs not trusted (fails to "can drive").
+static void update_park_block(controller_t *c, uint32_t now) {
+    bool park = (c->in.din & BIT(IN_PARK)) != 0;
+    if (!park || !ignition(c) || !c->in.io_ok || !S(c, SET_PARK_INTERLOCK)) {
+        c->park_block = false;
+        return;
+    }
+    if (!c->park_block && (stopped(c, now) || !ctl_speed_valid(c, now))) c->park_block = true;
+}
+
 static void update_throttle_hold(controller_t *c, uint32_t now) {
     bool shifting = c->fwd.moving || c->diff.moving;
     if (!shifting || !S(c, SET_SHIFT_THROTTLE_HOLD)) {
@@ -317,6 +348,7 @@ void ctl_on_frame(controller_t *c, const can_frame_t *f, uint32_t now,
         c->lreq.beacon = f->data[5];
         c->lreq.show = (f->data[6] & 0x0Fu) < SHOW_COUNT ? (f->data[6] & 0x0Fu) : SHOW_NONE;
         c->lreq.beacon_white = f->dlc >= 8 ? f->data[7] : 0;
+        c->lreq.flash = ((f->data[6] >> 4) & 0x03u) < FLASH_COUNT ? ((f->data[6] >> 4) & 0x03u) : FLASH_OFF;
         break;
 
     case CAN_ID_PI_DRIVE: {
@@ -757,6 +789,7 @@ static void run_lamps(controller_t *c, uint32_t now, cb_out_t *o, bool dash_ok, 
         .locked = locked,
         .dash_ok = dash_ok,
         .now_ms = now,
+        .interior = o->light[L_INTERIOR],
     };
     for (int i = L_FRONT_1; i <= L_FRONT_4; i++) s.front_on |= c->light_req[i] != 0;
     c->lreq.rear_on = (c->light_flags & LIGHTS_FLAG_REAR_ON) != 0;
@@ -764,7 +797,7 @@ static void run_lamps(controller_t *c, uint32_t now, cb_out_t *o, bool dash_ok, 
     lights_step(&c->lights, &c->lreq, &s, &c->lout);
     memcpy(o->lamp, c->lout.level, LP_COUNT);
     o->lamp_enable = true;
-    if (c->lout.front_valid) {   // the show drives the front bars and cabin bar too
+    if (c->lout.front_valid) {   // the show / emergency drives the front bars and cabin bar too
         uint16_t mask = S(c, SET_LIGHT_DIMMABLE_MASK);
         for (int i = 0; i < L_COUNT; i++) {
             uint8_t v = c->lout.front[i];
@@ -811,6 +844,7 @@ static void send_status(controller_t *c, uint32_t now, cb_send_fn send, void *u)
     if (c->fwd.waiting) f.data[4] |= STATE_BIT_4WD_WAIT;
     if (c->diff.waiting) f.data[4] |= STATE_BIT_DIFF_WAIT;
     if (c->throttle_hold) f.data[4] |= STATE_BIT_THROTTLE_HOLD;
+    if (c->park_block) f.data[4] |= STATE_BIT_PARK_BLOCK;
     f.data[5] = (uint8_t)((c->reject_count << 4) | (c->reject_reason & 0x0F));
     uint8_t flags = 0;
     if (c->winch.armed) flags |= FLAG_WINCH_ARMED;
@@ -836,7 +870,12 @@ static void send_status(controller_t *c, uint32_t now, cb_send_fn send, void *u)
     if (c->lout.show_running) l2.data[7] |= LIGHTS2_FLAG_SHOW_RUNNING;
     if (c->lout.show_blocked) l2.data[7] |= LIGHTS2_FLAG_SHOW_BLOCKED;
     if (c->in.pwm_ok) l2.data[7] |= LIGHTS2_FLAG_PWM_OK;
+    if (c->lout.flash_running) l2.data[7] |= LIGHTS2_FLAG_FLASH;
     send(&l2, u);
+
+    can_frame_t st;
+    eps_status_frame(&c->eps, (uint8_t)(c->tx_counter & 0x0F), &st);
+    send(&st, u);
 
     can_frame_t a = {.id = CAN_ID_PICO_ACT, .dlc = 8};
     a.data[0] = c->diff.pct;
@@ -951,6 +990,9 @@ void ctl_tick(controller_t *c, const cb_in_t *in, cb_out_t *out, cb_send_fn send
     run_4wd(c, now, out);
     update_throttle_hold(c, now);
     out->throttle_hold = c->throttle_hold;
+    update_park_block(c, now);
+    out->park_block = c->park_block;
+    if (c->park_block) out->relays |= BIT(R_PARK_BLOCK);
     run_tray(c, now, out, dash_ok);
     run_winch(c, now, out, dash_ok);
     if (locked) memset(c->light_req, 0, sizeof(c->light_req));
@@ -968,11 +1010,21 @@ void ctl_tick(controller_t *c, const cb_in_t *in, cb_out_t *out, cb_send_fn send
     // locked Teryx can't drive even if the dash is hacked or gone. Relay 9 feeds the
     // power steering ignition, and the Pico sends it the Toyota speed frames.
     if (locked) out->relays2 |= BIT(R2_DRIVE_LOCK);
-    if (ign && !locked) {
-        out->relays2 |= BIT(R2_STEER_ENABLE);
-        out->eps_on = true;
-        out->eps_speed_known = ctl_speed_valid(c, now);
-        out->eps_speed_x10 = c->speed_x10;
+    {
+        // A steering mode change (setting 33) never lands on the move: it waits
+        // until the Teryx is stopped or the key is off. Losing assist mid-corner
+        // is worse than either mode.
+        uint8_t want = (uint8_t)S(c, SET_EPS_MODE);
+        if (want != c->eps.mode && (!ign || stopped(c, now))) c->eps.mode = want;
+        c->eps.mode_pending = want != c->eps.mode;
+        eps_cfg_t cfg = eps_cfg(c);
+        bool powered = ign && !locked && c->eps.mode != EPS_MODE_MANUAL;
+        if (powered) out->relays2 |= BIT(R2_STEER_ENABLE);
+        out->eps_on = powered && c->eps.mode == EPS_MODE_NORMAL;
+        c->eps.told_x10 = eps_told_speed_x10(&cfg, c->speed_x10, ctl_speed_valid(c, now));
+        out->eps_speed_x10 = c->eps.told_x10;
+        out->eps_rpm = S(c, SET_EPS_RPM);
+        eps_update(&c->eps, &cfg, powered, out->eps_on, !in->eps_bus_down, now);
     }
     if (c->lock.dirty) {
         out->save_lock = true;
@@ -1001,7 +1053,7 @@ void ctl_tick(controller_t *c, const cb_in_t *in, cb_out_t *out, cb_send_fn send
     // Firmware update: outputs go safe first, the hardware layer reboots.
     if (c->bootloader_pending) {
         if (ctl_parked(c, now)) {
-            uint8_t keep = out->relays & (BIT(R_POWER_HOLD) | BIT(R_ACCESSORY));
+            uint8_t keep = out->relays & (BIT(R_POWER_HOLD) | BIT(R_ACCESSORY) | BIT(R_PARK_BLOCK));
             memset(out->act_dir, 0, sizeof(out->act_dir));
             memset(out->act_duty, 0, sizeof(out->act_duty));
             out->relays = keep;

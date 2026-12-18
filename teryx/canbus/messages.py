@@ -10,8 +10,7 @@ it (or not), and reports what the outputs are actually doing.
 from __future__ import annotations
 
 from .codec import Message, Signal as S
-from ..regen import REGEN_LIMIT, REGEN_STATE
-from ..lights import LAMPS, LIGHT_SHOW
+from ..lights import FLASH_MODE, LAMPS, LIGHT_SHOW
 
 
 # ---------------------------------------------------------------- enums
@@ -72,7 +71,7 @@ FAULT_BITS = {   # 0x710 bytes 1-2
     12: "watchdog_reset",
     13: "diff_overcurrent",
     14: "io_bus",          # MCP23017 or ADS1115 not answering
-    15: "brake_pedal",     # brake pedal sensor out of range or disagrees with the brake switch
+    # 15: reserved (was brake_pedal, brake pedal regen dropped 2026-11-19)
 }
 RELAY_BITS = {   # 0x711 byte 0, relay 1 = bit 0
     0: "light.rear",       # relay 1: trailer reverse pin; the bit says the rear floods are on
@@ -80,10 +79,22 @@ RELAY_BITS = {   # 0x711 byte 0, relay 1 = bit 0
     2: "trailer.brake",    # the bits still say whether the trailer tail / stop are lit
     3: "winch.in",
     4: "winch.out",
-    5: "relay.spare6",     # was the winch isolator (dropped 18 Nov)
+    5: "drive.park_block", # relay 6: opens the throttle pedal switch while the park brake is on (docs/park-brake.md)
     6: "aux.accessory",
     7: "power.hold",
 }
+# Power steering (docs/power-steering-aqua.md, firmware eps.h)
+STEER_STATE = {
+    0: "off",        # key off or locked: column unpowered
+    1: "waking",     # just powered, ECU booting
+    2: "ok",
+    3: "limp",       # setting 33 = 1: assist on, no speed frames (on purpose)
+    4: "manual",     # setting 33 = 0: no assist (on purpose)
+    5: "no_reply",   # listening (setting 37) but the ECU has gone quiet
+    6: "ecu_fault",  # the ECU says it has a fault
+    7: "bus_error",  # the Pico's steering CAN board isn't working
+}
+STEER_MODE = {0: "manual", 1: "limp", 2: "normal"}
 RELAY2_BITS = {   # 0x711 byte 7, second relay board on MCP23017 0x21
     0: "steer.on",         # relay 9: power steering column powered and getting its speed frames
     1: "drive.lock_relay", # relay 10: Shinegle key line opened because the Teryx is locked
@@ -200,7 +211,10 @@ PI_LIGHTS2 = Message(
         S("trailer_bar", 32, 8),
         S("beacon", 40, 8, comment="Roof beacon brightness, 0 = off. The Pico flashes it at 3 Hz"),
         S("show", 48, 4, choices=LIGHT_SHOW, comment="Light show, parked only"),
-        S("counter", 52, 4),
+        S("flash", 52, 2, choices=FLASH_MODE,
+          comment="Flash mode: warning = beacon strobe, emergency = every lamp flashes (stopped). "
+                  "Key on, not locked. Moving: amber beacon only, at 3 Hz"),
+        S("counter", 54, 2),
         S("beacon_white", 56, 8, comment="White side of the beacon, 0 = off. 3 Hz opposite the amber, only when stopped"),
     ),
 )
@@ -222,6 +236,7 @@ PICO_STATUS = Message(
         S("fourwd_wait", 36, 1, comment="A 2WD/4WD request is waiting for the right speed (docs/drive-changes.md)"),
         S("diff_wait", 37, 1, comment="A diff lock request is waiting for the right speed"),
         S("throttle_hold", 38, 1, comment="Throttle held: a shift is running from a standstill"),
+        S("park_block", 39, 1, comment="Park brake on: drive blocked, relay 6 open (docs/park-brake.md)"),
         S("reject_reason", 40, 4, choices=REJECT_REASON, comment="Why the last request was refused"),
         S("reject_count", 44, 4, comment="Goes up by one each time a request is refused"),
         S("winch_armed", 48, 1),
@@ -280,18 +295,7 @@ PICO_SETTINGS_ACK = Message(
     ),
 )
 
-PICO_REGEN = Message(
-    "PICO_REGEN", 0x715, "controlbox", 100,
-    comment="Brake pedal regen (docs/brake-regen.md). All zero with state off while the feature is off.",
-    signals=(
-        S("pedal_pct", 0, 8, unit="%", comment="Brake pedal travel from the pedal sensor"),
-        S("request_pct", 8, 8, unit="%", comment="Regen asked of the Shinegle, after every limit"),
-        S("state", 16, 4, choices=REGEN_STATE),
-        S("limit", 20, 4, choices=REGEN_LIMIT, comment="What is holding regen back, if anything"),
-        S("pedal_raw", 24, 16, comment="Raw ADS1115 reading, for calibrating keys 28/29"),
-        S("brake_light", 40, 1, comment="Regen is strong enough to light the brake lights"),
-    ),
-)
+# 0x715 reserved: was PICO_REGEN (brake pedal regen, dropped 2026-11-19).
 
 PICO_LOCK = Message(
     "PICO_LOCK", 0x716, "controlbox", 100,
@@ -319,6 +323,29 @@ PICO_LIGHTS2 = Message(
         S("show_running", 60, 1),
         S("show_blocked", 61, 1, comment="A show was asked for but the Teryx isn't parked (key on, park brake, stopped)"),
         S("pwm_ok", 62, 1, comment="PCA9685 answering"),
+        S("flash_running", 63, 1, comment="Beacon warning or full emergency running"),
+    ),
+)
+
+PICO_STEER = Message(
+    "PICO_STEER", 0x718, "controlbox", 100,
+    comment="Power steering (docs/power-steering-aqua.md). Torque, angle and ECU status are "
+            "only real once the Aqua ECU has been heard (flag torque_valid).",
+    signals=(
+        S("state", 0, 4, choices=STEER_STATE),
+        S("counter", 4, 4),
+        S("frames_on", 8, 1, comment="Speed frames going to the ECU"),
+        S("heard", 9, 1, comment="Something heard from the ECU lately"),
+        S("torque_valid", 10, 1, comment="0x260 fresh: torque and angle are real"),
+        S("angle_init", 11, 1, comment="ECU says the angle is still initialising"),
+        S("override", 12, 1, comment="ECU says the driver is turning hard"),
+        S("listen", 13, 1, comment="Setting 37 on: a quiet ECU is a warning"),
+        S("mode_pending", 14, 1, comment="Steering mode change waiting for the Teryx to stop"),
+        S("bus_ok", 15, 1, comment="Steering CAN board working"),
+        S("torque", 16, 16, signed=True, comment="Driver torque, raw from the ECU (units unknown)"),
+        S("angle", 32, 16, signed=True, scale=0.1, unit="deg", comment="Steering angle from the ECU"),
+        S("told_kmh", 48, 8, unit="km/h", comment="Speed told to the ECU, 255 = no frames"),
+        S("ecu_status", 56, 8, comment="EPS_STATUS LKA_STATE byte, 255 = never heard"),
     ),
 )
 
@@ -338,8 +365,8 @@ BENCH_FAULTS = {0: "jam_diff", 1: "jam_tray", 2: "fourwd_overcurrent", 3: "pot_d
 
 TERYX_MESSAGES: tuple[Message, ...] = (
     PI_HEARTBEAT, PI_LIGHTS, PI_DRIVE, PI_HOLD, PI_SETTINGS, PI_LOCK, PI_LIGHTS2, PI_FW_UPDATE,
-    PICO_STATUS, PICO_OUTPUTS, PICO_ACTUATORS, PICO_POWER, PICO_SETTINGS_ACK, PICO_REGEN, PICO_LOCK,
-    PICO_LIGHTS2,
+    PICO_STATUS, PICO_OUTPUTS, PICO_ACTUATORS, PICO_POWER, PICO_SETTINGS_ACK, PICO_LOCK,
+    PICO_LIGHTS2, PICO_STEER,
     BENCH_INPUTS,
 )
 
@@ -367,20 +394,24 @@ SETTINGS: dict[int, tuple[str, str, int, int, int]] = {
     19: ("tray_full_travel_ms", "ms", 16000, 1000, 60000),
     20: ("low_12v_mv", "mV", 11000, 9000, 13000),
     21: ("winch_timed_max_s", "s", 30, 1, 120),
-    # Brake pedal regen (docs/brake-regen.md). Off until the Shinegle is checked.
-    22: ("brake_regen_on", "bool", 0, 0, 1),
-    23: ("brake_regen_pct", "%", 50, 0, 100),
-    24: ("brake_regen_start_pct", "%", 5, 0, 50),
-    25: ("brake_regen_full_pct", "%", 30, 5, 100),
-    26: ("brake_regen_fade_kmh", "km/h", 5, 0, 20),
-    27: ("brake_regen_2wd_pct", "%", 60, 0, 100),
-    28: ("brake_pedal_min_raw", "raw", 2000, 0, 32767),
-    29: ("brake_pedal_max_raw", "raw", 22000, 0, 32767),
+    # 22-29 reserved: were the brake pedal regen settings, dropped 2026-11-19 (regen is
+    # left to the Shinegle). Don't reuse them.
     # Safe drive changes (docs/drive-changes.md)
     30: ("shift_wait_ms", "ms", 10000, 0, 30000),
     31: ("shift_throttle_hold", "bool", 1, 0, 1),
     # Sentry (docs/sentry.md)
     32: ("sentry_min_12v_mv", "mV", 12200, 11000, 13500),
+    # Power steering, Aqua column (docs/power-steering-aqua.md). Guesses until the bench test.
+    33: ("eps_mode", "enum", 2, 0, 2),            # STEER_MODE: 0 manual, 1 limp, 2 normal
+    34: ("eps_floor_kmh_x10", "0.1km/h", 163, 0, 600),
+    35: ("eps_speed_gain_pct", "%", 100, 50, 300),
+    36: ("eps_max_kmh", "km/h", 120, 20, 200),
+    37: ("eps_listen", "bool", 0, 0, 1),
+    38: ("eps_silent_ms", "ms", 1000, 200, 5000),
+    39: ("eps_rpm", "rpm", 1674, 0, 8000),
+    40: ("eps_wake_ms", "ms", 3000, 500, 15000),
+    # Park brake interlock (docs/park-brake.md)
+    41: ("park_interlock", "bool", 1, 0, 1),
 }
 SETTING_SAVE = 0xF0
 SETTING_RESET = 0xF1

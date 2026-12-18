@@ -20,7 +20,7 @@ from ..canbus import messages as M
 from ..canbus import shinegle as SG
 from ..canbus.bus import open_bus
 from ..canbus.node import Node
-from ..lights import LAMPS, LIGHT_SHOW
+from ..lights import FLASH_MODE, LAMPS, LIGHT_SHOW
 from ..vehicle_lock import encode_digits
 
 log = logging.getLogger("teryx.dash")
@@ -37,13 +37,14 @@ LIGHT2_LEVELS = {"light.head_level": 255, "light.tail": 0, "light.rear_level": 0
 
 
 class Gateway:
-    def __init__(self, bus_spec: str = "virtual"):
+    def __init__(self, bus_spec: str = "virtual", clock=time.monotonic):
         self.bus_spec = bus_spec
+        self.clock = clock      # the system sim (teryx/rig) passes its own virtual clock
         self.node = Node(open_bus(bus_spec))
         self._lock = threading.RLock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
-        self.started = time.monotonic()
+        self.started = self.clock()
         # Start from defaults so the UI never sees a missing mc.* value, even if
         # the real Shinegle turns out not to send some of them.
         self.state: dict = dict(SG.MC_DEFAULTS)
@@ -55,7 +56,7 @@ class Gateway:
         self.req = {
             "light.front_1": 0, "light.front_2": 0, "light.front_3": 0, "light.front_4": 0,
             "light.interior": 0, "light.effect": "none", "light.rear": "auto",
-            "light.head": "off", **LIGHT2_LEVELS, "light.show": "none",
+            "light.head": "off", **LIGHT2_LEVELS, "light.show": "none", "light.flash": "off",
             "act.4wd": 0, "act.diff": 0, "winch.armed": False,
         }
         self.holds = {"act.tray": (0, 0.0), "winch": (0, 0.0)}
@@ -79,7 +80,7 @@ class Gateway:
 
     # ------------------------------------------------------------ public API
     def snapshot(self) -> dict:
-        now = time.monotonic()
+        now = self.clock()
         with self._lock:
             s = dict(self.state)
             s.update(self.local)
@@ -128,6 +129,11 @@ class Gateway:
                     raise ValueError(f"unknown light show {value}")
                 self.req[id] = value
                 self._dirty["lights2"] = True
+            elif id == "light.flash":
+                if value not in FLASH_MODE.values():
+                    raise ValueError("light.flash must be off, warning or emergency")
+                self.req[id] = value
+                self._dirty["lights2"] = True
             elif id == "act.4wd":
                 self.req[id] = 1 if value in (1, True, "4wd", "1") else 0
                 self._dirty["drive"] = True
@@ -152,7 +158,7 @@ class Gateway:
         with self._lock:
             if id == "winch":
                 self.winch_timed_s = max(0, min(255, int(secs or 0))) if value else 0
-            self.holds[id] = (value, time.monotonic())
+            self.holds[id] = (value, self.clock())
             if value == 0:
                 self._send_hold(force=True)
 
@@ -205,13 +211,14 @@ class Gateway:
                 "head_high": lvl if r["light.head"] == "high" else 0,
                 "tail": r["light.tail"], "rear": r["light.rear_level"],
                 "trailer_bar": r["light.trailer_bar"], "beacon": r["light.beacon"], "beacon_white": r["light.beacon_white"],
-                "show": M.enum_value(LIGHT_SHOW, r["light.show"])}
+                "show": M.enum_value(LIGHT_SHOW, r["light.show"]),
+                "flash": M.enum_value(FLASH_MODE, r["light.flash"])}
 
     def _drive_values(self) -> dict:
         return {"fourwd_req": self.req["act.4wd"], "diff_target": self.req["act.diff"]}
 
     def _send_hold(self, force: bool = False) -> None:
-        now = time.monotonic()
+        now = self.clock()
         tray, t_at = self.holds["act.tray"]
         winch, w_at = self.holds["winch"]
         tray = tray if now - t_at < HOLD_TIMEOUT_S else 0
@@ -287,6 +294,7 @@ class Gateway:
                 st["act.4wd_wait"] = bool(v.get("fourwd_wait", 0))
                 st["act.diff_wait"] = bool(v.get("diff_wait", 0))
                 st["pico.throttle_hold"] = bool(v.get("throttle_hold", 0))
+                st["pico.park_block"] = bool(v.get("park_block", 0))
                 st["pico.sentry_hold"] = bool(v.get("sentry_hold", 0))
                 st["pico.sentry_flat"] = bool(v.get("sentry_flat", 0))
                 if self._last_reject_count is not None and v["reject_count"] != self._last_reject_count:
@@ -310,6 +318,22 @@ class Gateway:
                 st["light.show_running"] = bool(v["show_running"])
                 st["light.show_blocked"] = bool(v["show_blocked"])
                 st["light.pwm_ok"] = bool(v["pwm_ok"])
+                st["light.flash_running"] = bool(v.get("flash_running", 0))
+            elif msg.name == "PICO_STEER":
+                # Power steering (docs/power-steering-aqua.md)
+                st["steer.state"] = M.STEER_STATE.get(v["state"], "off")
+                st["steer.frames"] = bool(v["frames_on"])
+                st["steer.heard"] = bool(v["heard"])
+                st["steer.listen"] = bool(v["listen"])
+                st["steer.mode_pending"] = bool(v["mode_pending"])
+                st["steer.bus_ok"] = bool(v["bus_ok"])
+                st["steer.angle_init"] = bool(v["angle_init"])
+                st["steer.override"] = bool(v["override"])
+                valid = bool(v["torque_valid"])
+                st["steer.torque"] = v["torque"] if valid else None
+                st["steer.angle"] = round(v["angle"], 1) if valid else None
+                st["steer.told_kmh"] = None if v["told_kmh"] == 255 else v["told_kmh"]
+                st["steer.ecu_status"] = None if v["ecu_status"] == 255 else v["ecu_status"]
             elif msg.name == "PICO_ACTUATORS":
                 st["an.diff_pos"] = v["diff_pct"]
                 st["act.diff_target"] = v["diff_target"]
@@ -325,12 +349,6 @@ class Gateway:
                 st["an.diff_pos_raw"] = v["diff_pot_raw"]
                 st["pico.version"] = f'{v["fw_major"]}.{v["fw_minor"]}'
                 st["winch.idle_s"] = v["winch_idle_s"]
-            elif msg.name == "PICO_REGEN":
-                st["regen.pedal_pct"] = v["pedal_pct"]
-                st["regen.request_pct"] = v["request_pct"]
-                st["regen.state"] = M.REGEN_STATE.get(v["state"], "off")
-                st["regen.limit"] = M.REGEN_LIMIT.get(v["limit"], "none")
-                st["an.brake_pedal_raw"] = v["pedal_raw"]
             elif msg.name == "PICO_LOCK":
                 st["lock.state"] = M.LOCK_STATE.get(v["state"], "off")
                 st["lock.tries_left"] = v["tries_left"]
@@ -373,8 +391,8 @@ class Gateway:
     def run(self) -> None:
         while not self._stop.is_set():
             for msg, v, raw in self.node.poll(timeout=0.01):
-                self._on_frame(msg, v, raw, time.monotonic())
-            self._send_periodic(time.monotonic())
+                self._on_frame(msg, v, raw, self.clock())
+            self._send_periodic(self.clock())
 
     def start(self) -> "Gateway":
         self._thread = threading.Thread(target=self.run, name="teryx-gateway", daemon=True)

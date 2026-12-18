@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- Scan check page for tools/scan/render.mjs: the scan, the model as a yellow
+     wireframe over it, and a 10 cm grid (yellow every 50 cm, red = ground). -->
+<html><body style="margin:0;background:#335577">
+<script type="importmap">{"imports":{"three":"/teryx/web/vendor/three/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "/teryx/web/vendor/three/GLTFLoader.js";
+const q = new URLSearchParams(location.search);
+const W = 1400, H = 900;
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+R.setSize(W, H); R.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(R.domElement);
+const S = new THREE.Scene(); S.background = new THREE.Color(0x335577);
+const load = u => new GLTFLoader().loadAsync(u);
+if (q.get("scan")) {
+  const g = await load(q.get("scan"));
+  g.scene.traverse(o => { if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ map: o.material.map, side: THREE.DoubleSide }); });
+  S.add(g.scene);
+}
+if (q.get("model")) {
+  const g = await load(q.get("model"));
+  g.scene.traverse(o => { if (o.isMesh) o.material = new THREE.MeshBasicMaterial({ color: 0xffee00, wireframe: true, transparent: true, opacity: 0.35 }); });
+  S.add(g.scene);
+}
+const grid = new THREE.Group(); S.add(grid);
+const line = (a, b, c) => grid.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]), new THREE.LineBasicMaterial({ color: c })));
+function setGrid(kind) {
+  grid.clear();
+  for (let i = -25; i <= 25; i++) {
+    const t = i / 10, c = i % 5 === 0 ? 0xffff00 : 0x88aacc;
+    if (kind === "side") { line([t, -0.2, 3], [t, 2.4, 3], c); line([-2.5, t + 1, 3], [2.5, t + 1, 3], c); }
+    if (kind === "front") { line([5, -0.2, t], [5, 2.4, t], c); line([5, t + 1, -2], [5, t + 1, 2], c); }
+    if (kind === "rear") { line([-5, -0.2, t], [-5, 2.4, t], c); line([-5, t + 1, -2], [-5, t + 1, 2], c); }
+    if (kind === "top") { line([t, 3, -2], [t, 3, 2], c); line([-2.5, 3, t], [2.5, 3, t], c); }
+  }
+  if (kind === "side") line([-2.5, 0, 3], [2.5, 0, 3], 0xff0000);
+}
+// view: side (from the right), front, rear, top; c = point looked at, half = half height in metres
+// clip(x): hide everything behind x (e.g. 0.15 to look at the dash without the bed and seats)
+window.clip = x => { R.clippingPlanes = x == null ? [] : [new THREE.Plane(new THREE.Vector3(1, 0, 0), -x)]; };
+window.view = (kind, c, half) => {
+  const a = W / H, cam = new THREE.OrthographicCamera(-half * a, half * a, half, -half, 0.01, 100);
+  const d = { side: [0, 0, 8], front: [8, 0, 0], rear: [-8, 0, 0], top: [0, 9, 0] }[kind];
+  cam.position.set(c[0] + d[0], c[1] + d[1], c[2] + d[2]);
+  if (kind === "top") cam.up.set(0, 0, -1);
+  cam.lookAt(...c); setGrid(kind); R.render(S, cam);
+};
+window.persp = (pos, at, fov) => {
+  const cam = new THREE.PerspectiveCamera(fov || 50, W / H, 0.01, 100);
+  cam.position.set(...pos); cam.lookAt(...at); grid.clear(); R.render(S, cam);
+};
+window.ready = true;
+</script></body></html>

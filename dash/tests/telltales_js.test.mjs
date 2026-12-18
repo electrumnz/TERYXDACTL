@@ -26,7 +26,6 @@ assert.ok(!lamps({}, [], BELT_REMINDER_MS + 1, 0).belt);
 assert.equal(lamps({ "mc.ready": true }).ready.col, "ok");
 assert.equal(lamps({ "in.park": true }).park.flash, false);
 assert.equal(lamps({ "in.park": true }, ["a:handbrake"]).park.flash, true);
-assert.ok(lamps({ "pico.faults": ["brake_pedal"] }).brake);
 assert.ok(lamps({}, ["a:dcdc"]).charge12);
 assert.ok(lamps({ "mc.error_code": 7 }).evfault);
 assert.ok(!lamps({ "mc.error_code": 1 }).evfault);
@@ -81,8 +80,26 @@ const t2 = new Map();
 keys({ ...low, "winch.in": true }, {}, 0, t2);
 assert.ok(!keys({ ...low, "winch.in": true }, {}, 30000, t2).includes("a:dcdc"));
 assert.ok(!keys({ "mc.ready": true, "an.aux_12v": 13.9 }, {}, 30000, new Map()).includes("a:dcdc"));
-// brake pedal fault has proper words now
-const bp = evaluate(st({ ...base, "pico.faults": ["brake_pedal"] }), settings(), new Set(), 0).find((a) => a.key === "p:brake_pedal");
-assert.match(bp.text, /brakes still work/);
+
+// power steering states from 0x718 (docs/power-steering-aqua.md)
+assert.ok(!lamps({ "steer.state": "ok" }).steer);
+assert.ok(lamps({ "steer.state": "no_reply" }).steer);
+assert.equal(lamps({ "steer.state": "ecu_fault" }).steer.col, "bad");
+assert.ok(!lamps({ "steer.state": "ecu_fault", "lock.state": "locked" }).steer);
+assert.ok(keys({ "steer.state": "ecu_fault" }).includes("a:steer_fault"));
+assert.ok(keys({ "steer.state": "no_reply" }).includes("a:steer_quiet"));
+assert.ok(keys({ "steer.state": "bus_error" }).includes("a:steer_bus"));
+assert.ok(keys({ "steer.state": "manual", "steer.on": false }).includes("a:steer_off"));
+assert.ok(keys({ "steer.state": "limp" }).includes("a:steer_limp"));
+assert.ok(keys({ "steer.state": "ok", "steer.mode_pending": true }).includes("a:steer_pending"));
+assert.ok(!keys({ "steer.state": "ok" }).some((k) => k.startsWith("a:steer")));
+
+// park brake (docs/park-brake.md): F or R with it on = "Release park brake", in neutral nothing
+const alert = (s) => evaluate(st({ ...base, ...s }), settings(), new Set(), 0).find((a) => a.key === "a:handbrake");
+assert.ok(!alert({ "in.park": true, "mc.direction": "neutral" }));
+assert.match(alert({ "in.park": true, "mc.direction": "forward", "pico.park_block": true }).text, /Release park brake/);
+assert.match(alert({ "in.park": true, "mc.direction": "neutral", "in.reverse": true, "pico.park_block": true }).text, /Release park brake/);
+assert.match(alert({ "in.park": true, "mc.direction": "forward", "mc.speed": 10 }).text, /still on/);
+assert.ok(!alert({ "in.park": false, "mc.direction": "forward" }));
 
 console.log("telltales ok");

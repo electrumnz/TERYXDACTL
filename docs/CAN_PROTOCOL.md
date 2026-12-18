@@ -104,7 +104,8 @@ Stock lamps, rear floods, beacon, trailer bar and the light show (docs/lights.md
 | `trailer_bar` | byte 4 | u8 |  |  |
 | `beacon` | byte 5 | u8 |  | Roof beacon brightness, 0 = off. The Pico flashes it at 3 Hz |
 | `show` | byte 6 bit 0 (+4 bits) | u4 |  | Light show, parked only 0=none, 1=wave, 2=breathe, 3=roar, 4=party |
-| `counter` | byte 6 bit 4 (+4 bits) | u4 |  |  |
+| `flash` | byte 6 bit 4 (+2 bits) | u2 |  | Flash mode: warning = beacon strobe, emergency = every lamp flashes (stopped). Key on, not locked. Moving: amber beacon only, at 3 Hz 0=off, 1=warning, 2=emergency |
+| `counter` | byte 6 bit 6 (+2 bits) | u2 |  |  |
 | `beacon_white` | byte 7 | u8 |  | White side of the beacon, 0 = off. 3 Hz opposite the amber, only when stopped |
 
 ### 0x71F PI_FW_UPDATE
@@ -133,6 +134,7 @@ From **controlbox**, every 100 ms.
 | `fourwd_wait` | byte 4 bit 4 | u1 |  | A 2WD/4WD request is waiting for the right speed (docs/drive-changes.md) |
 | `diff_wait` | byte 4 bit 5 | u1 |  | A diff lock request is waiting for the right speed |
 | `throttle_hold` | byte 4 bit 6 | u1 |  | Throttle held: a shift is running from a standstill |
+| `park_block` | byte 4 bit 7 | u1 |  | Park brake on: drive blocked, relay 6 open (docs/park-brake.md) |
 | `reject_reason` | byte 5 bit 0 (+4 bits) | u4 |  | Why the last request was refused 0=none, 1=too_fast, 2=not_stopped, 3=speed_unknown, 4=not_armed, 5=interlock, 6=actuator_fault, 7=low_12v, 8=dash_link, 9=ignition_off, 10=at_limit, 11=not_parked, 12=winch_remote, 13=bad_frame, 14=wait_timeout, 15=busy |
 | `reject_count` | byte 5 bit 4 (+4 bits) | u4 |  | Goes up by one each time a request is refused |
 | `winch_armed` | byte 6 bit 0 | u1 |  |  |
@@ -201,21 +203,6 @@ Echo of each 0x704 frame once the Pico has applied it (value is what it actually
 | `status` | byte 1 | u8 |  | 0=ok, 1=unknown_key, 2=out_of_range, 3=locked |
 | `value` | bytes 2-3 | u16 |  |  |
 
-### 0x715 PICO_REGEN
-
-From **controlbox**, every 100 ms.
-
-Brake pedal regen (docs/brake-regen.md). All zero with state off while the feature is off.
-
-| Signal | Where | Type | Unit | Notes |
-|---|---|---|---|---|
-| `pedal_pct` | byte 0 | u8 | % | Brake pedal travel from the pedal sensor |
-| `request_pct` | byte 1 | u8 | % | Regen asked of the Shinegle, after every limit |
-| `state` | byte 2 bit 0 (+4 bits) | u4 |  | 0=off, 1=ready, 2=active, 3=limited, 4=sensor_fault |
-| `limit` | byte 2 bit 4 (+4 bits) | u4 |  | What is holding regen back, if anything 0=none, 1=low_speed, 2=speed_unknown, 3=not_forward, 4=battery_full, 5=two_wd, 6=sensor, 7=throttle |
-| `pedal_raw` | bytes 3-4 | u16 |  | Raw ADS1115 reading, for calibrating keys 28/29 |
-| `brake_light` | byte 5 bit 0 | u1 |  | Regen is strong enough to light the brake lights |
-
 ### 0x716 PICO_LOCK
 
 From **controlbox**, every 100 ms.
@@ -262,6 +249,30 @@ What the PCA9685 lamps are actually doing, after every safety rule (docs/lights.
 | `show_running` | byte 7 bit 4 | u1 |  |  |
 | `show_blocked` | byte 7 bit 5 | u1 |  | A show was asked for but the Teryx isn't parked (key on, park brake, stopped) |
 | `pwm_ok` | byte 7 bit 6 | u1 |  | PCA9685 answering |
+| `flash_running` | byte 7 bit 7 | u1 |  | Beacon warning or full emergency running |
+
+### 0x718 PICO_STEER
+
+From **controlbox**, every 100 ms.
+
+Power steering (docs/power-steering-aqua.md). Torque, angle and ECU status are only real once the Aqua ECU has been heard (flag torque_valid).
+
+| Signal | Where | Type | Unit | Notes |
+|---|---|---|---|---|
+| `state` | byte 0 bit 0 (+4 bits) | u4 |  | 0=off, 1=waking, 2=ok, 3=limp, 4=manual, 5=no_reply, 6=ecu_fault, 7=bus_error |
+| `counter` | byte 0 bit 4 (+4 bits) | u4 |  |  |
+| `frames_on` | byte 1 bit 0 | u1 |  | Speed frames going to the ECU |
+| `heard` | byte 1 bit 1 | u1 |  | Something heard from the ECU lately |
+| `torque_valid` | byte 1 bit 2 | u1 |  | 0x260 fresh: torque and angle are real |
+| `angle_init` | byte 1 bit 3 | u1 |  | ECU says the angle is still initialising |
+| `override` | byte 1 bit 4 | u1 |  | ECU says the driver is turning hard |
+| `listen` | byte 1 bit 5 | u1 |  | Setting 37 on: a quiet ECU is a warning |
+| `mode_pending` | byte 1 bit 6 | u1 |  | Steering mode change waiting for the Teryx to stop |
+| `bus_ok` | byte 1 bit 7 | u1 |  | Steering CAN board working |
+| `torque` | bytes 2-3 | i16 |  | Driver torque, raw from the ECU (units unknown) |
+| `angle` | bytes 4-5 | i16 x0.1 | deg | Steering angle from the ECU |
+| `told_kmh` | byte 6 | u8 | km/h | Speed told to the ECU, 255 = no frames |
+| `ecu_status` | byte 7 | u8 |  | EPS_STATUS LKA_STATE byte, 255 = never heard |
 
 ## Bench only
 
@@ -309,7 +320,6 @@ HOST/BENCH BUILD ONLY. Lets the simulator drive the Pico's wired inputs and inje
 | 12 | `watchdog_reset` |
 | 13 | `diff_overcurrent` |
 | 14 | `io_bus` |
-| 15 | `brake_pedal` |
 
 **Input bits (0x710 byte 3, MCP23017 B0-B7)**
 
@@ -333,7 +343,7 @@ HOST/BENCH BUILD ONLY. Lets the simulator drive the Pico's wired inputs and inje
 | 2 | `trailer.brake` |
 | 3 | `winch.in` |
 | 4 | `winch.out` |
-| 5 | `relay.spare6` |
+| 5 | `drive.park_block` |
 | 6 | `aux.accessory` |
 | 7 | `power.hold` |
 
@@ -383,17 +393,18 @@ HOST/BENCH BUILD ONLY. Lets the simulator drive the Pico's wired inputs and inje
 | 19 (0x13) | `tray_full_travel_ms` | ms | 16000 | 1000-60000 |
 | 20 (0x14) | `low_12v_mv` | mV | 11000 | 9000-13000 |
 | 21 (0x15) | `winch_timed_max_s` | s | 30 | 1-120 |
-| 22 (0x16) | `brake_regen_on` | bool | 0 | 0-1 |
-| 23 (0x17) | `brake_regen_pct` | % | 50 | 0-100 |
-| 24 (0x18) | `brake_regen_start_pct` | % | 5 | 0-50 |
-| 25 (0x19) | `brake_regen_full_pct` | % | 30 | 5-100 |
-| 26 (0x1A) | `brake_regen_fade_kmh` | km/h | 5 | 0-20 |
-| 27 (0x1B) | `brake_regen_2wd_pct` | % | 60 | 0-100 |
-| 28 (0x1C) | `brake_pedal_min_raw` | raw | 2000 | 0-32767 |
-| 29 (0x1D) | `brake_pedal_max_raw` | raw | 22000 | 0-32767 |
 | 30 (0x1E) | `shift_wait_ms` | ms | 10000 | 0-30000 |
 | 31 (0x1F) | `shift_throttle_hold` | bool | 1 | 0-1 |
 | 32 (0x20) | `sentry_min_12v_mv` | mV | 12200 | 11000-13500 |
+| 33 (0x21) | `eps_mode` | enum | 2 | 0-2 |
+| 34 (0x22) | `eps_floor_kmh_x10` | 0.1km/h | 163 | 0-600 |
+| 35 (0x23) | `eps_speed_gain_pct` | % | 100 | 50-300 |
+| 36 (0x24) | `eps_max_kmh` | km/h | 120 | 20-200 |
+| 37 (0x25) | `eps_listen` | bool | 0 | 0-1 |
+| 38 (0x26) | `eps_silent_ms` | ms | 1000 | 200-5000 |
+| 39 (0x27) | `eps_rpm` | rpm | 1674 | 0-8000 |
+| 40 (0x28) | `eps_wake_ms` | ms | 3000 | 500-15000 |
+| 41 (0x29) | `park_interlock` | bool | 1 | 0-1 |
 | 240 (0xF0) | save to flash | | | |
 | 241 (0xF1) | reset to defaults | | | |
 | 242 (0xF2) | clear latched faults | | | |

@@ -22,10 +22,10 @@ can:
     pi_fw_update:   0x71F  # Pi -> Pico, on demand
 
 outputs:
-  light.front_1:   {driver: mosfet, pin: GP16, pwm: true, fuse_a: 10, label: "Front bar 1 (far left)"}
-  light.front_2:   {driver: mosfet, pin: GP17, pwm: true, fuse_a: 10, label: "Front bar 2 (inner left)"}
-  light.front_3:   {driver: mosfet, pin: GP18, pwm: true, fuse_a: 10, label: "Front bar 3 (inner right)"}
-  light.front_4:   {driver: mosfet, pin: GP19, pwm: true, fuse_a: 10, label: "Front bar 4 (far right)"}
+  light.front_1:   {driver: mosfet, pin: GP16, pwm: true, fuse_a: 10, label: "Front bar 1 (top)"}
+  light.front_2:   {driver: mosfet, pin: GP17, pwm: true, fuse_a: 10, label: "Front bar 2 (2nd down)"}
+  light.front_3:   {driver: mosfet, pin: GP18, pwm: true, fuse_a: 10, label: "Front bar 3 (3rd down)"}
+  light.front_4:   {driver: mosfet, pin: GP19, pwm: true, fuse_a: 10, label: "Front bar 4 (bottom)"}
   light.interior:  {driver: mosfet, pin: GP20, pwm: true, fuse_a: 5,  label: "Interior bar"}
   light.rear:      {driver: relay, relay: 1, expander_pin: A0, fuse_a: 15, label: "Trailer reverse pin (follows the rear floods)"}
   # Everything below dims through the PCA9685 (0x40) on the Pico's I2C. docs/lights.md
@@ -63,15 +63,13 @@ inputs:
     in.tray_up:      {expander_pin: B4, normally_closed: true, label: "Tray up limit"}
     in.winch_remote: {expander_pin: B5, label: "Winch remote in use"}
     in.park:         {expander_pin: B6, label: "Parking brake pedal (stock switch)"}
-    in.trailer:      {expander_pin: B7, label: "Trailer plugged in (reed switch in the 7-pin socket)"}
+    in.trailer:      {expander: 2, expander_pin: B0, opto: 8, label: "Trailer plugged in (reed switch in the 7-pin socket). On the 2nd MCP23017: GPB7 is output only on newer chips"}
   analogue:
     an.diff_pos:       {adc: ads1115, channel: 0, units: "%", calibrate: true}
     an.aux_12v:        {adc: ads1115, channel: 1, units: V, divider: [10000, 2200]}
     an.4wd_current:    {adc: ads1115, channel: 2, units: A}
     an.tray_current:   {adc: ads1115, channel: 3, units: A}
     an.diff_current:   {adc: pico, pin: GP28, units: A}
-    an.brake_pedal:    {adc: ads1115_2, channel: 0, units: "%", calibrate: true, label: "Brake pedal position (Hall, 0.5-4.5 V via divider)"}
-    an.brake_pressure: {adc: ads1115_2, channel: 1, units: bar, optional: true, label: "Brake line pressure (optional second sensor)"}
   motor_controller:    # Shinegle over CAN, IDs and scaling TBC after sniffing
     mc.speed:      {units: km/h, range: [0, 80]}
     mc.batt_v:     {units: V, range: [60, 84]}
@@ -80,6 +78,8 @@ inputs:
     mc.motor_temp: {units: C, range: [-10, 150]}
     mc.ctrl_temp:  {units: C, range: [-10, 100]}
     mc.throttle:   {units: "%", range: [0, 100]}
+    mc.throttle_sw: {units: bool, optional: true, note: "Throttle micro switch (SG1810 PedalSW). If we get it, the dash uses it for throttle at rest"}
+    mc.regen:      {units: bool, optional: true, note: "Only if the Shinegle sends its own regen flag. Without it the dash works regen out itself (dash/web/js/regen.js)"}
     mc.direction:  {enum: [forward, neutral, reverse]}
     mc.mode:       {enum: [eco, normal, sport]}
     mc.faults:     {bitfield: 16}
@@ -113,6 +113,7 @@ safety:                      # defaults, adjustable in settings
   diff_max_run_s: 4
   shift_wait_s: 10            # a 4WD / diff request waits this long for the right speed, then gives up (0 = refuse at once)
   shift_throttle_hold: true   # hold throttle while a shift runs from a standstill (never while moving)
+  park_interlock: true        # no drive while the park brake is on: relay 6 opens the pedal switch (docs/park-brake.md)
   sentry_min_12v: 12.2        # key off: sentry keeps the Pi on only while the 12V battery is above this (docs/sentry.md)
   tray_requires_stopped: true
   tray_max_run_s: 20
@@ -122,11 +123,4 @@ safety:                      # defaults, adjustable in settings
   winch_dead_time_ms: 100
   winch_auto_disarm_s: 120
   winch_timed_max_s: 30
-  # Brake pedal regen (docs/brake-regen.md). Feature flag: off until the Shinegle is checked.
-  brake_regen_on: false
-  brake_regen_pct: 50          # strength, % of the Shinegle's max regen
-  brake_regen_start_pct: 5     # pedal travel where regen starts
-  brake_regen_full_pct: 30     # pedal travel where regen is full (set near where the pads bite)
-  brake_regen_fade_kmh: 5      # fades to nothing below this, hydraulics finish the stop
-  brake_regen_2wd_pct: 60      # share of regen allowed when not in 4WD (rear wheels only)
   shutdown_wait_s: 30

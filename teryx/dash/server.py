@@ -3,6 +3,7 @@
     /            the UI (the basic test screen, or any folder given with --ui)
     /sim         simulator control page (only when the sim is running here)
     /virtual     3D virtual Teryx driven by the live state
+    /model/      3D model viewer (parts, motor fit, physics), with the full dash UI
     /ws          websocket: state out at 20 Hz, requests and holds in
     /api/state   one-off state snapshot (handy for curl)
     /api/sim     GET sim status, POST changes (only when the sim is running here)
@@ -57,6 +58,13 @@ def build_app(gateway: Gateway, sim=None, ui_dir: str | Path | None = None,
         if sim is None:
             raise web.HTTPNotFound(text="Simulator is not running in this process")
         return web.FileResponse(WEB / "sim" / "index.html")
+
+    async def model_page(_req):
+        return web.FileResponse(ui / "model" / "index.html")
+
+    async def model_fallback_glb(_req):
+        # the viewer shows the current bodywork until the parts build publishes model/data/
+        return web.FileResponse(WEB / "virtual" / "teryx.glb")
 
     async def virtual_page(_req):
         return web.FileResponse(WEB / "virtual" / "index.html")
@@ -171,6 +179,10 @@ def build_app(gateway: Gateway, sim=None, ui_dir: str | Path | None = None,
 
     _load_plugins(app, gateway, plugins)
 
+    if (ui / "model").is_dir():   # the full dash UI has the 3D model page
+        app.router.add_get("/model", lambda _r: web.HTTPFound("/model/"))
+        app.router.add_get("/model/", model_page)
+        app.router.add_get("/model/teryx.glb", model_fallback_glb)
     app.router.add_get("/", index)
     app.router.add_static("/", ui, show_index=False)
     return app

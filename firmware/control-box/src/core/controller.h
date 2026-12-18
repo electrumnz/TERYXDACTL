@@ -13,6 +13,7 @@
 #include "settings.h"
 #include "lock.h"
 #include "lights.h"
+#include "eps.h"
 
 // Digital inputs (MCP23017 port B), as logical bits: 1 = active.
 // The two tray limits are normally closed, so 1 = "at limit or wire broken".
@@ -23,9 +24,11 @@ enum {
 #define BIT(n) (1u << (n))
 
 // Relays (MCP23017 port A). Bit 0 = relay 1.
+// Relay 6 (R_PARK_BLOCK) opens the throttle pedal switch line (its NC contact) while
+// the park brake is on, so the Shinegle sees the pedal as up: no drive.
 enum {
     R_REAR = 0, R_TRAILER_TAIL = 1, R_TRAILER_BRAKE = 2, R_WINCH_IN = 3,
-    R_WINCH_OUT = 4, R_SPARE6 = 5, R_ACCESSORY = 6, R_POWER_HOLD = 7,
+    R_WINCH_OUT = 4, R_PARK_BLOCK = 5, R_ACCESSORY = 6, R_POWER_HOLD = 7,
 };
 
 // Relays 9-16 (second MCP23017 port A). Bit 0 = relay 9.
@@ -47,6 +50,7 @@ typedef struct {
     uint16_t i_da[ACT_COUNT]; // actuator currents, 0.1 A
     int8_t temp_c;          // Pico die temperature
     bool pwm_ok;            // PCA9685 answering (stock lamps, floods, beacon, trailer)
+    bool eps_bus_down;      // steering MCP2515 not answering or bus-off
 } cb_in_t;
 
 typedef struct {
@@ -60,11 +64,12 @@ typedef struct {
     bool save_settings;        // hardware layer: write settings to flash, then clear
     bool throttle_hold;        // ask the Shinegle to hold throttle (how is TBC until it's decoded)
     bool drive_inhibit;        // vehicle locked: no drive at all (how is TBC, docs/vehicle-lock.md)
+    bool park_block;           // park brake on: throttle pedal switch opened by relay 6 (docs/park-brake.md)
     bool save_lock;            // hardware layer: write c->lock.saved to its flash sector, then clear
     uint8_t relays2;           // R2_* bits on the second MCP23017 (0x21), logical
     bool eps_on;               // send the Toyota EPS frames (eps.h) every 20 ms
-    bool eps_speed_known;
-    uint16_t eps_speed_x10;    // 0.1 km/h, for the EPS speed frame
+    uint16_t eps_speed_x10;    // 0.1 km/h to put in the EPS speed frame (floor and gain already done)
+    uint16_t eps_rpm;          // RPM to put in the EPS RPM frame
 } cb_out_t;
 
 typedef void (*cb_send_fn)(const can_frame_t *f, void *user);
@@ -156,6 +161,9 @@ typedef struct {
     // moving: if the Teryx rolls, it drops and stays off until the shift ends.
     bool throttle_hold;
     bool throttle_hold_blocked;
+    // Park brake interlock (docs/park-brake.md): latched on while the park brake is on
+    // and the Teryx wasn't already moving when it went on.
+    bool park_block;
     tray_t tray;
     winch_t winch;
 
@@ -186,6 +194,9 @@ typedef struct {
     uint32_t last_tx_fast_ms;
     uint32_t last_tx_slow_ms;
 
+    // Power steering (eps.h, docs/power-steering-aqua.md)
+    eps_t eps;
+
     cb_in_t in;             // last inputs seen
     cb_out_t out;           // last outputs given
 } controller_t;
@@ -197,6 +208,8 @@ void ctl_init(controller_t *c, const settings_t *saved, bool watchdog_reset,
               bool power_hold_on, uint32_t now_ms);
 // lock_saved: the lock sector read from flash, or NULL. Call right after ctl_init.
 void ctl_load_lock(controller_t *c, const lock_blob_t *lock_saved, uint32_t now_ms);
+// A frame heard on the steering bus (second MCP2515), not the main bus.
+void ctl_on_eps_frame(controller_t *c, const can_frame_t *f, uint32_t now_ms);
 void ctl_on_frame(controller_t *c, const can_frame_t *f, uint32_t now_ms,
                   cb_send_fn send, void *user);
 void ctl_tick(controller_t *c, const cb_in_t *in, cb_out_t *out,

@@ -26,6 +26,9 @@ firmware will, and refuses requests with a reason the dash can show.
 
 ![Sim panel](img/sim-panel.png)
 
+For testing the whole wiring diagram with the real Pico firmware (switches,
+fuses, lamps, motors), see the [system sim](system-sim.md).
+
 ## Run modes
 
 | Command | What runs | Use it for |
@@ -118,7 +121,13 @@ with an MIT-friendly licence exists, so it's modelled from scratch to the
 2013 spec sheet and checked against side-on, head-on and straight-behind
 photos of a 2012-13 Teryx 750 with `blender/overlay.py` (it lays a render
 over the photo, scaled by the wheelbase from the side or the track width from
-the front and back, `--view front|rear`). Keep reference photos out of the repo. To rebuild:
+the front and back, `--view front|rear`). Keep reference photos out of the repo.
+Since 5 Dec 2026 it's also checked against a 3D scan of the real Teryx (red
+paint, bed height, tailgate, cage brace): see [teryx-scan.md](teryx-scan.md) and
+`tools/scan/`. Since 17 Dec 2026 every bodywork part is drawn from that scan
+(`tools/model/vehicle/`, which packs the drawn parts into
+`blender/vehicle_parts.npz`; the scan itself stays out of the repo). To rebuild
+the GLB from the packed parts:
 
     pip install bpy==5.2.4          # Blender as a Python module, Python 3.13
     python teryx/web/virtual/blender/build_teryx.py
