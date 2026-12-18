@@ -1,9 +1,10 @@
-"""Do the motor mounts and cradle cut through anything?
+"""Do the motor mounts cut through anything?
 
 Loads the parts model and looks for places where the surfaces of the mount parts (MotorMount, MotorMountBeams,
-MotorCradle) cross the surfaces of the motor unit, the shafts, or the bay limits (rails, skid, cross members).
-Parts that only rest against each other (a plate flat on its bosses, a joint plate sitting on a chassis rail)
-are not clashes: the mount parts are shrunk by 1.5 mm all round before the test, so only a real overlap counts.
+MotorMountFixings, MotorMountRailBolts) cross the surfaces of the motor unit, the shafts, or the bay limits
+(rails, skid, cross members). Parts that only rest against each other (a plate flat on its bosses, a cleat
+against a chassis rail) are not clashes: the mount parts are shrunk by 1.5 mm all round before the test, so
+only a real overlap counts. The rail bolts are meant to go through the chassis rails, so that pair is skipped.
 
     python3.13 tools/model/mount_clash_check.py [dash/web/model/data/teryx-parts.glb]
 
@@ -26,7 +27,8 @@ MODEL = yaml.safe_load(open(ROOT + "/config/teryx-model.yaml"))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=glb)
-OURS = ("MotorMount", "MotorMountBeams", "MotorCradle")
+OURS = ("MotorMount", "MotorMountBeams", "MotorMountFixings", "MotorMountRailBolts")
+MEANT = {("MotorMountRailBolts", "bay:rail_l"), ("MotorMountRailBolts", "bay:rail_r")}     # bolts that go through the rails on purpose
 THEIRS = ("Motor", "GearCover", "GearFasteners", "MotorFrontBell", "MotorCan", "MotorEndBell", "MotorEndCover", "MotorTerminals",
           "CouplerFront", "CouplerRear", "PropFront", "PropRear", "FinalRear")
 
@@ -88,6 +90,8 @@ bad = 0
 for n, (bm, t) in ours.items():
     bm.faces.ensure_lookup_table()
     for on, (obm, ot) in others.items():
+        if (n, on) in MEANT:
+            continue
         obm.faces.ensure_lookup_table()
         pts = []
         for i, j in t.overlap(ot):
@@ -102,6 +106,8 @@ if "--gaps" in sys.argv:                                          # the tight sp
     full = {n: tree(objs[n]) for n in OURS}
     for n, (bm, t) in full.items():
         for on, (obm, ot) in others.items():
+            if (n, on) in MEANT:
+                continue
             best = None
             for a, bt in ((bm, ot), (obm, t)):
                 for v in a.verts:

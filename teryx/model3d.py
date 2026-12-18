@@ -359,16 +359,45 @@ def seg_seg_dist(a0, a1, b0, b1, n=40):
 
 
 # ------------------------------------------------------------------ fit check
-def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
-    """Best place along x and height for one orientation, and what it gives."""
+def mount_beams(m: dict) -> list[dict]:
+    """The mount beams that run rail to rail under the motor unit (Sam, 18 Dec 2026: "motor sits over both
+    beam A and B"). Each: its span along the unit (local x0..x1) and the height of its top face."""
+    mt, mu = m.get("mounts") or {}, m["motor_unit"]
+    out = []
+    for name, bd in (mt.get("beams") or {}).items():
+        holes = mu["mount_holes"][bd["plate"]]
+        xs = [h[0] for k, h in holes.items() if k != "face"]
+        hx, face = sum(xs) / len(xs), holes["face"]
+        th = mt["plates"][bd["plate"]].get("thick", mt["plate"]["thick"])
+        size = mt["beam"]["size"]
+        if bd.get("lap", "back") == "front":                      # beam on the motor's side of the plate, under the motor
+            x1 = hx
+            x0 = hx - face * size
+        else:                                                     # beam behind the plate, over packers
+            x0 = hx + face * (th + bd.get("packer", mt.get("packer", 0.0)))
+            x1 = x0 + face * size
+        x0, x1 = sorted((x0, x1))
+        out.append({"name": name, "x0": x0, "x1": x1, "top": mt["beam"]["top"] - bd.get("drop", 0.0),
+                    "size": size, "plate": bd["plate"], "gap": mt.get("beam_gap", 0.005)})
+    return out
+
+
+def fit_option(m: dict, dir_: int, side: int, roll: float, near: dict | None = None) -> dict:
+    """Best place along x and height for one orientation, and what it gives.
+    near: an earlier result; only look close to its place along x (used to fine-tune the roll)."""
     mu, dt, bay = m["motor_unit"], m["drivetrain"], m["bay"]
     gb_t = mu["gearbox"]["x1"]
     rear_end, front_end = dt["rear_stub"]["end"], dt["front_prop"]["end"]
     ok_ang, max_ang = dt["ujoint_good_deg"], dt["ujoint_max_deg"]
     samples = unit_samples(mu, 0.03)
+    beams = mount_beams(m)
+    over = [[b for b in beams if b["x0"] - 5e-4 <= p[0] <= b["x1"] + 5e-4] for p, _ in samples]
     best = None
     ys = [0.36 + 0.01 * i for i in range(15)]                      # output shaft height 0.36 .. 0.50
     xs = [rear_end[0] + 0.06 + 0.02 * i for i in range(35)]       # rearmost face position
+    if near:
+        xs = [near["x_rear_face"] + 0.02 * i for i in (-1, 0, 1)]
+
     def evaluate(axis_y, x_r):
         # x_r is the rearmost gearbox face; work out the local origin face for this direction
         x_face = x_r if dir_ > 0 else x_r + gb_t
@@ -376,21 +405,25 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
         out_r = f([0, 0, 0]) if dir_ > 0 else f([gb_t, 0, 0])
         out_f = f([gb_t, 0, 0]) if dir_ > 0 else f([0, 0, 0])
         ob = mu["output_boss"]                                    # boss sticks out further on the motor side
-        far, near = ob.get("len_far", ob["len"]), ob["len"]
-        out_r = add(out_r, [-(far if dir_ > 0 else near), 0, 0])
-        out_f = add(out_f, [near if dir_ > 0 else far, 0, 0])
+        far, near_ = ob.get("len_far", ob["len"]), ob["len"]
+        out_r = add(out_r, [-(far if dir_ > 0 else near_), 0, 0])
+        out_f = add(out_f, [near_ if dir_ > 0 else far, 0, 0])
         if out_f[0] >= front_end[0] - 0.08:
             return None
-        # clearances to the bay
-        clear, worst = 9.0, ""
-        for p, what in samples:
+        # clearances to the bay, and to the mount beams that pass under the unit
+        clear, worst, over_beam = 9.0, "", 9.0
+        for (p, what), bs in zip(samples, over):
             q = f(p)
+            for b in bs:
+                over_beam = min(over_beam, q[1] - b["top"])
+                if q[1] - b["top"] < b["gap"]:
+                    return None
             for ob in bay["obstacles"]:
                 d = box_sdf(q, ob["centre"], ob["size"])
                 if d < clear:
                     clear, worst = d, f"{what} to {ob['what']}"
-        if clear < 0.0:
-            return None
+                    if clear < 0.0:
+                        return None
         # shafts: from each output to the stub / prop end, angle off the output axis
         ang_r = angle_between(sub(rear_end, out_r), [-1, 0, 0])
         ang_f = angle_between(sub(front_end, out_f), [1, 0, 0])
@@ -408,9 +441,10 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
         len_r = norm(sub(rear_end, out_r))
         len_f = norm(sub(front_end, out_f))
         low = min(f(p)[1] for p, _ in samples)
+        # lowest shaft angles first (that is the outputs as low as they go), then the least roll (motor lowest)
         score = (clear < 0.01, shaft_gap < 0.01, max(ang_r, ang_f) > ok_ang,
-                 round(max(ang_r, ang_f), 1), -round(min(clear, shaft_gap), 3))
-        return {
+                 round(max(ang_r, ang_f), 1), roll, -round(min(clear, shaft_gap), 3))
+        res = {
             "dir": dir_, "side": side, "roll": roll, "x_rear_face": round(x_r, 3), "axis_y": round(axis_y, 3),
             "x_face": round(x_face, 3), "out_rear": [round(c, 3) for c in out_r], "out_front": [round(c, 3) for c in out_f],
             "ang_rear": round(ang_r, 1), "ang_front": round(ang_f, 1),
@@ -419,6 +453,9 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
             "lowest": round(low, 3), "score": score,
             "ok": max(ang_r, ang_f) <= max_ang and shaft_gap >= 0.01 and clear >= 0.01,
         }
+        if beams:
+            res["over_beams"] = round(over_beam, 3)
+        return res
 
     for axis_y, x_r in product(ys, xs):
         cand = evaluate(axis_y, x_r)
@@ -439,7 +476,16 @@ def fit_all(m: dict) -> list[dict]:
     opts = [fit_option(m, d, s, r) for d, s, r in product((1, -1), (1, -1), (0, 20, 40))]
     # mirror-image options score the same; prefer the one with the box the right way up
     # (motor on the right when it points forward, on the left when it points back)
-    opts.sort(key=lambda o: (not o["ok"], o.get("score", (True,) * 5), o["dir"] * o["side"] < 0))
+    key = lambda o: (not o["ok"], o.get("score", (True,) * 6), o["dir"] * o["side"] < 0)   # noqa: E731
+    opts.sort(key=key)
+    best = opts[0]
+    if best.get("ok") and mount_beams(m):
+        # fine-tune the roll of the winner, a degree at a time: with beams under the motor the best roll is the
+        # one that just lifts the motor over them while the outputs stay as low as the skid plate allows
+        tries = [fit_option(m, best["dir"], best["side"], r, near=best)
+                 for r in range(max(0, best["roll"] - 19), best["roll"] + 20) if r != best["roll"]]
+        better = min([best] + [t for t in tries if not t.get("none")], key=key)
+        opts[0] = better
     return opts
 
 
@@ -609,6 +655,9 @@ def manifest(r: dict) -> dict:
          "ok": b["ang_rear"] <= dt["ujoint_good_deg"], "focus": "PropRear"},
         {"label": "Front shaft angle off the output", "value": f"{b['ang_front']} deg",
          "ok": b["ang_front"] <= dt["ujoint_good_deg"], "focus": "PropFront"},
+        *([{"label": "Motor over mount beams " + " and ".join(x["name"] for x in mount_beams(r["model"])),
+            "value": f"{b['over_beams'] * 1000:.0f} mm of air", "ok": b["over_beams"] >= 0.005, "focus": "MotorMountBeams"}]
+          if b.get("over_beams") is not None else []),
         {"label": "Lowest point of the motor unit", "value": f"{b['lowest'] * 1000:.0f} mm off the ground",
          "ok": b["lowest"] >= v(r["model"]["vehicle"]["ground_clearance"]), "focus": "Motor"},
         {"label": "Front CV angles (inner / outer), full travel + lock",

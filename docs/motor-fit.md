@@ -37,14 +37,15 @@ Measured off Sam's scan of it (5 Dec 2026), squared up without bending it, and c
 
 ## Best place for it
 
-**Motor towards the back, on the driver side (left)**, output shaft on the centre line, 422 mm off the ground, rear face of the box at x = -0.240 m.
+**Motor towards the back, on the driver side (left), rolled up 21 deg**, output shaft on the centre line, 424 mm off the ground, rear face of the box at x = -0.240 m.
 
 | Check | Result | OK? |
 |---|---|---|
-| Motor unit clearance to the bay | 10 mm (motor front bell to skid plate (top face)) | yes |
-| Prop shaft gap to the motor can | 23 mm | yes |
-| Rear shaft angle off the output | 6.0 deg | yes |
-| Front shaft angle off the output | 8.4 deg | **no** |
+| Motor unit clearance to the bay | 10 mm (gearbox to skid plate (top face)) | yes |
+| Prop shaft gap to the motor can | 31 mm | yes |
+| Rear shaft angle off the output | 6.6 deg | **no** |
+| Front shaft angle off the output | 9.1 deg | **no** |
+| Motor over mount beams A and B | 8 mm of air | yes |
 | Lowest point of the motor unit | 315 mm off the ground | yes |
 | Front CV angles (inner / outer), full travel + lock | 16.8 / 35.3 deg | yes |
 | Rear CV angles (inner / outer), full travel | 16.3 / 16.9 deg | yes |
@@ -65,12 +66,13 @@ the breather and drain plug before doing that).
 
 | Option | Fits? | Clearance | Shaft gap to can | Shaft angle rear / front | Lowest point |
 |---|---|---|---|---|---|
-| motor towards the back, on the driver side (left) | yes | 10 mm | 23 mm | 6.0 / 8.4 deg | 315 mm |
-| motor towards the back, on the driver side (left), rolled up 20 deg | yes | 11 mm | 31 mm | 6.8 / 9.5 deg | 316 mm |
+| motor towards the back, on the driver side (left), rolled up 21 deg | yes | 10 mm | 31 mm | 6.6 / 9.1 deg | 315 mm |
+| motor towards the back, on the passenger side (right), rolled up 20 deg | yes | 11 mm | 31 mm | 6.8 / 9.5 deg | 316 mm |
 | motor towards the back, on the driver side (left), rolled up 40 deg | yes | 10 mm | 39 mm | 8.2 / 11.3 deg | 315 mm |
 | motor towards the front, on the passenger side (right), rolled up 20 deg | no | 11 mm | 31 mm | 18.2 / 5.1 deg | 316 mm |
-| motor towards the front, on the passenger side (right) | no | 10 mm | 23 mm | 21.4 / 4.2 deg | 315 mm |
 | motor towards the front, on the passenger side (right), rolled up 40 deg | no | 10 mm | 39 mm | 21.5 / 6.1 deg | 315 mm |
+| motor towards the back, on the driver side (left) | no | 11 mm | 38 mm | 19.5 / 26.3 deg | 367 mm |
+| motor towards the front, on the passenger side (right) | no | 10 mm | 39 mm | 46.5 / 15.8 deg | 373 mm |
 
 ## Suspension and half shafts
 
@@ -88,7 +90,7 @@ with the suspension; only the half shafts do.
 | Static sag | 110 mm | 91 mm |
 | Worst CV angle, inner / outer | 16.8 / 35.3 deg (full travel and full lock) | 16.3 / 16.9 deg |
 
-Weight with the motor where it's placed above and two people aboard: 715 kg, 41% on the front. Centre of gravity 702 mm up.
+Weight with the motor where it's placed above and two people aboard: 715 kg, 41% on the front. Centre of gravity 704 mm up.
 
 ## Gearing
 

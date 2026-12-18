@@ -218,37 +218,51 @@ bay:
     - {id: console, centre: [-0.12, 0.66, 0.0], size: [0.50, 0.04, 0.14], what: "centre console floor"}
 
 # Mounts for the motor unit (planned, not on the vehicle yet; Sam makes them in place).
-# Sam (17 Dec 2026): no welding. A cradle in 50x50x3 SHS that drops into the bay as one piece with the motor on
-# it, bolted to the chassis rectangle where the engine sat (not the old engine mount points).
-# - Three flat plates bolt to the holes in motor_unit.mount_holes: P and M in 10 mm steel, E in 6 mm.
-# - Beams A and B are stubs off the side members, right behind plates P and M. Each plate's bottom edge bolts
-#   flat to the beam's face over 10 mm packers (the packers clear the heads of the motor bolts), with M10 bolts
-#   through the beam into holes tapped in the plate.
-# - Plate E reaches the left side member itself, so there is no beam C: a lug on the plate passes over the member
-#   and a 40x40x4 angle cleat joins them.
-# - Every tube joint: 6 mm L or T plates top and bottom, M10 8.8 through bolts with crush tubes. The four corner
-#   top plates carry on over the chassis rails and bolt down to them.
-# - Plate F (front) picks up the spare hole E1 over a spacer and bolts flat to the back of the front cross member.
-# - The gearbox and motor hang below the top of the cradle, so no beam can pass under them, and the rear shaft
-#   runs through where a rear cross member would go, so the cradle is open at the back.
+# Sam (17 Dec 2026): no welding, bolted to the chassis rectangle where the engine sat (not the old engine mount points).
+# Sam (18 Dec 2026): "Lift motor so a beam can fit under. Make b beam full width. Rotate motor to drop transfer
+# case output as low as practicable." "Move b beam under motor too, then m plate attaches to other side of
+# beam b." "So motor sits over both beam a and b." "Remove beam 1 [the side members], connect just straight
+# through to chassis on a b c beams."
+# - The fit check turns the unit up round the output shaft until the motor clears beams A and B, with the
+#   outputs as low as the skid plate lets them go.
+# - Three beams in 50x50x3 SHS run straight across the bay from one chassis rail to the other. There are no
+#   side members and no cradle frame any more.
+# - Beam A passes under the front of the motor can. Plate P (10 mm) bolts flat to its front face over 10 mm
+#   packers (the packers clear the heads of the motor bolts), M10 through the beam into holes tapped in the plate.
+# - Beam B passes under the motor's end bell. Plate M (10 mm) hangs down behind it and bolts flat to its back
+#   face, M10 right through the beam and the plate. B also has to pass under the rear shaft, so it sits `drop`
+#   lower than the rail tops.
+# - Beam C is the front beam (it was tagged 2 in the 17 Dec pictures). Plate F picks up the spare hole E1 over a
+#   spacer and bolts flat to the back of beam C.
+# - Each beam end: a 40x40x4 angle cleat in each corner between beam and rail, one bolt through the beam and
+#   both cleats, one bolt from each cleat sideways through the rail. Nothing hangs under a beam, and the height
+#   of each beam is free to set on the vehicle.
+# - Plate E (6 mm): no beam can pass under the E ears, because the gearbox hangs there. A lug on the plate
+#   reaches out over the left chassis rail and a 40x40x4 angle cleat joins them.
 # Every bay size here (rail spacing and height, skid height, shaft heights) is still a guess.
 mounts:
   beam: {size: 0.05, top: 0.37, note: "50x50x3 SHS, top level with the top of the chassis rails"}
+  beam_gap: 0.005        # least air between a beam and the motor above it
   packer: 0.010
-  cradle: {side_z: 0.295, front_x: -0.095, gusset: 0.006, rail_z: 0.36, corner: [0.13, 0.085], bolt: "M10 8.8 with crush tubes"}
+  chassis: {rail_z: 0.36, rail_w: 0.05, end_gap: 0.002, cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
   plate: {thick: 0.010, note: "10 mm steel flat bar (P, M); 6 mm is enough for E"}
-  beams:      # side: which side member it comes off (+1 right, -1 left); end_z: where the stub stops; lap_z: bolts into the plate
-    A: {plate: P, side: 1, end_z: -0.03, lap_z: [0.045, 0.09], note: "stops short of the motor can"}
-    B: {plate: M, side: -1, end_z: -0.055, lap_z: [-0.218, -0.14, -0.075], note: "stops short of the rear shaft"}
-  plates:     # ring-shaped plates: centre (y, z) in the motor frame, inner radius, outer box (y0, y1, z0, z1), angle span (deg, 0 = +z, 90 = +y)
-    P: {centre: [0.0, 0.0], r_in: 0.055, box: [-0.105, 0.108, -0.105, 0.02], span: [80, 278]}
-    E: {centre: [0.0, 0.1597], r_in: 0.058, box: [-0.085, 0.05, 0.17, 0.25], span: [-85, 45], thick: 0.006,
+  beams:      # lap: back = the beam is behind its plate, over packers; front = the beam is under the motor and the plate hangs behind it
+    A: {plate: P, lap: back, note: "rail to rail, under the front of the motor can"}
+    B: {plate: M, lap: front, drop: 0.010, note: "rail to rail, under the end bell and under the rear shaft"}
+  # Ring-shaped plates. centre: (y, z) of the shaft the plate goes round, motor frame. span: the part of the ring
+  # that is plate (deg in the motor frame, 0 = +z, 90 = +y). The outline is squared up to the vehicle, not to the
+  # motor: it covers the holes plus `pad` (up, towards the output shaft's side, towards the motor's side), and
+  # runs straight down to the beam or member it bolts to.
+  plates:
+    P: {centre: [0.0, 0.0], r_in: 0.055, span: [80, 278], pad: [0.022, 0.06, 0.022]}
+    E: {centre: [0.0, 0.1597], r_in: 0.058, span: [-85, 45], pad: [0.02, 0.03, 0.03], thick: 0.006,
         lug: {side: -1, h: 0.05, cleat: [0.004, 0.04]}}
-    M: {centre: [0.0, 0.1597], r_in: 0.057, box: [-0.1, 0.1, 0.06, 0.26], span: [0, 360]}
+    M: {centre: [0.0, 0.1597], r_in: 0.057, span: [0, 360], pad: [0.02, 0.02, 0.016], reach: 0.075,
+        note: "reach: holes further sideways than this from the motor shaft are left empty, which keeps the plate inside a 180 mm bar and clear of the rear shaft"}
   # Sam (17 Dec 2026): a plate on the spare E hole (E1, the tapped boss above the output on the far cover), straight
-  # onto the front cross member, with spacers on the transfer case side. The plate lies flat on the back of the
-  # cross member, `gap` clear of the cover, with a hole round the output; the cross member moves to suit.
-  front_plate: {holes: [E1], thick: 0.010, gap: 0.006, centre: [0.0, 0.0], r_in: 0.045, top: 0.104, half_w: 0.055, lap_z: [-0.03, 0.03]}
+  # onto the front beam, with spacers on the transfer case side. The plate lies flat on the back of beam C,
+  # `gap` clear of the cover, with a hole round the output; the beam sits where the plate puts it.
+  front_plate: {beam: C, holes: [E1], thick: 0.010, gap: 0.006, centre: [0.0, 0.0], r_in: 0.045, pad_up: 0.02, half_w: 0.055}
 
 # Everything else, one entry per part. shape: box (size x y z), cyl (r, len,
 # axis), tube (from, to, r). `layer` groups parts in the viewer. `wiring`
