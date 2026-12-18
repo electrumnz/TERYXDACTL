@@ -788,6 +788,26 @@ if LIFT > 0:
     for name, ob in list(OBJS.items()):
         if name.startswith(("Body_SeatL", "Body_SeatR", "Body_SeatBelt")):
             ob.location.z += LIFT                # Blender z is our y (up)
+    # the box takes the console's place and sits between the seat supports: drop the console and cut the seat
+    # supports back to the box sides (5 mm clear)
+    box = next(p for p in MODEL["parts"] if p["id"] == MODEL["seats"]["sit_on"])
+    half_w = box["size"][2] / 2 + 0.005
+    if "Body_Console" in OBJS:
+        bpy.data.objects.remove(OBJS.pop("Body_Console"), do_unlink=True)
+    for nm, s in (("Body_SeatBaseL", -1), ("Body_SeatBaseR", 1)):
+        ob = OBJS.get(nm)
+        if ob is None:
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        # sim z = -Blender y; keep the outboard side of the plane |z| = half_w
+        cut = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
+                                     plane_co=(0, -s * half_w, 0), plane_no=(0, s, 0), clear_inner=False, clear_outer=True)
+        edges = [e for e in cut["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if edges:
+            bmesh.ops.edgeloop_fill(bm, edges=edges)
+        bm.to_mesh(ob.data)
+        bm.free()
     RS = MODEL["seats"]["riser"]
     t, (z0, z1), (x0, x1) = RS["tube"], RS["z"], RS["x"]
     y0 = M3.v(MODEL["seats"]["base_top"])

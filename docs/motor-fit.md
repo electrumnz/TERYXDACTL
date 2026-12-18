@@ -88,7 +88,7 @@ with the suspension; only the half shafts do.
 | Static sag | 110 mm | 91 mm |
 | Worst CV angle, inner / outer | 16.8 / 35.3 deg (full travel and full lock) | 16.3 / 16.9 deg |
 
-Weight with the motor where it's placed above and two people aboard: 715 kg, 45% on the front. Centre of gravity 781 mm up.
+Weight with the motor where it's placed above and two people aboard: 715 kg, 45% on the front. Centre of gravity 757 mm up.
 
 ## Gearing
 
