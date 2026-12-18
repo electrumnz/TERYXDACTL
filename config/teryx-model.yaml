@@ -250,12 +250,26 @@ mounts:
   # cross member, `gap` clear of the cover, with a hole round the output; the cross member moves to suit.
   front_plate: {holes: [E1], thick: 0.010, gap: 0.006, centre: [0.0, 0.0], r_in: 0.045, top: 0.104, half_w: 0.055, lap_z: [-0.03, 0.03]}
 
+# Seats (Sam 18 Dec 2026): they sit on top of the battery box, so they go up by however far the box top is above
+# the top of the stock seat supports, plus a rubber pad. base_top is the stock seat support top (a guess: the seats were out of the scan).
+# The outboard halves of the seats overhang the box, so a riser frame (25 mm SHS, guessed) carries them there.
+seats:
+  base_top: {v: 0.72, src: guess}
+  sit_on: battery_pack
+  pad: {v: 0.01, src: guess, note: "rubber strip between the box lid and the seat"}
+  riser: {tube: 0.025, z: [0.305, 0.57], x: [-0.36, 0.0]}
+
 # Everything else, one entry per part. shape: box (size x y z), cyl (r, len,
 # axis), tube (from, to, r). `layer` groups parts in the viewer. `wiring`
 # names the device in config/wiring.yaml so the two files stay tied.
 parts:
   # --- our added parts
-  - {id: battery_pack, layer: added, shape: box, size: [0.56, 0.24, 0.80], pos: [-1.0, 0.64, 0], mass: 70, wiring: PACK, note: "7.5 kWh 72 V pack under the bed (size and mass guessed from 7.5 kWh LiFePO4)"}
+  # Sam (18 Dec 2026): the box is about 600 x 600 ("i think"), it goes between the two seats on top of their
+  # supports and the seats go on top of it (maybe moved out a bit or raised). DEPTH 200 mm IS OUR GUESS: Sam will
+  # measure it. Fore-aft it fills the seat bay from just ahead of the bed front wall (x -0.57) to the front of the
+  # seat bases (x 0.03). Bottom on the top of the seat supports (seats.base_top). Mass guessed for 7.5 kWh LiFePO4.
+  - {id: battery_pack, layer: added, shape: box, size: [0.60, 0.20, 0.60], pos: [-0.27, 0.82, 0], mass: 70, wiring: PACK, src: guess,
+     size_src: {x: sam, z: sam, y: guess}, note: "72 V pack box between the seats, seats on top. About 600 x 600 (Sam); 200 mm depth is a guess until Sam measures it"}
   - {id: controller, layer: added, shape: box, size: [0.26, 0.09, 0.18], pos: [0.12, 0.52, 0.32], mass: 3.5, wiring: SG1202, src: seller, note: "Shinegle SG1202 72 V, 3.5 kg"}
   - {id: dcdc, layer: added, shape: box, size: [0.16, 0.07, 0.12], pos: [0.12, 0.52, -0.32], mass: 1.2, wiring: DCDC}
   - {id: battery_12v, layer: added, shape: box, size: [0.18, 0.17, 0.13], pos: [1.18, 0.55, 0.30], mass: 6, wiring: BAT12, note: "kept for the winch"}

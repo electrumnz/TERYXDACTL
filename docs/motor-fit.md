@@ -83,12 +83,12 @@ with the suspension; only the half shafts do.
 |   of which bump | 86 mm | 86 mm |
 |   of which droop | 104 mm | 104 mm |
 | Shock motion ratio | 0.67 | 0.68 |
-| Sprung mass per corner | 126 kg | 180 kg |
-| Spring rate it needs | 24.7 N/mm | 41.5 N/mm |
+| Sprung mass per corner | 139 kg | 167 kg |
+| Spring rate it needs | 27.3 N/mm | 38.5 N/mm |
 | Static sag | 110 mm | 91 mm |
 | Worst CV angle, inner / outer | 16.8 / 35.3 deg (full travel and full lock) | 16.3 / 16.9 deg |
 
-Weight with the motor where it's placed above and two people aboard: 715 kg, 41% on the front. Centre of gravity 702 mm up.
+Weight with the motor where it's placed above and two people aboard: 715 kg, 45% on the front. Centre of gravity 781 mm up.
 
 ## Gearing
 
