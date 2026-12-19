@@ -41,7 +41,7 @@ first and then for mud, water and bumps.
 ## Where the numbers come from
 
 **Kenwood's spec page** ([kenwood.com](https://www.kenwood.com/usa/car/marine/kfc-2053mrb/spec.html)):
-180 mm (7-1/16") cut-out, 86 mm (3-3/8") mounting depth, 230 mm (9-1/16") square grille,
+185 mm (7-5/16") cut-out per the template in the box (the web page says 180), 6 screws on a 202 mm circle, 86 mm (3-3/8") mounting depth, round frame 230 mm (9-1/16") across and 113 mm deep with the grille,
 4 ohm, 86 dB, 55 Hz to 20 kHz, 90 mm ferrite magnet. These set the hole, the face size and the
 depth (100 mm clear behind the face).
 
@@ -106,6 +106,17 @@ updates the EQ file; `scripts/audio-setup.sh` copies it onto the Pi.
 `sudo bash scripts/audio-setup.sh` installs it. Then on the dash, Settings > Audio and media,
 pick **Teryx speaker pods** as the output. It only touches the bass under about 300 Hz.
 If you swap speakers or change the pod size, update the YAML and rerun `--write`.
+
+## The T. rex head (what you print)
+
+The pod you print is the sculpted T. rex head in `cad/sculpt/` (concept 4).
+The speaker sits in its open mouth, the head's back skull clamps the cage
+tube, and the sealed box inside holds 10.8 L of air. The real speaker is modelled in `cad/sculpt/kenwood_kfc2053mrb.py` and every build checks it fits. How to print it, the
+parts, colours and bolts: [cad/sculpt/README.md](../cad/sculpt/README.md).
+
+The plain OpenSCAD pod below (and its faceted head) still builds, if you
+ever want a smaller, simpler pod. If you print that one instead, set
+`pod.gross_l` back to `plain_gross_l` and rerun `--write`.
 
 ## How the pod is built (and why)
 

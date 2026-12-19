@@ -61,8 +61,9 @@ changing it. Spreadsheet copy: [`pbtech-order.csv`](pbtech-order.csv). Why each 
 | Wago 221-415 lever connectors (5-way, up to 4mm², 32A), pack of 10+ | 1 | 20.00 | 20.00 | Estimate | Dash 12V rail splits. Genuine Wago from an electrical wholesaler, Bunnings or Mitre 10; lots of fakes online |
 | Backup lights switch: SPST ON-OFF toggle, 20A at 12V DC, 12mm hole, with waterproof rubber boot | 1 | 12.00 | 12.00 | Estimate | Hidden. Carries both low beams, tails and trailer tails at full (about 8 A) if the control box dies. Not momentary. Narva stockist or Jaycar |
 | Dielectric grease, small tube (CRC or Permatex) | 1 | 12.00 | 12.00 | Estimate | Repco or Supercheap. A smear in the trailer plugs and outdoor plugs before joining |
-| ASA filament 1.75mm 1kg (dash panel, hood, back plate, speaker pods and their T. rex heads) | 7 | 45.00 | 315.00 | Estimate | Bambu ASA or similar, stone grey or olive. The two heads and jaws take about 1.6 kg at 10-15% infill. Leave out what you already have |
-| ASA filament 1.75mm, small spools: bone/off-white, amber/orange, black (T. rex teeth, eyes, pupils) | 3 | 45.00 | 135.00 | Estimate | Only about 60 g of each is used. Leave out what you already have |
+| ASA filament 1.75mm 1kg (dash panel, hood, back plate, speaker pods and their T. rex heads) | 8 | 45.00 | 360.00 | Estimate | Bambu ASA or similar, stone grey or olive. The outside of the two sculpted T. rex heads takes about 1.8 kg each; their infill is ABS (next line). See cad/sculpt/README.md. Leave out what you already have |
+| ABS filament 1.75mm 1kg, any colour (infill and the hidden seat blocks in the T. rex heads) | 2 | 35.00 | 70.00 | Estimate | About 0.95 kg per head. Set as the sparse infill filament in Bambu Studio |
+| ASA filament 1.75mm, small spools: bone/off-white, amber/orange, black (T. rex teeth, eyes, pupils) | 3 | 45.00 | 135.00 | Estimate | Under 100 g of each ends up in the heads, the AMS purges the rest. Leave out what you already have |
 | Polyester fibre fill (speaker wadding or pillow stuffing), 200 g | 1 | 12.00 | 12.00 | Estimate | Kmart or Spotlight pillow stuffing is fine. About 70 g per speaker pod, loose. Not foam (it holds water) |
 | PETG filament 1.75mm 1kg (boxes, liner) | 1 | 35.00 | 35.00 | Estimate | Bambu PETG or similar, any colour (inside the boxes) |
 | 3mm aluminium cut from DXF: back plate + Pi lid plate | 1 | 80.00 | 80.00 | Estimate | Laser or waterjet shop; send them the DXF files in cad/stl/*.dxf. 3mm 5052 or 5083 aluminium |
@@ -81,7 +82,7 @@ changing it. Spreadsheet copy: [`pbtech-order.csv`](pbtech-order.csv). Why each 
 | Waterproof inline fuse holder, standard blade (ATO), 30A, with 4mm² leads | 9 | 6.00 | 54.00 | Estimate; counted from config/wiring.yaml | Feeds that don't come off the fuse block (bucks, screen, amp, 12V sense, accessories) |
 | 40 A MIDI fuse + bolt-down holder | 1 | 31.00 | 31.00 | Estimate; counted from config/wiring.yaml | At the battery, one per big feed (fuse block, power steering, amp) |
 | 60 A MIDI fuse + bolt-down holder | 2 | 31.00 | 62.00 | Estimate; counted from config/wiring.yaml | At the battery, one per big feed (fuse block, power steering, amp) |
-| **Total** | | | **1,613.50** | | |
+| **Total** | | | **1,728.50** | | |
 
 ### Separate pickup
 
@@ -96,9 +97,9 @@ changing it. Spreadsheet copy: [`pbtech-order.csv`](pbtech-order.csv). Why each 
 |---|---|
 | AliExpress (one order, 2 to 4 weeks) | 120.00 |
 | AliExpress top-up (second order, not placed yet) | 172.00 |
-| Local: Jaycar, Narva stockist, Repco, auto electrical | 1,613.50 |
+| Local: Jaycar, Narva stockist, Repco, auto electrical | 1,728.50 |
 | Separate pickup | 20.00 |
-| **Everything** | **1,925.50** |
+| **Everything** | **2,040.50** |
 
 ### Already got (not in the totals)
 
