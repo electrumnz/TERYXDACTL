@@ -184,9 +184,9 @@ def tooth_local(t, x, y, z):
 # ------------------------------------------------------------------ the sculpt
 def pod_outline(u, v):
     """Screen pod seen square on: rounded surround with a pointed chin (as in the photo). < 0 inside."""
-    box = rbox2(u, v - 6.0, 153.0, 119.0, 42.0)
-    chin = np.maximum((np.abs(u) * 0.55 - v - 176.0) / 1.14, v + 96.0)
-    return smin(box, chin, 20.0)
+    box = rbox2(u, v - 6.0, 150.0, 119.0, 42.0)
+    chin = np.maximum((np.abs(u) * 0.62 - v - 176.0) / 1.18, v + 100.0)
+    return smin(box, chin, 14.0)
 
 
 def dash(t, half, pitch=13.0, on=8.5):

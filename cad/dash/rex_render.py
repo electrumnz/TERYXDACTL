@@ -188,14 +188,18 @@ def build_parts(back):
     """Exploded sheet of the print pieces, each its own colour."""
     import colorsys, glob
     sc = reset(True)
-    sc.view_settings.exposure = -1.2
+    sc.view_settings.exposure = -2.6
     files = sorted(glob.glob(os.path.join(OUT, "parts", "rex_*.stl")))
     mid = np.array([450.0, 960.0, 0.0])
     for i, f in enumerate(files):
         t = trimesh.load(f, process=False)
         V = np.asarray(t.vertices); c = (V.min(0) + V.max(0)) / 2
         off = (c - mid) * np.array([0.0, 0.45, 0.42])
-        col = colorsys.hsv_to_rgb((i * 0.37) % 1.0, 0.45, 0.55)
+        red = "stitch" in f or "teeth" in f
+        col = (0.5, 0.03, 0.02) if red else colorsys.hsv_to_rgb((i * 0.37) % 1.0, 0.5, 0.32)
+        if "_stitch" in f:           # stitches ride with their own piece
+            t0 = trimesh.load(f.replace("_stitch", ""), process=False)
+            V0 = np.asarray(t0.vertices); off = ((V0.min(0) + V0.max(0)) / 2 - mid) * np.array([0.0, 0.45, 0.42])
         mesh_obj(os.path.basename(f), V + off, np.asarray(t.faces), mat(f"p{i}", col, 0.6), False)
     for o in bpy.data.objects:
         if o.name == "ground":
