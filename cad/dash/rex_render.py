@@ -137,41 +137,15 @@ def read_ply(path):
     return np.asarray(t.vertices), np.asarray(t.faces)
 
 
-def grille(side):
-    """Domed armour grille plate with three claw slashes; red cloth shows through from behind."""
-    c, n, r, u = rx.spk_frame(side)
-    R = np.column_stack([r * side, u, -n])            # local x, y, z(into the dash)
-    plate = mf.Manifold.cylinder(4.0, 106.0, 106.0, 128).translate([0, 0, -33.0])
-    dome = mf.Manifold.sphere(400.0, 256).translate([0, 0, 400.0 - 36.0])
-    plate = (mf.Manifold.cylinder(40.0, 106.0, 106.0, 128).translate([0, 0, -40.0]) ^ dome) - \
-        (mf.Manifold.cylinder(60.0, 106.0, 106.0, 128).translate([0, 0, -50.0]) ^ mf.Manifold.sphere(400.0, 256).translate([0, 0, 400.0 - 32.0]))
-    rng = np.random.default_rng(5 + (side > 0))
-    cut = mf.Manifold()
-    for i, off in enumerate((-46.0, 0.0, 46.0)):
-        L = (150.0, 178.0, 140.0)[i]
-        slash = mf.Manifold.cube([L, 15.0, 60.0], center=True)
-        tip = mf.Manifold.cylinder(60.0, 7.5, 7.5, 24).translate([0, 0, -30.0])
-        slash = mf.Manifold.batch_hull([tip.scale([2.5, 1, 1]).translate([-L / 2 + 8, 0, 0]),
-                                        tip.scale([0.25, 0.25, 1]).translate([L / 2, 0, 0]),
-                                        tip.translate([-L / 6, 0, 0])])
-        cut = cut + slash.rotate([0, 0, 58.0 + rng.uniform(-4, 4)]).translate([off, rng.uniform(-10, 10), -25.0])
-    plate = plate - cut
-    cyl = mf.Manifold.cylinder(60.0, 104.0, 104.0, 128).translate([0, 0, -50.0])
-    cloth = (cyl ^ mf.Manifold.sphere(400.0, 256).translate([0, 0, 400.0 - 30.5])) - (cyl ^ mf.Manifold.sphere(400.0, 256).translate([0, 0, 400.0 - 29.5]))
-    return plate, cloth, R, c
+from rex_trim import grille      # noqa: E402
 
 
 def eyes(mats):
+    import rex_trim
     for sgn in (-1, 1):
-        c = rx.scr_world(sgn * rx.EYE[0], rx.EYE[1], rx.EYE[2] + 6.0)
-        ball = mf.Manifold.sphere(rx.EYE_R, 64)
-        mf_obj("eye", ball, mats["eye"], np.eye(3), c, True)
-        # slit pupil, looking at the driver's seat
-        look = rx.unit(np.array([-300.0, 1150.0, -120.0 * 1]) - c)
-        up = rx.unit(np.array([0, 1.0, 0]) - look * look[1])
-        rt = np.cross(up, look)
-        pupil = mf.Manifold.sphere(1.0, 32).scale([2.6, 10.5, 2.0]).translate([0, 0, rx.EYE_R - 0.9])
-        mf_obj("pupil", pupil, mats["black_gloss"], np.column_stack([rt, up, look]), c, True)
+        ball, pupil = rex_trim.eye(sgn)
+        mf_obj("eye", ball, mats["eye"], None, None, True)
+        mf_obj("pupil", pupil, mats["black_gloss"], None, None, True)
 
 
 def build(clay):
@@ -216,6 +190,28 @@ def build(clay):
     return sc
 
 
+def build_parts(back):
+    """Exploded sheet of the print pieces, each its own colour."""
+    import colorsys, glob
+    sc = reset(True)
+    sc.view_settings.exposure = -1.2
+    files = sorted(glob.glob(os.path.join(OUT, "parts", "rex_*.stl")))
+    mid = np.array([450.0, 960.0, 0.0])
+    for i, f in enumerate(files):
+        t = trimesh.load(f, process=False)
+        V = np.asarray(t.vertices); c = (V.min(0) + V.max(0)) / 2
+        off = (c - mid) * np.array([0.0, 0.45, 0.42])
+        col = colorsys.hsv_to_rgb((i * 0.37) % 1.0, 0.45, 0.55)
+        mesh_obj(os.path.basename(f), V + off, np.asarray(t.faces), mat(f"p{i}", col, 0.6), False)
+    for o in bpy.data.objects:
+        if o.name == "ground":
+            o.location.z = 0.45
+    return sc
+
+
+PART_VIEWS = {"parts_front": ((-1250, 1500, 500), (450, 960, 0), 30), "parts_back": ((2100, 1650, -700), (450, 960, 0), 30)}
+
+
 def camera(loc, tgt, lens):
     from mathutils import Vector
     for ob in [o for o in bpy.data.objects if o.name.startswith("cam")]:
@@ -238,7 +234,10 @@ def main():
         i = args.index("--pct"); scale = int(args[i + 1]); del args[i:i + 2]
     clay = "--clay" in args
     args = [a for a in args if not a.startswith("--")]
-    sc = build(clay)
+    if args and args[0].startswith("parts"):
+        sc = build_parts(False); VIEWS.update(PART_VIEWS)
+    else:
+        sc = build(clay)
     sc.cycles.samples = samples
     sc.render.resolution_percentage = scale
     os.makedirs(out, exist_ok=True)

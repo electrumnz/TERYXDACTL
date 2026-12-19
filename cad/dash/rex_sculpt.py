@@ -31,16 +31,19 @@ COL_B = np.array([445.0, 980.0, -390.0])               # and lower end
 COL_R = 24.0
 # GUESSES until Sam scans the bare frame (same ones as the first go)
 FIREWALL_X = 612
-DASH_BOTTOM_Y = 752
+DASH_BOTTOM_Y = 736
 
 # screen: 273 x 192 x 41 bezel, 217 x 135 cut-out
 SCR = (273.0, 192.0, 41.0)
 SCR_C = np.array([372.0, 1040.0, 0.0])                 # centre of the glass
 SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
-SPK_Y, SPK_Z, SPK_X = 880.0, 440.0, 392.0
-SPK_UP, SPK_IN = 10.0, 6.0                             # deg, fires up and in at the seats
+SPK_Y, SPK_Z, SPK_X = 864.0, 445.0, 392.0
+SPK_UP, SPK_IN = 6.0, 6.0                             # deg, fires up and in at the seats
 SPK_FRAME_R = 115.0
+
+BEZEL_T = 6.0                                          # GUESS: thickness of the screen's front flange
+CUTOUT = (218.5, 136.5)                                # listing 217 x 135 + clearance
 
 SEED = 2013
 
@@ -271,8 +274,10 @@ def field(x, y, z):
     d = d - 1.3 * inm * np.sin((y + 0.25 * s) * (2 * np.pi / 15.0))
     mask = mask * sstep(-2.0, 5.0, np.maximum(m2, -pd - 4.0))
     # screen pocket + a 2 mm step so the bezel sits flush
-    pocket = rbox3(u, v, w + 60.0 - SCR[2] / 2, SCR[0] / 2 + 1.5, SCR[1] / 2 + 1.5, 60.0 + SCR[2] / 2, 3.0)
+    # screen: a recess the bezel drops into, then the 217 x 135 cut-out its body goes through (clips grip the panel)
+    pocket = rbox3(u, v, w + 60.0 - BEZEL_T / 2, SCR[0] / 2 + 1.5, SCR[1] / 2 + 1.5, 60.0 + BEZEL_T / 2, 3.0)
     d = np.maximum(d, -pocket)
+    d = np.maximum(d, -rbox3(u, v, w - 20.0, CUTOUT[0] / 2, CUTOUT[1] / 2, 60.0, 1.0))
     mask = mask * sstep(2.0, 9.0, pocket)
     # switch strip under the screen
     sw = rbox3(u, v + 131.0, w + 60.0 - 5.0, 112.0, 23.0, 60.0, 8.0)
@@ -341,7 +346,8 @@ def poisson_seeds(P, size, rng):
     return np.array(keep)
 
 
-def build(vox=1.25, scales=True, log=print):
+def build_field(vox=1.25, scales=True, log=print):
+    """The finished sculpt as a grid: (D, origin). D < 0 inside."""
     from skimage import measure
     from scipy.spatial import cKDTree
     t0 = time.time()
@@ -384,10 +390,18 @@ def build(vox=1.25, scales=True, log=print):
         bi = tuple(band.T)
         D[bi] -= (h * M[bi]).astype(np.float32)
         log(f"scales cut {time.time() - t0:.0f}s")
-    v, f, nrm, _ = measure.marching_cubes(D, 0.0, spacing=(vox,) * 3)
-    v = v + org
-    log(f"mesh {len(v)} verts {len(f)} faces {time.time() - t0:.0f}s")
-    return v.astype(np.float32), f[:, ::-1].astype(np.int32)
+    return D, org
+
+
+def mesh_of(D, org, vox, level=0.0):
+    from skimage import measure
+    v, f, _, _ = measure.marching_cubes(D, level, spacing=(vox,) * 3)
+    return (v + org).astype(np.float32), f[:, ::-1].astype(np.int32)
+
+
+def build(vox=1.25, scales=True, log=print):
+    D, org = build_field(vox, scales, log)
+    return mesh_of(D, org, vox)
 
 
 # ------------------------------------------------------------------ teeth, eyes (the red parts)
