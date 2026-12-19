@@ -140,22 +140,15 @@ def read_ply(path):
 from rex_trim import grille      # noqa: E402
 
 
-def eyes(mats):
-    import rex_trim
-    for sgn in (-1, 1):
-        ball, pupil = rex_trim.eye(sgn)
-        mf_obj("eye", ball, mats["eye"], None, None, True)
-        mf_obj("pupil", pupil, mats["black_gloss"], None, None, True)
-
-
 def build(clay):
     sc = reset(clay)
     if clay:
         mats = {k: mat(k, (0.3, 0.3, 0.3), 0.55) for k in ("black", "red", "eye", "black_gloss", "plate", "cloth")}
-        mats["red"] = mat("clay_red", (0.6, 0.12, 0.1), 0.5); mats["cloth"] = mats["red"]; mats["eye"] = mats["red"]
+        mats["red"] = mat("clay_red", (0.6, 0.12, 0.1), 0.5); mats["cloth"] = mats["red"]; mats["thread"] = mats["red"]
         load_vehicle()
     else:
-        mats = dict(black=mat("asa_black", (0.012, 0.012, 0.013), 0.42),
+        mats = dict(black=mat("leather_black", (0.010, 0.010, 0.011), 0.36, coat=0.15),
+                    thread=mat("thread_red", (0.62, 0.02, 0.015), 0.55),
                     red=mat("asa_red", (0.55, 0.012, 0.01), 0.36, coat=0.3),
                     eye=mat("eye_red", (0.75, 0.03, 0.01), 0.15, emit=((1.0, 0.08, 0.02), 0.6), coat=1.0),
                     black_gloss=mat("gloss", (0.004, 0.004, 0.004), 0.1),
@@ -166,7 +159,8 @@ def build(clay):
     mesh_obj("rex_body", V, F, mats["black"])
     V, F = read_ply(os.path.join(OUT, "rex_teeth.ply"))
     mesh_obj("rex_teeth", V, F, mats["red"])
-    eyes(mats)
+    V, F = read_ply(os.path.join(OUT, "rex_stitch.ply"))
+    mesh_obj("rex_stitch", V, F, mats["thread"])
     for side in (-1, 1):
         c, n, r, u = rx.spk_frame(side)
         R = np.column_stack([r * side, u, -n])
