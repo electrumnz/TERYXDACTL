@@ -19,6 +19,7 @@ def test_every_online_page_has_the_site_menu():
         WEB / "remote.html": "js/site-nav.js",
         WEB / "rig" / "index.html": "../js/site-nav.js",
         WEB / "model" / "index.html": "../js/site-nav.js",
+        WEB / "printed-dash" / "index.html": "../js/site-nav.js",
         ROOT / "docs" / "wiring" / "index.html": "../js/site-nav.js",
     }
     for page, src in pages.items():

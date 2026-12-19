@@ -25,6 +25,7 @@
     { id: "dash", label: "Dash", sub: "the demo dash", href: "" },
     { id: "rig", label: "Simulator", sub: "whole Teryx, real firmware", href: "rig/" },
     { id: "model", label: "3D model", sub: "parts, motor fit, physics", href: "model/" },
+    { id: "printed-dash", label: "Printed dash", sub: "the T. rex leather dash", href: "printed-dash/" },
     { id: "wiring", label: "Wiring", sub: "whole vehicle drawing", href: "wiring/" },
     { id: "remote", label: "Phone remote", sub: "RC and winch", href: "remote.html" },
   ];

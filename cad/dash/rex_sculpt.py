@@ -1,0 +1,465 @@
+"""Printed T. rex dash, second go (19 Dec 2026): the whole dash SCULPTED as one armoured T. rex face.
+
+The first go (PR #117) was a flat-sided box with the look bolted on. This one is drawn from scratch as
+a solid sculpt (a distance field on a fine grid, then turned into a mesh), so the padding, the leather
+grain, the stitches and the tooth joints are REAL geometry that prints, not a render trick.
+
+Frame: the vehicle model's own (x forward, y up, z right, millimetres, origin on the ground
+mid-wheelbase, driver on the LEFT, z < 0), checked against dash/web/model/data/teryx-parts.glb.
+
+    pip install numpy scipy scikit-image trimesh manifold3d
+    python cad/dash/rex_sculpt.py [--vox 1.25]      # writes cad/dash/out/rex_*.ply + rex.json
+
+The look is the Armour photo Sam picked (/mnt/project-files/printed-dash/ai/armour_*.jpg): a padded loaf
+in black Jurassic leather with red stitching, a raised screen pod with a pointed chin, a round claw-slashed
+plate over each Kenwood 8, big hide plates along the top deck. Where the photo has cone spikes, red teeth
+of mixed sizes stand along the shoulder, each gripped by a jagged black spike joint (no red strip).
+"""
+import json, os, sys, time
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+OUT = os.path.join(HERE, "out")
+
+# ------------------------------------------------------------------ hard points (mm)
+# MEASURED off the rebuilt body model (squared scan, PR #113)
+CAGE_IN_Z = 575                      # 10 mm inside the cage side tubes
+COWL_X, COWL_Y = 447, 1085           # cowl strip under the windscreen: seat-side edge, underside
+WHEEL_C = np.array([175.0, 1155.0, -390.0])            # steering wheel centre
+COL_A = np.array([206.0, 1150.0, -390.0])              # steering column axis, top end
+COL_B = np.array([445.0, 980.0, -390.0])               # and lower end
+COL_R = 24.0
+# GUESSES until Sam scans the bare frame (same ones as the first go)
+FIREWALL_X = 612
+DASH_BOTTOM_Y = 748
+
+# screen: 273 x 192 x 41 bezel, 217 x 135 cut-out
+SCR = (273.0, 192.0, 41.0)
+SCR_C = np.array([372.0, 1040.0, 0.0])                 # centre of the glass
+SCR_TILT = 14.0                                        # deg, glass faces up
+# speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
+SPK_Y, SPK_Z, SPK_X = 866.0, 445.0, 384.0
+SPK_UP, SPK_IN = 6.0, 6.0                             # deg, fires up and in at the seats
+SPK_FRAME_R = 115.0
+
+BEZEL_T = 6.0                                          # GUESS: thickness of the screen's front flange
+CUTOUT = (218.5, 136.5)                                # listing 217 x 135 + clearance
+
+SEED = 2013
+
+
+def unit(v):
+    v = np.asarray(v, float)
+    return v / np.linalg.norm(v)
+
+
+# screen frame: u right (z), v up along the glass, m out of the glass at the seats
+_t = np.radians(SCR_TILT)
+SCR_M = np.array([-np.cos(_t), np.sin(_t), 0.0])
+SCR_V = np.array([np.sin(_t), np.cos(_t), 0.0])
+COL_D = unit(COL_B - COL_A)
+
+
+def spk_frame(side):
+    """centre, normal (at the seats), right, up of a speaker's mounting face. side -1 driver, +1 passenger."""
+    a, b = np.radians(SPK_UP), np.radians(SPK_IN)
+    n = unit([-np.cos(a) * np.cos(b), np.sin(a), -side * np.cos(a) * np.sin(b)])
+    r = unit(np.cross([0, 1, 0], -n)) * 1.0
+    u = np.cross(-n, r)
+    c = np.array([SPK_X, SPK_Y, side * SPK_Z])
+    return c, n, r, u
+
+
+# ------------------------------------------------------------------ distance-field helpers
+def smin(a, b, k):
+    h = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
+    return b + (a - b) * h - k * h * (1.0 - h)
+
+
+def smax(a, b, k):
+    return -smin(-a, -b, k)
+
+
+def sstep(e0, e1, v):
+    t = np.clip((v - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def rbox2(px, py, hx, hy, r):
+    qx, qy = np.abs(px) - hx + r, np.abs(py) - hy + r
+    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+
+
+def rbox3(px, py, pz, hx, hy, hz, r):
+    qx, qy, qz = np.abs(px) - hx + r, np.abs(py) - hy + r, np.abs(pz) - hz + r
+    out = np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2 + np.maximum(qz, 0) ** 2)
+    return out + np.minimum(np.maximum(np.maximum(qx, qy), qz), 0) - r
+
+
+def capsule(x, y, z, a, b, ra, rb=None):
+    rb = ra if rb is None else rb
+    a = np.asarray(a, float); b = np.asarray(b, float)
+    ba = b - a
+    px, py, pz = x - a[0], y - a[1], z - a[2]
+    t = np.clip((px * ba[0] + py * ba[1] + pz * ba[2]) / float(ba @ ba), 0.0, 1.0)
+    return np.sqrt((px - ba[0] * t) ** 2 + (py - ba[1] * t) ** 2 + (pz - ba[2] * t) ** 2) - (ra + (rb - ra) * t)
+
+
+def ellipsoid(x, y, z, c, r):
+    k = np.sqrt(((x - c[0]) / r[0]) ** 2 + ((y - c[1]) / r[1]) ** 2 + ((z - c[2]) / r[2]) ** 2)
+    return (k - 1.0) * min(r)
+
+
+def scr_local(x, y, z):
+    """vehicle -> screen frame (u, v, w): w is depth INTO the dash from the glass."""
+    px, py = x - SCR_C[0], y - SCR_C[1]
+    u = z - SCR_C[2] + 0 * px
+    v = px * SCR_V[0] + py * SCR_V[1]
+    w = -(px * SCR_M[0] + py * SCR_M[1])
+    return u, v, w
+
+
+def scr_world(u, v, w):
+    return SCR_C + np.array([0, 0, 1.0]) * u + SCR_V * v - SCR_M * w
+
+
+# ------------------------------------------------------------------ teeth along the shoulder
+def tooth_layout():
+    """Every tooth: dict(base, dir, length, width, hook, phase). They stand along the shoulder where the
+    face meets the top deck (where the photo has its cone spikes). Mixed sizes on purpose (Sam: not
+    uniform, shaped like the Jaws ones): a few big fangs, odd gaps, each leaning its own way."""
+    rng = np.random.default_rng(SEED + 7)
+    teeth = []
+    for side in (-1, 1):
+        s = 186.0
+        while s < 552:
+            fang = rng.random() < 0.24
+            L = rng.uniform(50, 66) if fang else rng.uniform(22, 44)
+            wd = L * rng.uniform(0.40, 0.48)
+            s += wd * 0.5
+            col_gap = side < 0 and abs(s - 390) < 62                 # the steering column collar is here
+            if not col_gap and s < 556:
+                droop = DROOP * sstep(380, 575, s)
+                base = np.array([387.0 + rng.uniform(-2, 2), 1070.5 - droop, side * s])
+                d = unit([-0.30 + rng.uniform(-0.10, 0.10), 1.0, side * rng.uniform(-0.2, 0.2)])
+                teeth.append(dict(base=base, dir=d, length=L, width=wd, side=side, row="top",
+                                  hook=np.array([1.0, 0, 0]) * rng.uniform(0.16, 0.30), phase=rng.uniform(0, 6.28)))
+            s += wd * 0.5 + rng.uniform(2, 11) + (rng.uniform(10, 20) if rng.random() < 0.12 else 0)
+    return teeth
+
+
+DROOP = 12.0
+TEETH = tooth_layout()
+JOINT_T = 2.6            # how thick the black spike joint is round a tooth
+JOINT_SPIKES = 5
+
+
+def tooth_radius(t, tt):
+    """Tooth radius at tt = distance along it / length (0 at the gum, 1 at the tip)."""
+    return t["width"] * 0.5 * np.clip(1.0 - np.clip(tt, 0, 1) ** 1.7, 0, 1) ** 0.75
+
+
+def tooth_axes(t):
+    dr = t["dir"]
+    hook = t["hook"] - dr * (t["hook"] @ dr)
+    side = unit(np.cross(dr, hook))
+    fwd = unit(np.cross(side, dr))
+    return dr, hook, side, fwd
+
+
+def tooth_local(t, x, y, z):
+    """(along / length, radial distance from the curved centre line, angle round it)"""
+    dr, hook, side, fwd = tooth_axes(t)
+    b, L = t["base"], t["length"]
+    px, py, pz = x - b[0], y - b[1], z - b[2]
+    al = (px * dr[0] + py * dr[1] + pz * dr[2]) / L
+    k = np.clip(al, 0, 1.2) ** 2 * L
+    qx, qy, qz = px - hook[0] * k, py - hook[1] * k, pz - hook[2] * k
+    a = qx * side[0] + qy * side[1] + qz * side[2]
+    c = qx * fwd[0] + qy * fwd[1] + qz * fwd[2]
+    return al, np.hypot(a, c), np.arctan2(c, a)
+
+
+# ------------------------------------------------------------------ the sculpt
+def pod_outline(u, v):
+    """Screen pod seen square on: rounded surround with a pointed chin (as in the photo). < 0 inside."""
+    box = rbox2(u, v - 6.0, 150.0, 119.0, 42.0)
+    chin = np.maximum((np.abs(u) * 0.62 - v - 176.0) / 1.18, v + 100.0)
+    return smin(box, chin, 14.0)
+
+
+def dash(t, half, pitch=13.0, on=8.5):
+    """Stitch: capsule on a line. t = distance along the seam, half = distance off it."""
+    q = np.abs(np.mod(t, pitch) - pitch / 2) - (on / 2 - STITCH_R)
+    return np.hypot(np.maximum(q, 0), half) - STITCH_R
+
+
+STITCH_R = 1.35
+
+
+def field(x, y, z):
+    """Returns (d, mask, st). d < 0 inside the dash. mask 1 where leather grain goes. st = stitch distance (< 0 in a stitch)."""
+    s = np.abs(z)
+    droop = DROOP * sstep(380, 575, s)
+
+    # body: a padded loaf. Face block with a soft shoulder, the top deck rolled along behind it.
+    bot = 792.0 - (792.0 - DASH_BOTTOM_Y) * sstep(215, 360, s)
+    top = 1078.0 - droop
+    core = rbox2(x - 492.0, y - (bot + top) / 2, 120.0, (top - bot) / 2, 34.0)
+    # top deck: runs forward over the cowl strip to the foot of the windscreen, rolled along its front edge
+    deck = rbox2(x - (DECK_X0 + DECK_X1) / 2, y - (DECK_TOP - 26.0 - droop), (DECK_X1 - DECK_X0) / 2, 26.0, 22.0)
+    d2 = smin(core, deck, 10.0)
+    R = 36.0
+    qa, qb = np.maximum(d2 + R, 0), np.maximum(s - CAGE_IN_Z + R, 0)
+    d = np.hypot(qa, qb) - R + np.minimum(np.maximum(d2 + R, s - CAGE_IN_Z + R), 0)
+
+    # screen pod: raised surround with a pointed chin and a small hood lip along the top
+    u, v, w = scr_local(x, y, z)
+    o = pod_outline(u, v)
+    pod = np.maximum(smax(o, -(w + POD_PROUD), 10.0), w - 170.0)
+    d = smin(d, pod, 9.0)
+    d = smin(d, capsule(np.abs(u), v, w, (0.0, 120.0, -POD_PROUD - 4.0), (128.0, 120.0, -POD_PROUD - 4.0), 12.0), 9.0)
+
+    # speaker surround: a padded ring round each plate
+    c, n, r_, u_ = spk_frame(1)
+    px, py, pz = x - c[0], y - c[1], s - c[2]
+    pd = px * n[0] + py * n[1] + pz * n[2]                      # > 0 in front of the mounting face
+    rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
+    ring = np.hypot(rr - 127.0, pd - 9.0) - 8.0
+    d = smin(d, ring, 7.0)
+
+    # steering column: a padded collar
+    qx, qy, qz = x - COL_A[0], y - COL_A[1], z - COL_A[2]
+    t = qx * COL_D[0] + qy * COL_D[1]
+    rad = np.sqrt(np.maximum(qx * qx + qy * qy + qz * qz - t * t, 0))
+    d = smin(d, smax(rad - 47.0, np.abs(t - 206.0) - 20.0, 9.0), 9.0)
+
+    mask = np.ones_like(d)
+    # ---- teeth: a black jagged spike joint grips the root of every tooth
+    for tooth in TEETH:
+        b, wd, L = tooth["base"], tooth["width"], tooth["length"]
+        k = np.abs(z[0, 0] - b[2]) < wd + 14 if z.ndim == 3 else np.ones(1, bool)
+        if not np.any(k):
+            continue
+        sl = (slice(None), slice(None), k) if z.ndim == 3 else Ellipsis
+        al, rho, th = tooth_local(tooth, x[sl], y[sl], z[sl])
+        rt = tooth_radius(tooth, al)
+        # zig-zag top edge: five spikes of mixed height climbing the tooth
+        tri = np.abs(np.mod(th * JOINT_SPIKES / (2 * np.pi) + tooth["phase"], 1.0) - 0.5) * 2.0       # 0..1
+        tall = 0.20 + 0.10 * np.sin(2 * th + tooth["phase"])
+        edge = (tall + 0.26 * tri) * L
+        joint = np.maximum(np.maximum(rho - (rt + JOINT_T * (1.0 - 0.55 * np.clip(al * L / np.maximum(edge, 1), 0, 1))), al * L - edge), -(al * L + wd * 0.8))
+        d[sl] = smin(d[sl], joint, 2.5)
+        sock = np.maximum(rho - (np.where(al < 0, wd * 0.5, rt) + 0.15), -(al * L + ROOT))
+        d[sl] = np.maximum(d[sl], -sock)
+        mask[sl] = mask[sl] * sstep(JOINT_T + 0.5, JOINT_T + 4.0, sock)
+
+    # ---- carving
+    # speaker socket: everything in front of the mounting face inside the ring
+    d = smax(d, -np.maximum(rr - 117.0, -pd), 2.0)
+    mask = mask * sstep(0.0, 4.0, np.maximum(rr - 119.0, -pd - 3.0))
+    # screen: a recess the bezel drops into, then the cut-out its body goes through (clips grip the panel)
+    pocket = rbox3(u, v, w + 60.0 - BEZEL_T / 2, SCR[0] / 2 + 1.5, SCR[1] / 2 + 1.5, 60.0 + BEZEL_T / 2, 3.0)
+    d = np.maximum(d, -pocket)
+    d = np.maximum(d, -rbox3(u, v, w - 20.0, CUTOUT[0] / 2, CUTOUT[1] / 2, 60.0, 1.0))
+    mask = mask * sstep(1.0, 5.0, pocket)
+    # column hole
+    d = smax(d, -np.where(z < 0, rad - 38.0, 1e3), 3.0)
+    mask = mask * (1.0 - sstep(455.0, 475.0, x) * (y < DECK_TOP - 30.0 - droop))      # no grain on the hidden back
+
+    # ---- red stitching: rows of stitches along the seams, each row in a soft pressed-in line
+    front = (x < 470.0) & (y < 1085.0)
+    seams = []
+    seams.append((o - 9.0, np.arctan2(v + 12.0, u) * 172.0, (w < 40.0)))                               # round the pod
+    seams.append((rr - 139.5, np.arctan2(py, pz) * 139.5, (pd > -25.0) & (o > 14.0)))                  # round each speaker
+    low = y - (bot + 31.0 + 10.0 * np.sin(s / 575.0 * np.pi))
+    seams.append((low, z, front & (x < 400.0) & (rr > 146.0)))                                         # along the bottom edge
+    hi = y - (1047.0 - droop)
+    seams.append((hi, z, front & (x < 400.0) & (o > 16.0) & (rr > 146.0) & ((rad > 58.0) | (z > 0))))  # under the teeth
+    st = np.full_like(d, 9.0)
+    press = np.zeros_like(d)
+    for off, along, where in seams:
+        st = np.minimum(st, np.where(where, dash(along, off), 9.0))
+        press = np.maximum(press, np.where(where, np.exp(-(off / 3.2) ** 2), 0.0))
+    d = d + 1.1 * press * (mask > 0.5)
+    mask = mask * sstep(1.0, 3.5, st)
+    return d, mask, st.astype(np.float32)
+
+
+DECK_X0, DECK_X1, DECK_TOP = 392.0, 606.0, 1140.0      # the deck's front edge, back edge and top
+POD_PROUD = 13.0         # the pod's face stands this far in front of the glass
+ROOT = 9.0               # tooth root that plugs into the joint
+
+
+def grain_size(p, rng=None):
+    """Wanted leather scale size (mm): finer round the pod, the speakers and the edges."""
+    u, v, w = scr_local(p[:, 0], p[:, 1], p[:, 2])
+    o = pod_outline(u, v)
+    size = 9.0 + 6.0 * sstep(0.0, 80.0, o)
+    size = np.where(o < 0, 9.5, size)
+    # hide is uneven: patches of small scales among bigger ones, and every scale its own size
+    lump = np.sin(p[:, 2] * 0.045 + 1.3 + 2.0 * np.sin(p[:, 1] * 0.02)) * np.sin(p[:, 1] * 0.06 + p[:, 0] * 0.03) * 0.5 + 0.5
+    each = rng.lognormal(0.0, 0.28, len(p)) if rng is not None else 1.0
+    return size * (0.75 + 0.7 * lump) * each
+
+
+def deck_plates(rng):
+    """Big rounded-square hide plates in rows across the top deck (the photo's rows of belly scales):
+    one row down the rolled front edge, then rows back to the windscreen, laid like bricks."""
+    S = []
+    rows = [(DECK_X0 + 3.0, DECK_TOP - 24.0)] + [(xr, DECK_TOP) for xr in np.arange(DECK_X0 + 26.0, DECK_X1 + 10.0, 40.0)]
+    for i, (xr, yr) in enumerate(rows):
+        zc = -572.0 + (20.5 if i % 2 else 0.0)
+        while zc < 575:
+            droop = DROOP * sstep(380, 575, abs(zc))
+            S.append((xr + rng.uniform(-3, 3), yr - droop, zc + rng.uniform(-3.5, 3.5)))
+            zc += 41.0
+    return np.array(S)
+
+
+def poisson_seeds(P, size, rng):
+    """Pick scale centres on the surface, spaced by the local scale size (dart throwing on a hash grid)."""
+    order = rng.permutation(len(P))
+    cell = 8.0
+    grid = {}
+    keep = []
+    for i in order:
+        p = P[i]; r = size[i]
+        k = (int(p[0] // cell), int(p[1] // cell), int(p[2] // cell))
+        n = int(r // cell) + 1
+        ok = True
+        for a in range(k[0] - n, k[0] + n + 1):
+            for b in range(k[1] - n, k[1] + n + 1):
+                for c in range(k[2] - n, k[2] + n + 1):
+                    for j in grid.get((a, b, c), ()):
+                        q = P[j]
+                        if (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2 < (0.5 * (r + size[j])) ** 2:
+                            ok = False; break
+                    if not ok: break
+                if not ok: break
+            if not ok: break
+        if ok:
+            grid.setdefault(k, []).append(i); keep.append(i)
+    return np.array(keep)
+
+
+def build_field(vox=1.25, scales=True, log=print):
+    """The finished sculpt as grids: (D, R, origin). D < 0 inside the black leather, R < 0 inside the red stitches."""
+    from skimage import measure
+    from scipy.spatial import cKDTree
+    t0 = time.time()
+    x0, x1, y0, y1, z0, z1 = 300.0, 640.0, 722.0, 1190.0, -592.0, 592.0
+    xs = np.arange(x0, x1 + vox, vox, dtype=np.float32)
+    ys = np.arange(y0, y1 + vox, vox, dtype=np.float32)
+    zs = np.arange(z0, z1 + vox, vox, dtype=np.float32)
+    D = np.empty((len(xs), len(ys), len(zs)), np.float32)
+    M = np.empty_like(D); ST = np.empty_like(D)
+    step = 48
+    for k in range(0, len(zs), step):
+        X, Y, Z = np.meshgrid(xs, ys, zs[k:k + step], indexing="ij")
+        D[:, :, k:k + step], M[:, :, k:k + step], ST[:, :, k:k + step] = field(X, Y, Z)
+    log(f"field {D.shape} {time.time() - t0:.0f}s")
+    org = np.array([x0, y0, z0])
+    if scales:
+        rng = np.random.default_rng(SEED + 3)
+        st = max(1, int(round(2.5 / vox)))
+        v, f, _, _ = measure.marching_cubes(D[::st, ::st, ::st], 0.0, spacing=(vox * st,) * 3)
+        v = v + org
+        u_, v_, w_ = scr_local(v[:, 0], v[:, 1], v[:, 2])
+        on_deck = (v[:, 1] > DECK_TOP - 42.0 - DROOP * sstep(380, 575, np.abs(v[:, 2]))) & ((pod_outline(u_, v_) > 4.0) | (w_ > 30.0))
+        v = v[((v[:, 0] < 480.0) | (v[:, 1] > DECK_TOP - 60.0)) & ~on_deck]
+        if len(v) > 400000:
+            v = v[rng.choice(len(v), 400000, replace=False)]
+        size = grain_size(v, rng)
+        seeds = poisson_seeds(v, size, rng)
+        plates = deck_plates(rng)
+        S = np.vstack([v[seeds], plates])
+        Ssize = np.concatenate([size[seeds], np.full(len(plates), 40.0)])
+        log(f"{len(S)} leather scales {time.time() - t0:.0f}s")
+        tree = cKDTree(S)
+        band = np.argwhere((np.abs(D) < 5.0) & (M > 0.01))
+        P = band * vox + org
+        dist, idx = tree.query(P, k=2, workers=-1)
+        sz = Ssize[idx[:, 0]]
+        edge = (dist[:, 1] - dist[:, 0]) * 0.5                       # ~ distance to the crack between two scales
+        gw = 0.75 + 0.02 * sz                                        # crack half-width
+        depth = 0.5 + 0.035 * sz                                     # how proud a scale stands
+        up = sstep(0.0, 1.0, edge / gw)
+        dome = np.clip(1.0 - (dist[:, 0] / (0.6 * sz)) ** 2, 0.0, 1.0)
+        # fine wrinkles across each scale, so it reads as hide and not as cobbles
+        wr = 0.2 * np.sin(P[:, 2] * 1.9 + 2.0 * np.sin(P[:, 1] * 0.35) + idx[:, 0] * 1.7) * up
+        h = depth * up * (0.72 + 0.28 * dome) + wr
+        bi = tuple(band.T)
+        D[bi] -= (h * M[bi]).astype(np.float32)
+        log(f"grain cut {time.time() - t0:.0f}s")
+    del M
+    # stitches: red thread sits in a shallow pocket, a touch proud of the leather
+    R = np.maximum(np.maximum(ST, D - 0.55), -(D + 1.7))
+    D = np.maximum(D, -np.maximum(ST - 0.1, -(D + 1.7)))
+    return D, R, org
+
+
+def mesh_of(D, org, vox, level=0.0):
+    from skimage import measure
+    v, f, _, _ = measure.marching_cubes(D, level, spacing=(vox,) * 3)
+    return (v + org).astype(np.float32), f[:, ::-1].astype(np.int32)
+
+
+def tooth_mesh(t, n_ring=18, n_seg=22):
+    """A curved fang with a root plug, round in section so it matches its socket. Returns (V, F)."""
+    dr, hook, side, fwd = tooth_axes(t)
+    b, L, wd = t["base"], t["length"], t["width"]
+    rings = []
+    ts = np.concatenate([[-ROOT / L, -0.02], np.linspace(0.0, 1.0, n_seg) ** 0.85])
+    for tt in ts:
+        c = b + dr * (L * tt) + (hook * L) * (max(tt, 0) ** 2)
+        ra = wd * 0.5 if tt <= 0 else max(float(tooth_radius(t, tt)), 0.35)
+        ang = np.linspace(0, 2 * np.pi, n_ring, endpoint=False)
+        rings.append(c + np.outer(np.cos(ang), side) * ra + np.outer(np.sin(ang), fwd) * ra)
+    V = np.vstack(rings + [rings[0].mean(0, keepdims=True), rings[-1].mean(0, keepdims=True)])
+    F = []
+    for i in range(len(rings) - 1):
+        for j in range(n_ring):
+            a, b2 = i * n_ring + j, i * n_ring + (j + 1) % n_ring
+            c2, d2 = a + n_ring, b2 + n_ring
+            F += [(a, b2, c2), (b2, d2, c2)]
+    ca, cb = len(V) - 2, len(V) - 1
+    last = (len(rings) - 1) * n_ring
+    for j in range(n_ring):
+        F += [(ca, (j + 1) % n_ring, j), (cb, last + j, last + (j + 1) % n_ring)]
+    return V, np.array(F)
+
+
+def write_ply(path, V, F):
+    with open(path, "wb") as fh:
+        fh.write((f"ply\nformat binary_little_endian 1.0\nelement vertex {len(V)}\nproperty float x\nproperty float y\n"
+                  f"property float z\nelement face {len(F)}\nproperty list uchar int vertex_indices\nend_header\n").encode())
+        fh.write(np.asarray(V, "<f4").tobytes())
+        rec = np.empty(len(F), dtype=[("n", "u1"), ("v", "<i4", 3)])
+        rec["n"] = 3; rec["v"] = F
+        fh.write(rec.tobytes())
+
+
+def main():
+    args = sys.argv[1:]
+    vox = float(args[args.index("--vox") + 1]) if "--vox" in args else 1.25
+    os.makedirs(OUT, exist_ok=True)
+    D, R, org = build_field(vox, scales="--plain" not in args)
+    V, F = mesh_of(D, org, vox)
+    write_ply(os.path.join(OUT, "rex_body.ply"), V, F)
+    Vs, Fs = mesh_of(R, org, vox)
+    write_ply(os.path.join(OUT, "rex_stitch.ply"), Vs, Fs)
+    tv, tf, o = [], [], 0
+    for t in TEETH:
+        v, f = tooth_mesh(t)
+        tv.append(v); tf.append(f + o); o += len(v)
+    write_ply(os.path.join(OUT, "rex_teeth.ply"), np.vstack(tv), np.vstack(tf))
+    info = dict(vox=vox, teeth=len(TEETH), tooth_lengths=sorted(round(float(t["length"]), 1) for t in TEETH),
+                bounds=[V.min(0).round(1).tolist(), V.max(0).round(1).tolist()])
+    json.dump(info, open(os.path.join(OUT, "rex.json"), "w"), indent=1)
+    print(json.dumps({k: info[k] for k in ("teeth", "bounds")}), len(V), len(Vs))
+
+
+if __name__ == "__main__":
+    main()
