@@ -28,7 +28,7 @@ MODEL = yaml.safe_load(open(ROOT + "/config/teryx-model.yaml"))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=glb)
 OURS = ("MotorMount", "MotorMountBeams", "MotorMountFixings", "MotorMountRailBolts")
-MEANT = {("MotorMountRailBolts", "bay:rail_l"), ("MotorMountRailBolts", "bay:rail_r")}     # bolts that go through the rails on purpose
+MEANT = {("MotorMountRailBolts", "bay:rail_l"), ("MotorMountRailBolts", "bay:rail_r"), ("MotorMountRailBolts", "bay:cross_front")}     # bolts that go through the rails on purpose
 THEIRS = ("Motor", "GearCover", "GearFasteners", "MotorFrontBell", "MotorCan", "MotorEndBell", "MotorEndCover", "MotorTerminals",
           "CouplerFront", "CouplerRear", "PropFront", "PropRear", "FinalRear")
 

@@ -737,6 +737,7 @@ for key, pl in MT["plates"].items():
 # plate F: the spare E hole(s) straight onto the front beam (C), with a spacer at the hole
 FP = MT.get("front_plate")
 xf = None
+FRONT = None                                      # plate F on a chassis cross member instead of a beam of ours
 if FP:
     fwd = (UM.to_3x3() @ Vector((-1, 0, 0))).x                               # which way the far face looks along the vehicle
     th = FP["thick"]
@@ -804,7 +805,46 @@ if FP:
     zs = sorted(((U0 @ Vector((0, 0, fbox[2]))).z, (U0 @ Vector((0, 0, fbox[3]))).z))
     plate_info["F"] = dict(key="F", box=fbox, outline=outline, inner=inner, full=f_slot is None, holes_p=list(fh.values()), holes=fhv,
                            th=th, x_in=x_in, x_out=x_out, out=math.copysign(1, x_out - x_in), z_lo=zs[0], z_hi=zs[1])
-    BEAMS[FP["beam"]] = dict(name=FP["beam"], plate="F", top=BTOP, xb=xf, bd=dict(lap="tapped", note="front beam"))
+    if FP.get("member"):
+        # Sam (19 Dec 2026): the bay is 500 front to back, so a front beam of ours does not fit. Plate F bolts
+        # straight to the back face of the chassis cross member at the front of the bay: bolts right through
+        # the plate and the member, head behind the plate, nut on the member's front face.
+        cm = next(o for o in MODEL["bay"]["obstacles"] if o["id"] == FP["member"])
+        cx0, cx1 = cm["centre"][0] - cm["size"][0] / 2, cm["centre"][0] + cm["size"][0] / 2
+        near_f, far_f = (cx0, cx1) if fwd > 0 else (cx1, cx0)                # the member's face at the plate, and its far face
+        off = (near_f - x_out) * fwd
+        if abs(off) > 0.0015:
+            mount_log.append(f"** PLATE F IS {abs(off) * 1000:.0f} MM {'SHORT OF' if off > 0 else 'INSIDE'} THE {FP['member']} MEMBER: set its centre x to {x_out + fwd * cm['size'][0] / 2:.4f} **")
+        ycm, ytop_cm = cm["centre"][1], cm["centre"][1] + cm["size"][1] / 2
+        if y0 + O_Y > ycm - 0.012:
+            mount_log.append(f"** PLATE F DOES NOT REACH FAR ENOUGH DOWN THE {FP['member']} MEMBER TO BOLT TO IT **")
+        low = 9.0                                                            # lowest thing on the case that stands in front of the plate, over the member
+        for _n in ("Motor", "GearCover", "GearFasteners"):
+            _o = bpy.data.objects[_n]
+            for _v in _o.data.vertices:
+                q = to_unit @ (_o.matrix_world @ _v.co)
+                if back_x - th - cm["size"][0] < q.x < back_x - th - 0.0003 and fbox[2] - 0.02 < q.z < fbox[3] + 0.02:
+                    low = min(low, q.y + O_Y)
+        spots = lap_spots(plate_info["F"], ycm, n_max=3)
+        lap_zs = [(U0 @ Vector((0, 0, zq))).z for zq in spots]
+        for lz in lap_zs:
+            nbolts[0] += 1
+            rail_bolts.append((p_cyl((x_in - fwd * 0.0064, ycm, lz), (far_f + fwd * 0.011, ycm, lz), 0.005, 8), "DarkAlloy"))
+            rail_bolts.append((p_cyl((x_in - fwd * 0.0064, ycm, lz), (x_in, ycm, lz), 0.009, 6), "DarkAlloy"))
+            rail_bolts.append((p_cyl((far_f, ycm, lz), (far_f + fwd * 0.008, ycm, lz), 0.009, 6), "DarkAlloy"))
+            near = min(math.hypot(h.y - ycm, h.z - lz) for h in fhv)
+            mount_log.append(f"plate F bolt to the {FP['member']} member at z {lz * 1000:.0f}: {near * 1000:.0f} mm from the nearest motor bolt")
+        if len(spots) < 2:
+            mount_log.append(f"plate F: ** ONLY {len(spots)} BOLT(S) FIT TO THE {FP['member']} MEMBER **")
+        FRONT = dict(on=FP["member"], x0=cx0, x1=cx1, top=ytop_cm, bottom=cm["centre"][1] - cm["size"][1] / 2, y=ycm, width=cm["size"][0],
+                     lap_z=lap_zs, lap_spots=list(spots), lap_y=ycm - O_Y, bolt_len=abs(far_f - x_in) + 0.0064 + 0.011,
+                     ring_over=(low - ytop_cm) if low < 9 else None, what=cm.get("what", FP["member"]))
+        mount_log.append(f"plate F: bolts flat to the back face of the {cm.get('what', FP['member'])}, {len(spots)} x M10 right through plate and member (bolts about {FRONT['bolt_len'] * 1000:.0f} mm long)"
+                         + (f"; the ring round the output passes {(low - ytop_cm) * 1000:.0f} mm over the member's top" if low < 9 else ""))
+        if low < 9 and low - ytop_cm < 0.002:
+            mount_log.append(f"** THE RING ROUND THE OUTPUT SITS {(ytop_cm - low) * 1000:.0f} MM INTO THE TOP OF THE {FP['member']} MEMBER **")
+    else:
+        BEAMS[FP["beam"]] = dict(name=FP["beam"], plate="F", top=BTOP, xb=xf, bd=dict(lap="tapped", note="front beam"))
 
 # the beams: each runs straight across from one chassis rail to the other.
 # A is behind plate P over packers, bolts through the beam, packer and plate with a nut.
@@ -1097,7 +1137,7 @@ part("MotorMount", "motor", mpcs)
 part("MotorMountBeams", "motor", beam_pcs)
 fixings = part("MotorMountFixings", "motor", fix_pcs)
 part("MotorMountRailBolts", "motor", rail_bolts)
-fixings["note"] = ("Motor mount, all bolted, no welding and no side members: three beams in 50 x 50 x 3 SHS run straight across the bay from one chassis rail to the other. Cut list: "
+fixings["note"] = ("Motor mount, all bolted, no welding and no side members: %s beams in 50 x 50 x 3 SHS run straight across the bay from one chassis rail to the other. Cut list: " % {2: "two", 3: "three"}.get(len(BEAMS), str(len(BEAMS)))
                    + "; ".join(f"{n} {round(l * 1000)} mm" for n, l in cuts)
                    + ". Driver's side (left): the battery tray sits on the rail, so every beam end there has two 40 x 40 x 4 angle cleats, one M10 through the beam and one from each cleat sideways through the rail."
                    + (" Passenger side (right): the rail top is free, so ONE %d mm plate, %d wide and %d long, lies along the rail over all three beam ends. It ties the beams into one frame and leaves a shelf beside the motor. Two M10 8.8 down through each beam and two down into the top of the rail beside each beam." % (round(CH["top_plate"][2] * 1000), round(TIE["width"] * 1000), round(tie_len * 1000)) if tie_len
@@ -1110,7 +1150,7 @@ fixings["note"] = ("Motor mount, all bolted, no welding and no side members: thr
                    + " Plates are %d mm, cut from %d wide bar; lap bolts go right through with a nut." % (round(MT["plate"]["thick"] * 1000), round((BAR_W or 0) * 1000))
                    + " %d M10 bolts in all." % nbolts[0] + (" %d M12 bolts in the bought brackets." % nb12[0] if nb12[0] else "")
                    + " Beams A and B pass under the motor. Plate P bolts flat to the front of beam A over 10 mm packers; plate M hangs behind beam B and bolts flat to its back face."
-                   + ((" Plate F picks up %s and bolts flat to the back of the front beam C. " % " and ".join(FP["holes"])
+                   + ((" Plate F picks up %s and bolts flat to the back of %s. " % (" and ".join(FP["holes"]), ("the chassis " + FRONT["what"] + " (no front beam: the bay is too short for one)") if FRONT else "the front beam C")
                        + ("It sits flat on %s's boss, its U cut clearing the raised ring round the output, with a spacer at the other hole." % FP["flat_on"]
                           if FP.get("flat_on") else "There is a spacer at each hole.")) if FP else "")
                    + " Plate E reaches out to the inside face of the left chassis rail; an upright length of angle bolts it sideways through the rail."
@@ -1130,14 +1170,18 @@ if os.environ.get("TERYX_MOUNT_JSON"):
                     r_in=(pi_["pl"]["r_in"] if "pl" in pi_ else FP["r_in"]), slot=(FP.get("slot") if k_ == "F" else None),
                     holes={n_: dict(at=list(q), hole_r=MU["mount_holes"]["sizes"][size_key[n_]]["hole_r"]) for n_, q in names.items()},
                     x_in=pi_["x_in"], x_out=pi_["x_out"], z_lo=pi_["z_lo"], z_hi=pi_["z_hi"],
-                    beam=(bm_["name"] if bm_ else None), lap=(bm_["bd"].get("lap") if bm_ else None),
-                    lap_spots=(bm_.get("lap_spots", []) if bm_ else []), lap_y=((bm_["lap_y"] - O_Y) if bm_ and "lap_y" in bm_ else None),
+                    beam=(bm_["name"] if bm_ else "member" if k_ == "F" and FRONT else None),
+                    lap=(bm_["bd"].get("lap") if bm_ else "member" if k_ == "F" and FRONT else None),
+                    lap_spots=(bm_.get("lap_spots", []) if bm_ else FRONT["lap_spots"] if k_ == "F" and FRONT else []),
+                    lap_y=((bm_["lap_y"] - O_Y) if bm_ and "lap_y" in bm_ else FRONT["lap_y"] if k_ == "F" and FRONT else None),
                     lug=(pi_.get("pl") or {}).get("lug"))
     _json.dump(dict(frame=dict(x_axis=list(U0.to_3x3() @ Vector((1, 0, 0))), y_axis=list(U0.to_3x3() @ Vector((0, 1, 0))), z_axis=list(U0.to_3x3() @ Vector((0, 0, 1))),
                                origin=list(U0 @ Vector((0, 0, 0))), O_Y=O_Y),
                     fit={k_: mfit[k_] for k_ in ("dir", "side", "roll", "x_face", "axis_y") if k_ in mfit},
                     btop=BTOP, beam=BEAM, beam_len=LEN, rail=dict(z=RAIL_Z, w=RAIL_W, in_z=IN_Z, out_z=OUT_Z), ends=ENDS,
-                    packer=MT.get("packer"), strap=STRAP, tee=TEE,
+                    packer=MT.get("packer"), strap=STRAP, tee=TEE, front=FRONT,
+                    bay={o["id"]: dict(x0=o["centre"][0] - o["size"][0] / 2, x1=o["centre"][0] + o["size"][0] / 2, top=o["centre"][1] + o["size"][1] / 2)
+                         for o in MODEL["bay"]["obstacles"] if o["id"].startswith("cross_")},
                     beams={k_: dict(xb=b_["xb"], top=b_["top"], plate=b_["plate"], lap=b_["bd"].get("lap"), lap_z=b_.get("lap_z", []),
                                     lap_y=b_.get("lap_y"), nick=b_.get("nick"), ntee=b_.get("ntee", 0), nstrap=b_.get("nstrap", 0), strap_trim=b_.get("strap_trim", 0), ncleat=b_.get("ncleat", 0))
                            for k_, b_ in BEAMS.items()},

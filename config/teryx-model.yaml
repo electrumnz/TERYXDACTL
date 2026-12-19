@@ -238,8 +238,14 @@ bay:
     - {id: skid, centre: [-0.27, 0.30, 0.0], size: [1.2, 0.01, 0.62], what: "skid plate (top face)"}
     # Sam's 18 Dec photo from the bay looking back: the cross member at the back of the bay is LOW, level with the
     # side rails and about as deep, and the rear final's input sits above it. (It was guessed 100 mm higher.)
-    - {id: cross_rear, centre: [-0.63, 0.34, 0.0], size: [0.05, 0.06, 0.75], what: "cross member at the back of the bay"}
-    - {id: cross_front, centre: [0.07, 0.40, 0.0], size: [0.05, 0.05, 0.75], what: "cross member at the front of the bay"}
+    # Sam (19 Dec 2026): "Just leasured the other direction of chasis area, 500": taken as the gap between the
+    # front and back cross members' inside faces (the scan read about 590, the model had 650). The mount with a
+    # front beam C needs 495 for the steel and 512 with its bolt heads, so C does not fit. Plate F now bolts
+    # straight to the back face of the front cross member (mounts.front_plate.member), which puts that member where
+    # plate F is, and the back one 500 behind it. GUESSES until Sam looks: the front member is a box like the
+    # rails (40 wide, 60 deep), with a flat back face and its top level with the rail tops.
+    - {id: cross_rear, centre: [-0.6548, 0.34, 0.0], size: [0.04, 0.06, 0.75], what: "cross member at the back of the bay"}
+    - {id: cross_front, centre: [-0.1148, 0.34, 0.0], size: [0.04, 0.06, 0.75], what: "cross member at the front of the bay"}
     - {id: seat_l, centre: [-0.18, 0.75, -0.30], size: [0.48, 0.08, 0.44], what: "driver seat base"}
     - {id: seat_r, centre: [-0.18, 0.75, 0.30], size: [0.48, 0.08, 0.44], what: "passenger seat base"}
     - {id: console, centre: [-0.12, 0.66, 0.0], size: [0.50, 0.04, 0.14], what: "centre console floor"}
@@ -258,8 +264,9 @@ bay:
 #   (the packers clear the heads of the motor bolts), M10 through the beam, packer and plate with a nut.
 # - Beam B passes under the motor's end bell. Plate M hangs down behind it and bolts flat to its back face,
 #   M10 right through the beam and the plate. B also passes under the rear shaft.
-# - Beam C is the front beam (it was tagged 2 in the 17 Dec pictures). Plate F picks up the spare hole E1 over a
-#   spacer and bolts flat to the back of beam C.
+# - There was a front beam C (tagged 2 in the 17 Dec pictures) with plate F on its back face. Sam measured the bay
+#   at 500 front to back on 19 Dec and C does not fit, so plate F now bolts to the chassis front cross member
+#   (front_plate.member below). Set `beam: C` there in place of `member:` to bring the beam back.
 # - What is on the rails (Sam, 18 Dec 2026: "The steering weel side, battery tray is there, sits on top of the
 #   rail, other side passenger has the old fuel tank location, that plate sits half way down the 60mm"). Both sit
 #   outboard of the bay (his photo 8_36_54). So chassis.ends: the driver's side (left) rail has no free top, the
@@ -331,13 +338,15 @@ mounts:
   # side away from the motor. pad_z: plate past the outermost hole. gap leaves room for the lap bolts' nuts.
   # Sam (18 Dec 2026): "plate F i wont do a hole, i will do a U shape cut, thoughts?" slot: the side the U opens to
   # (right = passenger side). It cannot open up (hole 1 sits 16 mm off the shaft's centre line, right above it) or
-  # down (that cuts through where the plate bolts to beam C). Open to the passenger side it only removes a 10 mm
+  # down (that cuts through where the plate bolts on along its bottom edge). Open to the passenger side it only removes a 10 mm
   # strip, and the plate comes off without pulling the front shaft.
   # Sam (19 Dec 2026): "Plate f hole 1, cut out u shape to clear output shaft so hole 1 is flat to plate."
   # flat_on: the plate's back face sits on that hole's boss (no spacer there; `gap` is then not used). The only thing
   # on the case that stands further out than hole 1's boss inside the plate's outline is the raised ring round the
-  # output, out to 51.3 mm radius, so the U cut is r_in 54 (108 wide). Beam C moves back 19 mm with the plate.
-  front_plate: {beam: C, holes: [E1, B7], thick: 0.006, gap: 0.012, flat_on: E1, centre: [0.0, 0.0], r_in: 0.054, slot: right, pad_up: 0.02, half_w: 0.055, pad_z: 0.014}
+  # output, out to 51.3 mm radius, so the U cut is r_in 54 (108 wide).
+  # Sam (19 Dec 2026): the bay is 500 front to back (bay.obstacles), too short for a front beam. member: the chassis member
+  # plate F bolts straight to, in place of `beam: C`. Awaiting Sam's OK and a look at that member.
+  front_plate: {member: cross_front, holes: [E1, B7], thick: 0.006, gap: 0.012, flat_on: E1, centre: [0.0, 0.0], r_in: 0.054, slot: right, pad_up: 0.02, half_w: 0.055, pad_z: 0.014}
 
 # Everything else, one entry per part. shape: box (size x y z), cyl (r, len,
 # axis), tube (from, to, r). `layer` groups parts in the viewer. `wiring`
