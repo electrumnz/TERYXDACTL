@@ -371,17 +371,28 @@ def plan_sheet(d):
     if "C" in xs:
         dim_v(ax, xs["C"], xs["A"], xd - 30, f"{xs['A'] - xs['C']:.0f}  C to A")
     dim_v(ax, xs["A"], xs["B"], xd - 30, f"{xs['B'] - xs['A']:.0f}  A to B")
-    if d.get("front") and d.get("bay"):
+    span = d.get("span") or {}
+    if d.get("bay") and (d.get("front") or span.get("gap")):
         # the chassis cross members at the front and back of the bay
         cf, cr = d["bay"]["cross_front"], d["bay"]["cross_rear"]
         for c_, nm in ((cf, "front cross member"), (cr, "back cross member")):
             s0, s1 = sorted((S(c_["x0"]), S(c_["x1"])))
-            ax.add_patch(Rectangle((-rz - rw / 2, s0), 2 * rz + rw, s1 - s0, fc=RAILC, ec=INK, zorder=2))
-            ax.text(-rz + rw / 2 + 60, (s0 + s1) / 2, nm, fontsize=10.5, color="white", ha="left", va="center", zorder=6)
+            if c_.get("bow") and c_.get("bow_half"):                 # a member that kinks out and back
+                h_, db = mm(c_["bow_half"]), -mm(c_["bow"])
+                zz = [-rz - rw / 2, -h_, 0, h_, rz + rw / 2]
+                dd = [0, 0, db, 0, 0]
+                ax.add_patch(Polygon([(z_, s0 + d_) for z_, d_ in zip(zz, dd)] + [(z_, s1 + d_) for z_, d_ in reversed(list(zip(zz, dd)))], closed=True, fc=RAILC, ec=INK, zorder=2))
+            else:
+                ax.add_patch(Rectangle((-rz - rw / 2, s0), 2 * rz + rw, s1 - s0, fc=RAILC, ec=INK, zorder=2))
+            if d.get("front"):
+                ax.text(-rz + rw / 2 + 60, (s0 + s1) / 2, nm, fontsize=10.5, color="white", ha="left", va="center", zorder=6)
+            else:
+                ax.text(-rz - rw / 2 - 8, (s0 + s1) / 2 + (14 if "back" in nm else -14), nm.replace(" cross", "\ncross"), fontsize=10, color="#333", ha="right", va="center", zorder=6)
         fb, rf = S(cf["x0"]), S(cr["x1"])                  # back face of the front member, front face of the back one
-        dim_v(ax, fb, xs["A"], xd - 30, f"{xs['A'] - fb:.0f}  front member to A")
-        dim_v(ax, fb, rf, -rz - rw / 2 - 150, f"{rf - fb:.0f} between the cross members (your measurement)")
-        dim_v(ax, S(d["plates"]["M"]["x_out"]), rf, 30, f"{rf - S(d['plates']['M']['x_out']):.0f}")
+        dim_v(ax, fb, rf, -rz - rw / 2 - 150, f"{rf - fb:.0f} between the cross members" + (" at the rails" if cf.get("bow") else "") + " (your measurement)")
+        if d.get("front"):
+            dim_v(ax, fb, xs["A"], xd - 30, f"{xs['A'] - fb:.0f}  front member to A")
+            dim_v(ax, S(d["plates"]["M"]["x_out"]), rf, 30, f"{rf - S(d['plates']['M']['x_out']):.0f}")
     # sizes across
     for k, p in d["plates"].items():
         za, zb = sorted((Zl(p["z_lo"]), Zl(p["z_hi"])))
@@ -397,6 +408,8 @@ def plan_sheet(d):
     ax.text(rz, hi + 8, "DRIVER'S SIDE", fontsize=11, weight="bold", ha="center")
     if d.get("front"):
         ax.text(-8, lo + 52, "centre line =\noutput shaft", fontsize=10, color="#555", va="bottom", ha="right")
+    elif span.get("gap"):
+        ax.text(0, hi + 8, "centre line = output shaft", fontsize=10, color="#555", va="bottom", ha="center")
     else:
         ax.text(-8, hi - 30, "centre line =\noutput shaft", fontsize=10, color="#555", va="top", ha="right")
     ax.set_aspect("equal")
@@ -424,9 +437,9 @@ def plan_sheet(d):
              "E: no beam. Its foot goes to the driver's side rail.",
              "",
              "BEAM ENDS",
-             "Driver's side: two L brackets per beam (B gets one,",
-             "plate M is in the way of the other)." if d.get("front") else "the back cross member is in the way of the other).",
-             "Passenger side: T bracket on A, strap on B," if d.get("front") else "Passenger side: T bracket on A, straps on B and C,",
+             "Driver's side L brackets: " + ", ".join(f"{k_} {b_['ncleat']}" for k_, b_ in sorted(d["beams"].items())) + ".",
+             "A plate or a cross member is in the way of the rest.",
+             "Passenger side: T bracket on A, strap on B," if "C" not in d["beams"] else "Passenger side: T bracket on A, straps on B and C,",
              "M12 in their own holes. Bolts through the beams go",
              "in from underneath, nuts on top.",
              *(["Cut the inner end off each strap where shown, so it",
@@ -443,9 +456,24 @@ def plan_sheet(d):
         lines[-3:] = ["Plate F against the front cross member sets where the",
                       "motor sits along the vehicle. Check your shafts reach",
                       "before drilling the cross member."]
+    if span.get("gap") and not d.get("front"):
+        st_, bo_, gp_ = (mm(span[k_][1] - span[k_][0]) for k_ in ("steel", "bolts", "gap"))
+        side_ = lambda z_: f"{abs(mm(z_)):.0f} to the {'driver' if z_ < 0 else 'passenger'}'s side"   # noqa: E731
+        short_ = lambda w_: w_.replace(" bolt head", " bolt").replace("beam ", "")   # noqa: E731
+        tf_, tb_ = (span.get("tight") or {}).get("front"), (span.get("tight") or {}).get("back")
+        lines[-3:] = ["FRONT TO BACK",
+                      f"Front of beam C to the back of plate M: {st_:.0f}. With a",
+                      f"bolt head at each end: {bo_:.0f}. You measured {gp_:.0f}" + (" at the" if span.get("bow", (0, 0))[1] else "."),
+                      *([f"rails. The members are drawn kinked {mm(abs(span['bow'][1])):.0f} out in the middle."] if span.get("bow", (0, 0))[1] else []),
+                      *([f"Tightest spots, each within about {max(1, round(abs(mm(min(tf_[0], tb_[0])))))} mm in the model:",
+                         f"front: {short_(tf_[1])}, {side_(tf_[2])}.",
+                         f"back: {short_(tb_[1])}, {side_(tb_[2])}.",
+                         "Try both before you drill the rails."] if tf_ and tb_ and min(tf_[0], tb_[0]) < 0.003 else
+                        ["Check the room where the bolt heads land before fitting C."])]
+    dy = min(0.026, 0.80 / len(lines))
     for ln in lines:
         fig.text(tx, ty, ln, fontsize=11.5, weight="bold" if ln.isupper() else "normal", family="DejaVu Sans")
-        ty -= 0.026
+        ty -= dy
     return fig
 
 

@@ -68,8 +68,8 @@ the breather and drain plug before doing that).
 |---|---|---|---|---|---|
 | motor towards the back, on the driver side (left), rolled up 26.5 deg | yes | 10 mm | 13 mm | 7.3 / 12.9 deg | 315 mm |
 | motor towards the front, on the passenger side (right), rolled up 20 deg | yes | 26 mm | 39 mm | 9.2 / 9.6 deg | 331 mm |
+| motor towards the back, on the passenger side (right), rolled up 20 deg | yes | 24 mm | 19 mm | 9.1 / 9.6 deg | 329 mm |
 | motor towards the front, on the passenger side (right), rolled up 40 deg | yes | 10 mm | 39 mm | 9.4 / 9.6 deg | 315 mm |
-| motor towards the back, on the passenger side (right), rolled up 20 deg | yes | 11 mm | 19 mm | 7.9 / 9.9 deg | 330 mm |
 | motor towards the back, on the passenger side (right), rolled up 40 deg | yes | 10 mm | 12 mm | 10.2 / 9.2 deg | 315 mm |
 | motor towards the front, on the passenger side (right) | no | 13 mm | 39 mm | 22.1 / 24.9 deg | 375 mm |
 | motor towards the back, on the passenger side (right) | no | 11 mm | 26 mm | 25.6 / 24.7 deg | 378 mm |

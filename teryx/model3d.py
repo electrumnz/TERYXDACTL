@@ -363,6 +363,22 @@ def seg_seg_dist(a0, a1, b0, b1, n=40):
 
 
 # ------------------------------------------------------------------ fit check
+def cross_offset(ob: dict, z: float) -> float:
+    """How far a chassis cross member sits out along x at this z, for a member that kinks out and back
+    (`bow` at its middle, straight again `bow_half` from the centre line). 0 for a straight one."""
+    b, h = ob.get("bow", 0.0), ob.get("bow_half", 0.0)
+    return b * max(0.0, 1.0 - abs(z - ob["centre"][2]) / h) if b and h else 0.0
+
+
+def cross_pieces(ob: dict) -> list[tuple[float, float, float, float]]:
+    """A cross member as straight pieces along z: (z0, z1, x shift at z0, x shift at z1)."""
+    c, half = ob["centre"][2], ob["size"][2] / 2
+    b, h = ob.get("bow", 0.0), ob.get("bow_half", 0.0)
+    if not (b and h) or h >= half:
+        return [(c - half, c + half, 0.0, 0.0)]
+    return [(c - half, c - h, 0.0, 0.0), (c - h, c, 0.0, b), (c, c + h, b, 0.0), (c + h, c + half, 0.0, 0.0)]
+
+
 def mount_beams(m: dict) -> list[dict]:
     """The mount beams that run rail to rail under the motor unit (Sam, 18 Dec 2026: "motor sits over both
     beam A and B"). Each: its span along the unit (local x0..x1) and the height of its top face."""

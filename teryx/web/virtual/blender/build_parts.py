@@ -851,6 +851,7 @@ if FP:
 # B is under the end bell with plate M flat on its back face, bolts right through beam and plate.
 # C is the front beam, hard against plate F, bolts through the beam and the plate with a nut.
 LEN = 2 * (IN_Z - END_GAP)
+lap_ends = []                                                                # x of the bolt head ends that stand proud of the mount, fore and aft
 for name in sorted(BEAMS):
     b = BEAMS[name]
     bd, pi = b["bd"], plate_info[b["plate"]]
@@ -870,8 +871,9 @@ for name in sorted(BEAMS):
     b["lap_spots"], b["lap_y"] = list(spots), yl
     side = math.copysign(1, xb - pi["x_out"]) if lap != "front" else -pi["out"]   # which way the beam lies from the plate
     for lz in b["lap_z"]:
-        if lap == "front":                                                   # head on the beam's free face, nut behind the plate
-            long_bolt(mpcs, xb + side * BEAM / 2, pi["x_out"], yl, lz)
+        if lap == "front":                                                   # head behind the plate, nut on the beam's free face:
+            long_bolt(mpcs, pi["x_out"], xb + side * BEAM / 2, yl, lz)       # only a 6.4 mm head stands behind the plate, the bay is short
+            lap_ends += [(pi["x_out"] - side * 0.0064, lz, f"plate {b['plate']} bolt head")]
         else:                                                                # through the beam (and a packer) and the plate, nut on the plate's far side
             far = xb + side * BEAM / 2
             near_face = xb - side * BEAM / 2
@@ -880,6 +882,7 @@ for name in sorted(BEAMS):
             mpcs.append((p_cyl((far + side * 0.0064, yl, lz), (stop - side * 0.011, yl, lz), 0.005, 8), "DarkAlloy"))
             mpcs.append((p_cyl((far + side * 0.0064, yl, lz), (far, yl, lz), 0.009, 6), "DarkAlloy"))
             mpcs.append((p_cyl((stop, yl, lz), (stop - side * 0.008, yl, lz), 0.009, 6), "DarkAlloy"))               # nut on the plate's far side
+            lap_ends += [(far + side * 0.0064, lz, f"plate {b['plate']} bolt head on beam {name}")]
             face_x = pi["x_out"] if side == pi["out"] else pi["x_in"]        # the plate's face on the beam's side
             if abs(near_face - face_x) > 0.002:
                 mpcs.append((p_cyl((face_x, yl, lz), (near_face, yl, lz), 0.014, 16), "NewPart"))                      # packer
@@ -1031,7 +1034,14 @@ for name in sorted(BEAMS):
         zb = sg * (IN_Z - CT - (CL - CT) / 2 - 0.004)                        # one bolt through the beam and the cleat(s) on it
         x_a = xb - (BEAM / 2 + (CT if -1 in faces else 0))
         x_b = xb + (BEAM / 2 + (CT if 1 in faces else 0))
-        long_bolt(fix_pcs, x_a, x_b, yl, zb)
+        if faces == [-1]:                                                    # one cleat, on the back face: head on the bare front face,
+            long_bolt(fix_pcs, x_b, x_a, yl, zb)                             # nut on the cleat (a head stands out less than a nut and thread)
+            lap_ends += [(x_b + 0.0064, zb, f"L bracket bolt head on beam {name}")]
+        else:
+            long_bolt(fix_pcs, x_a, x_b, yl, zb)
+            lap_ends += [(x_a - 0.0064, zb, f"L bracket bolt head on beam {name}")]
+            if 1 not in faces:
+                lap_ends += [(x_b + 0.011, zb, f"L bracket nut on beam {name}")]
         if len(faces) < 2:
             mount_log.append(f"beam {name}, {end} end: only {len(faces)} cleat fits")
 tie_len = 0.0
@@ -1133,6 +1143,29 @@ for key, pi in plate_info.items():
     if BAR_W and min(w_, h_) > BAR_W + 5e-4:
         mount_log.append(f"plate {key}: ** {min(w_, h_) * 1000:.0f} mm IS WIDER THAN THE {BAR_W * 1000:.0f} mm BAR **")
 x_all = [b["xb"] for b in BEAMS.values()]
+# how much room the mount takes front to back, against the chassis cross members (which may kink out and back)
+_zb = IN_Z - END_GAP
+_pts = [(b["xb"] + f_ * BEAM / 2, sg_ * _zb, f"beam {b['name']}") for b in BEAMS.values() for f_ in (-1, 1) for sg_ in (-1, 1)]
+_pts += [(pi_[k_], pi_[zk_], f"plate {pk_}") for pk_, pi_ in plate_info.items() for k_ in ("x_in", "x_out") for zk_ in ("z_lo", "z_hi")]
+_xs = [q[0] for q in _pts]
+_ob = {o["id"]: o for o in MODEL["bay"]["obstacles"]}
+SPAN = dict(steel=(min(_xs), max(_xs)), bolts=(min(_xs + [q[0] for q in lap_ends]), max(_xs + [q[0] for q in lap_ends])))
+if "cross_front" in _ob and "cross_rear" in _ob and FRONT is None:
+    _cf, _cr = _ob["cross_front"], _ob["cross_rear"]
+    _ff, _rf = _cf["centre"][0] - _cf["size"][0] / 2, _cr["centre"][0] + _cr["size"][0] / 2     # inside faces at the rails
+    SPAN["gap"] = (_rf, _ff)
+    SPAN["bow"] = (_cr.get("bow", 0.0), _cf.get("bow", 0.0))
+    _y0, _y1 = _cf["centre"][1] - _cf["size"][1] / 2, _cf["centre"][1] + _cf["size"][1] / 2
+    _all = _pts + lap_ends
+    _fr = min(((_ff + M3.cross_offset(_cf, q[1])) - q[0], q[2], q[1]) for q in _all)
+    _bk = min((q[0] - (_rf + M3.cross_offset(_cr, q[1])), q[2], q[1]) for q in _all)
+    SPAN["tight"] = dict(front=_fr, back=_bk)
+    _need, _have = SPAN["bolts"][1] - SPAN["bolts"][0], _ff - _rf
+    mount_log.append(f"front to back: steel {(SPAN['steel'][1] - SPAN['steel'][0]) * 1000:.0f} mm, with bolt heads {_need * 1000:.0f} mm, {_have * 1000:.0f} mm between the cross members at the rails"
+                     + (f", each kinked {abs(_cf.get('bow', 0)) * 1000:.0f} mm out at the middle" if _cf.get("bow") else ""))
+    for _nm, _t in (("front", _fr), ("back", _bk)):
+        mount_log.append(f"tightest spot at the {_nm} cross member: {_t[1]}, {abs(_t[2]) * 1000:.0f} mm {'left' if _t[2] < 0 else 'right'} of the centre line, {_t[0] * 1000:.1f} mm clear"
+                         + ("  ** TOUCHES **" if _t[0] < 0.0005 else ""))
 part("MotorMount", "motor", mpcs)
 part("MotorMountBeams", "motor", beam_pcs)
 fixings = part("MotorMountFixings", "motor", fix_pcs)
@@ -1178,9 +1211,10 @@ if os.environ.get("TERYX_MOUNT_JSON"):
     _json.dump(dict(frame=dict(x_axis=list(U0.to_3x3() @ Vector((1, 0, 0))), y_axis=list(U0.to_3x3() @ Vector((0, 1, 0))), z_axis=list(U0.to_3x3() @ Vector((0, 0, 1))),
                                origin=list(U0 @ Vector((0, 0, 0))), O_Y=O_Y),
                     fit={k_: mfit[k_] for k_ in ("dir", "side", "roll", "x_face", "axis_y") if k_ in mfit},
-                    btop=BTOP, beam=BEAM, beam_len=LEN, rail=dict(z=RAIL_Z, w=RAIL_W, in_z=IN_Z, out_z=OUT_Z), ends=ENDS,
+                    btop=BTOP, beam=BEAM, beam_len=LEN, span=SPAN, rail=dict(z=RAIL_Z, w=RAIL_W, in_z=IN_Z, out_z=OUT_Z), ends=ENDS,
                     packer=MT.get("packer"), strap=STRAP, tee=TEE, front=FRONT,
-                    bay={o["id"]: dict(x0=o["centre"][0] - o["size"][0] / 2, x1=o["centre"][0] + o["size"][0] / 2, top=o["centre"][1] + o["size"][1] / 2)
+                    bay={o["id"]: dict(x0=o["centre"][0] - o["size"][0] / 2, x1=o["centre"][0] + o["size"][0] / 2, top=o["centre"][1] + o["size"][1] / 2,
+                                          bow=o.get("bow", 0.0), bow_half=o.get("bow_half", 0.0))
                          for o in MODEL["bay"]["obstacles"] if o["id"].startswith("cross_")},
                     beams={k_: dict(xb=b_["xb"], top=b_["top"], plate=b_["plate"], lap=b_["bd"].get("lap"), lap_z=b_.get("lap_z", []),
                                     lap_y=b_.get("lap_y"), nick=b_.get("nick"), ntee=b_.get("ntee", 0), nstrap=b_.get("nstrap", 0), strap_trim=b_.get("strap_trim", 0), ncleat=b_.get("ncleat", 0))
@@ -1220,7 +1254,14 @@ for p in MODEL["parts"]:
         ob["note"] = p["note"]
 
 # bay limits as see-through boxes (off by default in the viewer)
-bay_pcs = [(p_box(ob["size"], ob["centre"], r=0.0), "Bay") for ob in MODEL["bay"]["obstacles"]]
+bay_pcs = []
+for ob in MODEL["bay"]["obstacles"]:
+    for z0_, z1_, d0_, d1_ in (M3.cross_pieces(ob) if ob["id"].startswith("cross") else [(ob["centre"][2] - ob["size"][2] / 2, ob["centre"][2] + ob["size"][2] / 2, 0.0, 0.0)]):
+        bm_ = p_box((ob["size"][0], ob["size"][1], z1_ - z0_), (ob["centre"][0], ob["centre"][1], (z0_ + z1_) / 2), r=0.0)
+        if d0_ or d1_:                                                       # a kinked member: shear this piece along x
+            for v_ in bm_.verts:
+                v_.co.x += d0_ + (d1_ - d0_) * ((-v_.co.y) - z0_) / (z1_ - z0_)
+        bay_pcs.append((bm_, "Bay"))
 part("BayLimits", "bay", bay_pcs)
 
 
