@@ -64,7 +64,7 @@ sheets:
   drive:   {title: "Drive: 4WD, diff lock, tray, power steering", root: PICO}
   trailer: {title: "Trailer plug and trailer camera", root: TRAILER}
   dash:    {title: "Dash computer: Pi 5, screen, cameras, USB, audio", root: PI5}
-  rc:      {title: "RC box: steering by remote (fake torque sensor)", root: RC_PICO}
+  rc:      {title: "RC box: steering by remote (fake torque sensor) and the brake puller", root: RC_PICO}
 
 devices:
   # ---------------------------------------------------------------- traction
@@ -357,9 +357,9 @@ devices:
     status: planned
     note: One 16-channel board of mechanical 5 V relays with opto and JD-VCC jumper (AliExpress cart), in an aux box next to the control box. RELAYS2 is channels 9-16 of the same board. The solid state G3MB-202P board Sam has is AC only and won't turn off on 12 V DC. JD-VCC jumper off, coils on 5 V, inputs from 3.3 V
     check: Does the relay board click from 3.3 V logic? Active high or low? Relays are SRD-05VDC type, 10 A at 28-30 V DC. Keep each load under about 7 A. Nothing on the relays gets near that now the floods are on the MOSFET board (relay 1 only feeds the trailer reversing lamp)
-    # Relay loads (none carry big current): 1 trailer reversing pin, 2-3 spare (trailer tail/stop moved to BTS8), 4-5 winch solenoid COILS only, 6 park brake interlock (NC contact in the throttle pedal switch wire, a few mA)
+    # Relay loads (none carry big current): 1 trailer reversing pin, 2 RC brake puller 12 V (up to 7 A, docs/rc-brake.md), 3 spare (trailer tail/stop moved to BTS8), 4-5 winch solenoid COILS only, 6 park brake interlock (NC contact in the throttle pedal switch wire, a few mA)
     # (the winch motor current goes through its own contactor), 7 accessory (phone charger + trailer cam, about 5 A), 8 power hold (dash rail, about 5 A).
-    # All other lights are on the MOSFET and BTS7960 boards via the PCA9685. 8 of 16 relays used, 8 spare
+    # All other lights are on the MOSFET and BTS7960 boards via the PCA9685. 9 of 16 relays used, 7 spare
     pins: {VCC: 3v3, JDVCC: 5v, GND: gnd,
            IN1: 3v3, IN2: 3v3, IN3: 3v3, IN4: 3v3, IN5: 3v3, IN6: 3v3, IN7: 3v3, IN8: 3v3,
            COM1: 12v, COM2: 12v, COM3: 12v, COM4: 12v, COM5: 12v, COM6: sg, COM7: 12v, COM8: 12v,
@@ -571,6 +571,10 @@ devices:
       GP8: {v: 3v3, desc: I2C0 SDA}
       GP9: {v: 3v3, desc: I2C0 SCL}
       GP10: {v: 3v3, desc: steering changeover relay}
+      GP11: {v: 3v3, desc: brake puller pull (BTS10 RPWM)}
+      GP12: {v: 3v3, desc: brake puller release (BTS10 LPWM)}
+      GP13: {v: 3v3, desc: brake puller enable (BTS10 EN)}
+      GP26: {v: 3v3, desc: "ADC0: brake puller current (BTS10 IS)"}
   RC_CAN:
     name: MCP2515 CAN module (RC box, main bus)
     zone: control_box
@@ -597,8 +601,8 @@ devices:
     zone: control_box
     status: planned
     optional: true
-    note: "Reads back what actually reaches the ECU (A0 TRQ1, A1 TRQ2) and the steering angle (A2). If TRQ1/TRQ2 stop mirroring, the RC box drops the relay. VDD 5 V so it can read up to 5 V"
-    pins: {VDD: 5v, GND: gnd, SDA: 5v, SCL: 5v, A0: 5v, A1: 5v, A2: 5v}
+    note: "Reads back what actually reaches the ECU (A0 TRQ1, A1 TRQ2), the steering angle (A2) and the brake pedal angle (A3). If TRQ1/TRQ2 stop mirroring, the RC box drops the relay. VDD 5 V so it can read up to 5 V"
+    pins: {VDD: 5v, GND: gnd, SDA: 5v, SCL: 5v, A0: 5v, A1: 5v, A2: 5v, A3: 5v}
   RC_REL:
     name: DPDT signal relay module, 5 V coil, gold contacts
     zone: control_box
@@ -613,6 +617,32 @@ devices:
     optional: true
     note: "Steering angle for the RC steering loop. The bought Aqua column has no clock spring or angle sensor, so the AS5600 sits on a small printed gear driven off the column, geared down so lock to lock is under one turn, magnet on that gear. Analogue OUT (not I2C) because it's a long run from the cab. May not be needed if the Aqua ECU sends the angle on 0x260 (bench test step 4, docs/power-steering-aqua.md)"
     check: "Fit check: magnet centred over the chip, 1-2 mm gap (spec 0.5-3 mm), gear backlash small enough to hold centre"
+    pins: {VCC: 5v, GND: gnd, OUT: 5v}
+  # RC brake puller (docs/rc-brake.md). The actuator only ever PULLS the pedal through a
+  # cable, so a foot can always push it further and retracted it's just a slack cable.
+  BTS10:
+    name: BTS7960 10 (RC brake puller)
+    zone: control_box
+    status: planned
+    optional: true
+    note: "Run by the RC box Pico, not the main Pico. 12 V only reaches it through main Pico relay 2, which is only closed while the main Pico is sending the RC permit, so a stuck RC box can't pull the brake in normal driving. Firmware keeps it under 7 A (relay 2 limit), which is about 340 N at the pedal through the 2:1 pulley"
+    pins: *bts
+  ACT_BRAKE:
+    name: "RC brake puller: PA-ST1 4 in fast actuator, IP66 (Progressive Automations)"
+    zone: front
+    status: planned
+    optional: true
+    note: "249 N at 120 mm/s, 9.5 A at full load, 1000 N static hold, built-in end limits, no feedback. Pulls a 3 mm stainless cable through a 2:1 pulley block, so the pedal gets up to about 500 N and 50 mm of travel at about 60 mm/s. Molex Mini-Fit Jr 2-pin plug on a 1.5 m lead. Do not PWM it faster than the BTS7960 likes (20 kHz is fine)"
+    check: "Bench: does it back-drive under a 300 N pull with no power? (It should hold, PA say 1000 N static.) Fit check: 427 mm pin to pin retracted, 529 mm out. Somewhere up front in line with the pedal arm, away from the master cylinder"
+    doc: docs/rc-brake.md
+    pins: {M+: 12v, M-: 12v}
+  RC_PEDAL:
+    name: AS5600 magnetic angle sensor + magnet (brake pedal pivot)
+    zone: cab
+    status: planned
+    optional: true
+    note: "Reads the brake pedal angle, whether the cable or a foot moved it. Analogue OUT, set (OUT range) so pedal up is about 20 % and floor about 80 %, so a broken wire (0 V or 5 V) shows as a fault"
+    check: "Pedal pivot: room for a printed magnet cap on the pivot bolt end and the board 1-2 mm off it?"
     pins: {VCC: 5v, GND: gnd, OUT: 5v}
 
   # ---------------------------------------------------------- trailer
@@ -1119,6 +1149,22 @@ wires:
   - {id: RC31, from: PICO_BUCK.VOUT, to: RC_ANGLE.VCC, sys: rc, mm2: 0.5, status: tbc, optional: true}
   - {id: RC32, from: RC_ANGLE.OUT, to: RC_ADC.A2, sys: rc, mm2: 0.5, status: tbc, optional: true, note: "Screened lead from the column"}
   - {id: RC33, from: RC_ANGLE.GND, to: PICO_BUCK.GND, sys: rc, mm2: 0.5, status: tbc, optional: true}
+  # RC brake puller (docs/rc-brake.md)
+  - {id: RC34, from: FB.IN, to: RELAYS.COM2, sys: rc, mm2: 1.5, fuse: 10, status: planned, optional: true, note: "Own 10 A inline fuse off the fuse block's feed stud (the 12-way and 6-way are full)"}
+  - {id: RC35, from: RELAYS.NO2, to: BTS10.B+, sys: rc, mm2: 1.5, status: planned, optional: true, note: "rc.brake_power: main Pico relay 2, closed only while it sends the RC permit (not in the firmware yet)"}
+  - {id: RC36, from: BTS10.B-, to: GND_STAR.G, sys: ground, mm2: 1.5, status: planned, optional: true}
+  - {id: RC37, from: BTS10.M+, to: ACT_BRAKE.M+, sys: rc, mm2: 1.5, status: planned, optional: true, note: "M+ positive = pull (brake on). Wrong way? Swap in the RC firmware, not the wires"}
+  - {id: RC38, from: BTS10.M-, to: ACT_BRAKE.M-, sys: rc, mm2: 1.5, status: planned, optional: true}
+  - {id: RC39, from: RC_PICO.GP11, to: BTS10.RPWM, sys: rc, status: planned, optional: true, note: "pull"}
+  - {id: RC40, from: RC_PICO.GP12, to: BTS10.LPWM, sys: rc, status: planned, optional: true, note: "release"}
+  - {id: RC41, from: RC_PICO.GP13, to: BTS10.EN, sys: rc, status: planned, optional: true, note: "R_EN + L_EN together, 10k to ground so it's off while the Pico boots"}
+  - {id: RC42, from: BTS10.IS, to: RC_PICO.GP26, sys: rc, status: planned, optional: true, note: "R_IS + L_IS together. About 1.1 V at 9.5 A on the usual board (1k sense resistors); 3.3 V zener to be safe"}
+  - {id: RC43, from: RC_PICO.3V3, to: BTS10.VCC, sys: rc, status: planned, optional: true}
+  - {id: G62, from: BTS10.GND, to: RC_PICO.GND, sys: ground, status: planned, optional: true}
+  - {id: RC44, from: PICO_BUCK.VOUT, to: RC_PEDAL.VCC, sys: rc, mm2: 0.5, status: tbc, optional: true}
+  - {id: RC45, from: RC_PEDAL.OUT, to: RC_ADC.A3, sys: rc, mm2: 0.5, status: tbc, optional: true, note: "Screened lead from the pedal"}
+  - {id: RC46, from: RC_PEDAL.GND, to: PICO_BUCK.GND, sys: rc, mm2: 0.5, status: tbc, optional: true}
+  - {id: L20, from: MCP1.A1, to: RELAYS.IN2, sys: logic, status: planned, optional: true, note: "rc.brake_power (RC brake puller 12 V, docs/rc-brake.md)"}
 
   # --- trailer
   - {id: T01, from: FB.F4, to: BTS8.B+, sys: trailer, mm2: 1.0, status: planned}

@@ -251,7 +251,7 @@
         return `<div class="lamp" style="--lv:${glow}"><i></i><span>${dev.replace("_", " ")}${Object.keys(parts).length > 1 ? " " + part : ""}</span></div>`;
       })).join("");
     $("relays").innerHTML = Object.entries(p.relays).map(([n, on]) => `<span class="${on ? "on" : ""}">${n}</span>`).join("");
-    const actName = { ACT_4WD: "4WD", ACT_DIFF: "Diff lock", ACT_TRAY: "Tray" };
+    const actName = { ACT_4WD: "4WD", ACT_DIFF: "Diff lock", ACT_TRAY: "Tray", ACT_BRAKE: "RC brake" };
     $("acts").innerHTML = Object.entries(p.actuators).map(([k, v]) =>
       `<div class="act"><span>${actName[k] || k}</span><div class="bar"><div style="width:${Math.round(v * 100)}%"></div></div><b>${Math.round(v * 100)}%</b></div>`).join("");
     $("problems").innerHTML = p.problems.length ? p.problems.map((x) => `<li>${x}</li>`).join("") : `<li class="muted">None</li>`;

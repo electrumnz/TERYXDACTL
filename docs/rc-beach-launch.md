@@ -448,11 +448,13 @@ you're stopped anyway.
 
 ## 6. Brake and holding still
 
-Cutting drive doesn't hold a trailer and jet ski on a wet slope. The plan in
-[`power-steering-rc.md`](power-steering-rc.md) section 5 still stands: a pedal
-actuator (still to be chosen once the pedal force is measured), regen if the
-Shinegle brake input works out, and ideally a spring-applied brake so a total
-power loss still brakes. The RC box won't arm without a working brake actuator.
+Cutting drive doesn't hold a trailer and jet ski on a wet slope. **Brake
+actuator picked (19 Dec 2026): a PA-ST1 fast IP66 actuator up front pulling the
+pedal with a cable through a 2:1 pulley**, so your foot always still works. Full
+write-up, the options we looked at and the rules: [`rc-brake.md`](rc-brake.md).
+Regen still does most of the slowing. The RC box won't arm unless the puller
+passes its self-test. A spring-applied brake for a total power loss isn't in
+this design.
 **Hill hold on the Shinegle: not found** (the SG1810 "Slope" parameter is listed
 as reserved).
 
@@ -514,14 +516,14 @@ spot, and ask the council if in doubt.
 |---|---|
 | Pico 2 + MCP2515 | Second box on the main Teryx CAN bus |
 | MCP4728 DAC | TRQ1, TRQ2, throttle wiper, 1 spare |
-| ADS1115 | Read back TRQ1, TRQ2, throttle, brake actuator position |
-| Relays | DPDT steering changeover, throttle wiper + switch changeover, F and R, brake actuator enable |
-| BTS7960 | Brake actuator driver |
+| ADS1115 | Read back TRQ1, TRQ2, steering angle, brake pedal angle |
+| Relays | DPDT steering changeover, throttle wiper + switch changeover, F and R. Brake puller 12 V is on the main Pico's relay 2 |
+| BTS7960 | Brake puller driver (BTS7960 10) |
 | AS5600 | Steering shaft angle |
 | 2 stainless probes | Water |
 | Remote | Your phone (on-screen sticks, free), iPhone or Android. Optional: a cheap rugged phone that lives in the ATV (Ulefone Armor X13, see 4b), a gamepad, or a SIYI MK15 |
 | Wi-Fi | USB Wi-Fi adaptor with an outside antenna, or a small outdoor access point (TBC) |
-| Brake actuator | Not chosen, needs pedal measurements |
+| Brake actuator | PA-ST1 4 in, IP66, cable + 2:1 pulley, AS5600 on the pedal ([`rc-brake.md`](rc-brake.md)) |
 
 Proposed new CAN frames (**not in `teryx.dbc` yet**): Pi → RC box arm/disarm,
 main Pico → RC box "RC allowed" permit at 20 Hz, RC box → all status (state,
@@ -532,7 +534,7 @@ reason, throttle, brake, direction, link age).
 1. Bench: meter the Aqua column's torque sensor (centre, left, right) and its plug.
 2. Measure the lowest point of the battery pack, motor and Shinegle against the
    axle caps.
-3. Measure brake pedal force and travel, choose the brake actuator.
+3. Measure brake pedal force and travel (bathroom scales, [`rc-brake.md`](rc-brake.md) section 2). The actuator is picked.
 4. Meter the Shinegle throttle wiper (J1-16) range and what F/R (J1-22, J1-33)
    expect.
 5. Try the app on your iPhone now (Add to Home Screen, iOS 18.4 or later), with wet hands too. A gamepad is optional, only if the on-screen sticks don't feel right.
