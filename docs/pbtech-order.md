@@ -44,16 +44,26 @@ changing it. Spreadsheet copy: [`pbtech-order.csv`](pbtech-order.csv). Why each 
 | 3.5mm stereo jack to 2x RCA male lead, 3m | 1 | 6.00 | 6.00 | Estimate, AliExpress | DAC board's 3.5mm jack to the amp's left + right RCA inputs. If the amp has a 2CH/4CH input switch set it to 2CH so the sub channels get signal too, if not add a pair of RCA Y splitters (1 male to 2 female) |
 | Ground loop isolator, RCA stereo (2 RCA in, 2 RCA out), car audio noise filter | 1 | 8.00 | 8.00 | Estimate, AliExpress (Jaycar has them too, about NZ$20-30, if you want one sooner) | Search: car audio ground loop isolator RCA. Goes between the RCA lead and the amp. Stops hum or whine from the motor, DC-DC and the Pi sharing earths. A cheap DAC board has no filtering of its own, so fit it from the start |
 | Heavy duty momentary toggle switch, (ON)-OFF-(ON), SPDT 3 terminals, 20A 12V DC, 12mm hole, with waterproof rubber boot | 2 | 8.00 | 16.00 | Estimate, AliExpress | Search: 12V 20A momentary toggle switch ON-OFF-ON 3 pin, and pick one where both sides spring back to the middle (shown as (ON)-OFF-(ON) or momentary on both sides). Hidden winch in/out switches, one at the winch and one in the cab. They work the solenoid coil (5 A fuse), so 20A is plenty. Get boots that match the thread (usually 12mm) |
+| BTS7960 43A H-bridge motor driver board (the red/blue IBT-2 type) | 1 | 9.00 | 9.00 | Estimate, AliExpress | One more of the BTS7960 boards you already have (all 9 are used). Runs the RC brake puller. docs/rc-brake.md |
+| AS5600 magnetic angle sensor board, with its round magnet (second one) | 1 | 6.00 | 6.00 | Estimate, AliExpress | Same as the steering one. Sits on the brake pedal pivot so the RC box knows where the pedal is. Add it to the same cart as the first AS5600 |
 | Tinned copper cable lug 4 mm², M8 hole (listed as SC4-8) | 6 | 1.00 | 6.00 | Estimate; counted from config/wiring.yaml | 2 spare. Crimp with a hex lug crimper (the ferrule crimper won't do these) |
 | Tinned copper cable lug 6 mm², M8 hole (listed as SC6-8) | 6 | 1.00 | 6.00 | Estimate; counted from config/wiring.yaml | 2 spare. Crimp with a hex lug crimper (the ferrule crimper won't do these) |
 | Tinned copper cable lug 10 mm², M8 hole (listed as SC10-8) | 10 | 1.00 | 10.00 | Estimate; counted from config/wiring.yaml | 2 spare. Crimp with a hex lug crimper (the ferrule crimper won't do these) |
 | Tinned copper cable lug 35 mm², M8 hole (listed as SC35-8) | 4 | 1.00 | 4.00 | Estimate; counted from config/wiring.yaml | 2 spare. Crimp with a hex lug crimper (the ferrule crimper won't do these) |
-| **Total** | | | **172.00** | | |
+| **Total** | | | **187.00** | | |
+
+### Progressive Automations online (ships from Canada)
+
+| Part | Qty | Each NZ$ | Total NZ$ | Price from | Notes |
+|---|---|---|---|---|---|
+| [PA-ST1 high speed linear actuator, IP66, 12 V, 4 in stroke (56 lbf / 249 N, 4.72 in/s at full load)](https://www.progressiveautomations.com/products/PA-ST1) (PA-ST1-4-56-12VDC) | 1 | 560.00 | 560.00 | PA US site US$251-264 (Dec 2026) x about 1.85 NZ$/US$ (mid Dec 2026) + 15 % GST. Shipping to NZ not checked, guess NZ$60-120 on top | The RC brake puller. Pick 4 in stroke, 12 VDC. No feedback needed (the pedal sensor does that). Also add 2x BRK-09 brackets if you'd rather not make your own. docs/rc-brake.md |
+| **Total** | | | **560.00** | | |
 
 ### Local: Jaycar, Narva stockist, Repco, auto electrical
 
 | Part | Qty | Each NZ$ | Total NZ$ | Price from | Notes |
 |---|---|---|---|---|---|
+| RC brake cable kit: 3 mm 7x19 stainless wire rope 2 m, 2x thimbles, 4x 3 mm crimp ferrules (or wire rope grips), 2x 30-40 mm stainless sheave pulleys, 1 snap shackle | 1 | 70.00 | 70.00 | Estimate, marine shop / Mitre 10 | Actuator to pedal cable with a 2:1 pulley block (docs/rc-brake.md 4). The snap shackle at the pedal is the quick release if it ever jams with the brake on |
 | [Narva 7-pin flat socket with reed switch](https://narva.com.au/products/narva-7-pin-flat-quickfit-trailer-socket-with-reed-switch-for-use-with-normally-closed-circuits-1-pack) (82043BL) | 1 | 35.00 | 35.00 | Estimate | NZ/AU flat 7-pin trailer socket with the reed switch that tells the dash a trailer is plugged in. Narva stockist (Repco, auto electrical) |
 | F-N-R switch: DPDT centre-off toggle, ON-OFF-ON, 6 terminals, 15A, with rubber boot | 1 | 20.00 | 20.00 | Estimate | Forward / neutral / reverse, straight to the Shinegle controller. Not momentary: it must stay where you put it. Jaycar or Narva stockist. It only carries a small signal, but check the controller's F/R wire voltage first (it might be 72 V, see the wiring notes) |
 | E-stop button: 22mm panel mount, 40mm red mushroom, twist to release, 1 NC contact (e.g. Schneider XB5AS8442 or XB4BS8442) | 1 | 25.00 | 25.00 | Estimate | RC mode only: cuts the Shinegle key line (KSI) with no software. NC means the contact opens when you hit it. Electrical wholesaler (Corys, JA Russell) or Jaycar. Needs a 22mm hole |
@@ -66,10 +76,10 @@ changing it. Spreadsheet copy: [`pbtech-order.csv`](pbtech-order.csv). Why each 
 | Polyester fibre fill (speaker wadding or pillow stuffing), 200 g | 1 | 12.00 | 12.00 | Estimate | Kmart or Spotlight pillow stuffing is fine. About 70 g per speaker pod, loose. Not foam (it holds water) |
 | PETG filament 1.75mm 1kg (boxes, liner) | 1 | 35.00 | 35.00 | Estimate | Bambu PETG or similar, any colour (inside the boxes) |
 | 3mm aluminium cut from DXF: back plate + Pi lid plate | 1 | 80.00 | 80.00 | Estimate | Laser or waterjet shop; send them the DXF files in cad/stl/*.dxf. 3mm 5052 or 5083 aluminium |
-| Auto cable 0.5 mm², pure copper (metres) | 120 | 0.90 | 108.00 | Estimate; counted from config/wiring.yaml | About 93 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| Auto cable 0.5 mm², pure copper (metres) | 120 | 0.90 | 108.00 | Estimate; counted from config/wiring.yaml | About 96 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
 | Auto cable 0.75 mm², pure copper (metres) | 15 | 1.10 | 16.50 | Estimate; counted from config/wiring.yaml | About 12 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
 | Auto cable 1 mm², pure copper (metres) | 65 | 1.40 | 91.00 | Estimate; counted from config/wiring.yaml | About 52 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
-| Auto cable 1.5 mm², pure copper (metres) | 105 | 1.90 | 199.50 | Estimate; counted from config/wiring.yaml | About 82 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
+| Auto cable 1.5 mm², pure copper (metres) | 115 | 1.90 | 218.50 | Estimate; counted from config/wiring.yaml | About 90 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
 | Auto cable 2.5 mm², pure copper (metres) | 15 | 2.90 | 43.50 | Estimate; counted from config/wiring.yaml | About 10 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
 | Auto cable 4 mm², pure copper (metres) | 5 | 4.50 | 22.50 | Estimate; counted from config/wiring.yaml | About 2 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
 | Auto cable 6 mm², pure copper (metres) | 5 | 6.50 | 32.50 | Estimate; counted from config/wiring.yaml | About 3 m in the plan + 25%. Split red (+) / black (-) / a signal colour. Buy by mm² (cross-section) on the label, not the outside 'mm' size, and not CCA (copper-clad aluminium) |
@@ -81,7 +91,7 @@ changing it. Spreadsheet copy: [`pbtech-order.csv`](pbtech-order.csv). Why each 
 | Waterproof inline fuse holder, standard blade (ATO), 30A, with 4mm² leads | 9 | 6.00 | 54.00 | Estimate; counted from config/wiring.yaml | Feeds that don't come off the fuse block (bucks, screen, amp, 12V sense, accessories) |
 | 40 A MIDI fuse + bolt-down holder | 1 | 31.00 | 31.00 | Estimate; counted from config/wiring.yaml | At the battery, one per big feed (fuse block, power steering, amp) |
 | 60 A MIDI fuse + bolt-down holder | 2 | 31.00 | 62.00 | Estimate; counted from config/wiring.yaml | At the battery, one per big feed (fuse block, power steering, amp) |
-| **Total** | | | **1,613.50** | | |
+| **Total** | | | **1,702.50** | | |
 
 ### Separate pickup
 
@@ -95,10 +105,11 @@ changing it. Spreadsheet copy: [`pbtech-order.csv`](pbtech-order.csv). Why each 
 | Shop | NZ$ |
 |---|---|
 | AliExpress (one order, 2 to 4 weeks) | 120.00 |
-| AliExpress top-up (second order, not placed yet) | 172.00 |
-| Local: Jaycar, Narva stockist, Repco, auto electrical | 1,613.50 |
+| AliExpress top-up (second order, not placed yet) | 187.00 |
+| Progressive Automations online (ships from Canada) | 560.00 |
+| Local: Jaycar, Narva stockist, Repco, auto electrical | 1,702.50 |
 | Separate pickup | 20.00 |
-| **Everything** | **1,925.50** |
+| **Everything** | **2,589.50** |
 
 ### Already got (not in the totals)
 

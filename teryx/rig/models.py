@@ -800,6 +800,7 @@ NOT_SIMULATED = {
     "RC_DAC": "RC box chip: no RC firmware yet",
     "RC_ADC": "RC box chip: no RC firmware yet",
     "RC_ANGLE": "RC box sensor: no RC firmware yet",
+    "RC_PEDAL": "RC box sensor: no RC firmware yet (teryx/rc_brake.py has the rules and tests)",
 }
 
 # (pos, neg, vmin) for things that only need to be powered
@@ -914,7 +915,9 @@ def build(devices: dict, relay_active_low: bool = True) -> dict[str, Model]:
     # moving parts, joined to the bridge that drives them
     bts = {d: m[d] for d in m if isinstance(m[d], Bts7960)}
     for act, (travel, amps, drv) in {"ACT_DIFF": (2.5, 2.0, "BTS1"), "ACT_4WD": (1.5, 2.5, "BTS2"),
-                                     "ACT_TRAY": (15.0, 4.0, "BTS3")}.items():
+                                     "ACT_TRAY": (15.0, 4.0, "BTS3"),
+                                     # RC brake puller: PA-ST1 4 in at about 120 mm/s (docs/rc-brake.md)
+                                     "ACT_BRAKE": (0.85, 6.0, "BTS10")}.items():
         if act in devices:
             m[act] = Actuator(act, devices[act], travel, amps, bts.get(drv))
     tray = m.get("ACT_TRAY")

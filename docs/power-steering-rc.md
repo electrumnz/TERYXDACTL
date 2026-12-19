@@ -154,8 +154,9 @@ private land, low speed, nobody in the seat or nearby feature.
   hard stop first (luggage scale on the pedal). The cheap 12V actuators on
   AliExpress are **too slow**: the best-selling feedback one does 27 mm/s at
   600N and 4 mm/s at 1500N ([item 1005009338057759](https://www.aliexpress.com/item/1005009338057759.html)).
-  You want at least about 50 mm/s with a position output. The fast 160 mm/s HAKIWO is 48V only. Not
-  chosen yet.
+  You want at least about 50 mm/s with a position output. The fast 160 mm/s HAKIWO is 48V only.
+  **Picked 19 Dec 2026:** a PA-ST1 fast IP66 actuator pulling the pedal by cable,
+  see [`rc-brake.md`](rc-brake.md).
 - **Regen** is whatever the Shinegle does by itself off the throttle
   out, could do most of the slowing, with the pedal actuator as the backup.
 - A powered actuator **doesn't brake when the power is cut**. So with full power
@@ -181,7 +182,7 @@ the drive enable relay on only while good packets arrive and the dead-man is hel
 | Torque signal changeover relay | DPDT signal relay module ([item 1005013589456340](https://www.aliexpress.com/item/1005013589456340.html)) | 3.09 |
 | E-stop button | 22 mm lockable mushroom, NC ([item 1005008518428843](https://www.aliexpress.com/item/1005008518428843.html)) | 7.09 |
 | Extra radio kill | 433 MHz battery disconnect, 240A ([item 1005009960036689](https://www.aliexpress.com/item/1005009960036689.html)) | 42.89 |
-| Brake actuator | Not chosen, needs pedal measurements first | budget 100-250 (guess) |
+| Brake actuator | PA-ST1 4 in + cable kit + BTS7960 + AS5600 ([`rc-brake.md`](rc-brake.md)) | about 645 incl GST, plus shipping |
 | **Total** | | **about NZ$1,270-1,420 before GST and shipping on the small parts** |
 
 Most of the small parts ship cheaply or free with other orders. Shipping wasn't
@@ -192,7 +193,7 @@ checked on each one.
 1. Find the DC-DC rating and 12V battery size (also blocks the winch maths).
 2. Ask the MITMC seller for the wiring diagram, spline sizes, rated current
    and whether it has a speed input. Measure the Teryx steering shaft.
-3. Measure brake pedal force and travel, then choose the actuator.
+3. Measure brake pedal force and travel ([`rc-brake.md`](rc-brake.md) section 2). Actuator picked.
 4. When the EPS arrives: bench test on the 12V supply, measure the torque
    sensor voltages, then the Pico interceptor with the relay failsafe.
 

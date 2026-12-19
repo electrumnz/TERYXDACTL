@@ -463,6 +463,7 @@
     "L45",
     "L46",
     "L47",
+    "L20",
     "L60",
     "L61",
     "L62"
@@ -518,8 +519,10 @@
   {
    "key": "rc",
    "no": 12,
-   "title": "RC box: steering by remote (fake torque sensor)",
+   "title": "RC box: steering by remote (fake torque sensor) and the brake puller",
    "parts": [
+    "ACT_BRAKE",
+    "BTS10",
     "EPS_COL",
     "PICO_BUCK",
     "RC_ADC",
@@ -527,6 +530,7 @@
     "RC_CAN",
     "RC_DAC",
     "RC_LVL",
+    "RC_PEDAL",
     "RC_PICO",
     "RC_REL"
    ],
@@ -567,7 +571,21 @@
     "RC30",
     "RC31",
     "RC32",
-    "RC33"
+    "RC33",
+    "RC34",
+    "RC35",
+    "RC36",
+    "RC37",
+    "RC38",
+    "RC39",
+    "RC40",
+    "RC41",
+    "RC42",
+    "RC43",
+    "G62",
+    "RC44",
+    "RC45",
+    "RC46"
    ]
   },
   {
@@ -3246,6 +3264,22 @@
     "GP10": {
      "v": "3v3",
      "desc": "steering changeover relay"
+    },
+    "GP11": {
+     "v": "3v3",
+     "desc": "brake puller pull (BTS10 RPWM)"
+    },
+    "GP12": {
+     "v": "3v3",
+     "desc": "brake puller release (BTS10 LPWM)"
+    },
+    "GP13": {
+     "v": "3v3",
+     "desc": "brake puller enable (BTS10 EN)"
+    },
+    "GP26": {
+     "v": "3v3",
+     "desc": "ADC0: brake puller current (BTS10 IS)"
     }
    }
   },
@@ -3368,7 +3402,7 @@
    "zone": "control_box",
    "status": "planned",
    "optional": true,
-   "note": "Reads back what actually reaches the ECU (A0 TRQ1, A1 TRQ2) and the steering angle (A2). If TRQ1/TRQ2 stop mirroring, the RC box drops the relay. VDD 5 V so it can read up to 5 V",
+   "note": "Reads back what actually reaches the ECU (A0 TRQ1, A1 TRQ2), the steering angle (A2) and the brake pedal angle (A3). If TRQ1/TRQ2 stop mirroring, the RC box drops the relay. VDD 5 V so it can read up to 5 V",
    "check": "",
    "doc": "",
    "kind": "module",
@@ -3396,6 +3430,9 @@
      "v": "5v"
     },
     "A2": {
+     "v": "5v"
+    },
+    "A3": {
      "v": "5v"
     }
    }
@@ -3455,6 +3492,99 @@
    "tag": "A",
    "parts": [
     "RC_ANGLE"
+   ],
+   "pins": {
+    "VCC": {
+     "v": "5v"
+    },
+    "GND": {
+     "v": "gnd"
+    },
+    "OUT": {
+     "v": "5v"
+    }
+   }
+  },
+  "BTS10": {
+   "name": "BTS7960 10 (RC brake puller)",
+   "zone": "control_box",
+   "status": "planned",
+   "optional": true,
+   "note": "Run by the RC box Pico, not the main Pico. 12 V only reaches it through main Pico relay 2, which is only closed while the main Pico is sending the RC permit, so a stuck RC box can't pull the brake in normal driving. Firmware keeps it under 7 A (relay 2 limit), which is about 340 N at the pedal through the 2:1 pulley",
+   "check": "",
+   "doc": "",
+   "kind": "module",
+   "tag": "A",
+   "parts": [
+    "BTS10"
+   ],
+   "pins": {
+    "VCC": {
+     "v": "3v3"
+    },
+    "GND": {
+     "v": "gnd"
+    },
+    "RPWM": {
+     "v": "3v3"
+    },
+    "LPWM": {
+     "v": "3v3"
+    },
+    "EN": {
+     "v": "3v3"
+    },
+    "IS": {
+     "v": "3v3"
+    },
+    "B+": {
+     "v": "12v"
+    },
+    "B-": {
+     "v": "gnd"
+    },
+    "M+": {
+     "v": "12v"
+    },
+    "M-": {
+     "v": "12v"
+    }
+   }
+  },
+  "ACT_BRAKE": {
+   "name": "RC brake puller: PA-ST1 4 in fast actuator, IP66 (Progressive Automations)",
+   "zone": "front",
+   "status": "planned",
+   "optional": true,
+   "note": "249 N at 120 mm/s, 9.5 A at full load, 1000 N static hold, built-in end limits, no feedback. Pulls a 3 mm stainless cable through a 2:1 pulley block, so the pedal gets up to about 500 N and 50 mm of travel at about 60 mm/s. Molex Mini-Fit Jr 2-pin plug on a 1.5 m lead. Do not PWM it faster than the BTS7960 likes (20 kHz is fine)",
+   "check": "Bench: does it back-drive under a 300 N pull with no power? (It should hold, PA say 1000 N static.) Fit check: 427 mm pin to pin retracted, 529 mm out. Somewhere up front in line with the pedal arm, away from the master cylinder",
+   "doc": "docs/rc-brake.md",
+   "kind": "module",
+   "tag": "A",
+   "parts": [
+    "ACT_BRAKE"
+   ],
+   "pins": {
+    "M+": {
+     "v": "12v"
+    },
+    "M-": {
+     "v": "12v"
+    }
+   }
+  },
+  "RC_PEDAL": {
+   "name": "AS5600 magnetic angle sensor + magnet (brake pedal pivot)",
+   "zone": "cab",
+   "status": "planned",
+   "optional": true,
+   "note": "Reads the brake pedal angle, whether the cable or a foot moved it. Analogue OUT, set (OUT range) so pedal up is about 20 % and floor about 80 %, so a broken wire (0 V or 5 V) shows as a fault",
+   "check": "Pedal pivot: room for a printed magnet cap on the pivot bolt end and the board 1-2 mm off it?",
+   "doc": "",
+   "kind": "module",
+   "tag": "A",
+   "parts": [
+    "RC_PEDAL"
    ],
    "pins": {
     "VCC": {
@@ -6222,6 +6352,10 @@
      "side": "E"
     },
     {
+     "pin": "A1",
+     "side": "E"
+    },
+    {
      "pin": "A3",
      "side": "E"
     },
@@ -6510,6 +6644,10 @@
      "side": "W"
     },
     {
+     "pin": "IN2",
+     "side": "W"
+    },
+    {
      "pin": "IN4",
      "side": "W"
     },
@@ -6534,6 +6672,10 @@
      "side": "W"
     },
     {
+     "pin": "COM2",
+     "side": "W"
+    },
+    {
      "pin": "COM4",
      "side": "W"
     },
@@ -6555,6 +6697,10 @@
     },
     {
      "pin": "NO1",
+     "side": "E"
+    },
+    {
+     "pin": "NO2",
      "side": "E"
     },
     {
@@ -6783,6 +6929,70 @@
    ],
    "common": null
   },
+  "ACT_BRAKE": {
+   "id": "ACT_BRAKE",
+   "dev": "ACT_BRAKE",
+   "sec": "rc",
+   "kind": "module",
+   "ports": [
+    {
+     "pin": "M+",
+     "side": "W"
+    },
+    {
+     "pin": "M-",
+     "side": "W"
+    }
+   ]
+  },
+  "BTS10": {
+   "id": "BTS10",
+   "dev": "BTS10",
+   "sec": "rc",
+   "kind": "module",
+   "ports": [
+    {
+     "pin": "VCC",
+     "side": "W"
+    },
+    {
+     "pin": "GND",
+     "side": "E"
+    },
+    {
+     "pin": "RPWM",
+     "side": "W"
+    },
+    {
+     "pin": "LPWM",
+     "side": "W"
+    },
+    {
+     "pin": "EN",
+     "side": "W"
+    },
+    {
+     "pin": "IS",
+     "side": "E"
+    },
+    {
+     "pin": "B+",
+     "side": "W"
+    },
+    {
+     "pin": "B-",
+     "side": "S"
+    },
+    {
+     "pin": "M+",
+     "side": "E"
+    },
+    {
+     "pin": "M-",
+     "side": "E"
+    }
+   ]
+  },
   "EPS_COL": {
    "id": "EPS_COL",
    "dev": "EPS_COL",
@@ -6859,6 +7069,10 @@
     },
     {
      "pin": "A2",
+     "side": "W"
+    },
+    {
+     "pin": "A3",
      "side": "W"
     }
    ]
@@ -6995,6 +7209,26 @@
     }
    ]
   },
+  "RC_PEDAL": {
+   "id": "RC_PEDAL",
+   "dev": "RC_PEDAL",
+   "sec": "rc",
+   "kind": "module",
+   "ports": [
+    {
+     "pin": "VCC",
+     "side": "W"
+    },
+    {
+     "pin": "GND",
+     "side": "E"
+    },
+    {
+     "pin": "OUT",
+     "side": "E"
+    }
+   ]
+  },
   "RC_PICO": {
    "id": "RC_PICO",
    "dev": "RC_PICO",
@@ -7048,6 +7282,22 @@
     {
      "pin": "GP10",
      "side": "E"
+    },
+    {
+     "pin": "GP11",
+     "side": "E"
+    },
+    {
+     "pin": "GP12",
+     "side": "E"
+    },
+    {
+     "pin": "GP13",
+     "side": "E"
+    },
+    {
+     "pin": "GP26",
+     "side": "W"
     }
    ]
   },
@@ -15190,6 +15440,366 @@
    "earth": null
   },
   {
+   "id": "RC34",
+   "sec": "rc",
+   "from": [
+    "FB",
+    "IN"
+   ],
+   "to": [
+    "RELAYS",
+    "COM2"
+   ],
+   "mm2": 1.5,
+   "fuse": 10,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "RD",
+   "line": "12v",
+   "status": "planned",
+   "optional": true,
+   "note": "Own 10 A inline fuse off the fuse block's feed stud (the 12-way and 6-way are full)",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC35",
+   "sec": "rc",
+   "from": [
+    "RELAYS",
+    "NO2"
+   ],
+   "to": [
+    "BTS10",
+    "B+"
+   ],
+   "mm2": 1.5,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "12v",
+   "status": "planned",
+   "optional": true,
+   "note": "rc.brake_power: main Pico relay 2, closed only while it sends the RC permit (not in the firmware yet)",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC36",
+   "sec": "rc",
+   "from": [
+    "BTS10",
+    "B-"
+   ],
+   "to": [
+    "GND_STAR",
+    "G"
+   ],
+   "mm2": 1.5,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "BK",
+   "line": "gnd",
+   "status": "planned",
+   "optional": true,
+   "note": "",
+   "bus": null,
+   "earth": "to"
+  },
+  {
+   "id": "RC37",
+   "sec": "rc",
+   "from": [
+    "BTS10",
+    "M+"
+   ],
+   "to": [
+    "ACT_BRAKE",
+    "M+"
+   ],
+   "mm2": 1.5,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "12v",
+   "status": "planned",
+   "optional": true,
+   "note": "M+ positive = pull (brake on). Wrong way? Swap in the RC firmware, not the wires",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC38",
+   "sec": "rc",
+   "from": [
+    "BTS10",
+    "M-"
+   ],
+   "to": [
+    "ACT_BRAKE",
+    "M-"
+   ],
+   "mm2": 1.5,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "12v",
+   "status": "planned",
+   "optional": true,
+   "note": "",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC39",
+   "sec": "rc",
+   "from": [
+    "RC_PICO",
+    "GP11"
+   ],
+   "to": [
+    "BTS10",
+    "RPWM"
+   ],
+   "mm2": null,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "logic",
+   "status": "planned",
+   "optional": true,
+   "note": "pull",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC40",
+   "sec": "rc",
+   "from": [
+    "RC_PICO",
+    "GP12"
+   ],
+   "to": [
+    "BTS10",
+    "LPWM"
+   ],
+   "mm2": null,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "logic",
+   "status": "planned",
+   "optional": true,
+   "note": "release",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC41",
+   "sec": "rc",
+   "from": [
+    "RC_PICO",
+    "GP13"
+   ],
+   "to": [
+    "BTS10",
+    "EN"
+   ],
+   "mm2": null,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "logic",
+   "status": "planned",
+   "optional": true,
+   "note": "R_EN + L_EN together, 10k to ground so it's off while the Pico boots",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC42",
+   "sec": "rc",
+   "from": [
+    "BTS10",
+    "IS"
+   ],
+   "to": [
+    "RC_PICO",
+    "GP26"
+   ],
+   "mm2": null,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "logic",
+   "status": "planned",
+   "optional": true,
+   "note": "R_IS + L_IS together. About 1.1 V at 9.5 A on the usual board (1k sense resistors); 3.3 V zener to be safe",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC43",
+   "sec": "rc",
+   "from": [
+    "RC_PICO",
+    "3V3"
+   ],
+   "to": [
+    "BTS10",
+    "VCC"
+   ],
+   "mm2": null,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "logic",
+   "status": "planned",
+   "optional": true,
+   "note": "",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "G62",
+   "sec": "rc",
+   "from": [
+    "BTS10",
+    "GND"
+   ],
+   "to": [
+    "RC_PICO",
+    "GND"
+   ],
+   "mm2": null,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "BK",
+   "line": "gnd",
+   "status": "planned",
+   "optional": true,
+   "note": "",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC44",
+   "sec": "rc",
+   "from": [
+    "PICO_BUCK",
+    "VOUT"
+   ],
+   "to": [
+    "RC_PEDAL",
+    "VCC"
+   ],
+   "mm2": 0.5,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "logic",
+   "status": "tbc",
+   "optional": true,
+   "note": "",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC45",
+   "sec": "rc",
+   "from": [
+    "RC_PEDAL",
+    "OUT"
+   ],
+   "to": [
+    "RC_ADC",
+    "A3"
+   ],
+   "mm2": 0.5,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "logic",
+   "status": "tbc",
+   "optional": true,
+   "note": "Screened lead from the pedal",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "RC46",
+   "sec": "rc",
+   "from": [
+    "RC_PEDAL",
+    "GND"
+   ],
+   "to": [
+    "PICO_BUCK",
+    "GND"
+   ],
+   "mm2": 0.5,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "BK",
+   "line": "gnd",
+   "status": "tbc",
+   "optional": true,
+   "note": "",
+   "bus": null,
+   "earth": null
+  },
+  {
+   "id": "L20",
+   "sec": "logic",
+   "from": [
+    "MCP1",
+    "A1"
+   ],
+   "to": [
+    "RELAYS",
+    "IN2"
+   ],
+   "mm2": null,
+   "fuse": null,
+   "inline_fuse": null,
+   "via": null,
+   "via_kind": "plain",
+   "colour": "",
+   "line": "logic",
+   "status": "planned",
+   "optional": true,
+   "note": "rc.brake_power (RC brake puller 12 V, docs/rc-brake.md)",
+   "bus": null,
+   "earth": null
+  },
+  {
    "id": "T01",
    "sec": "trailer",
    "from": [
@@ -16851,6 +17461,16 @@
    "point": [
     "BAT12",
     "neg"
+   ]
+  },
+  {
+   "wire": "RC36",
+   "dev": "BTS10",
+   "pin": "B-",
+   "part": "BTS10",
+   "point": [
+    "GND_STAR",
+    "G"
    ]
   },
   {

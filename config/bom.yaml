@@ -20,6 +20,7 @@ version: 1
 shops:
   aliexpress: {title: "AliExpress (one order, 2 to 4 weeks)", order: 2}
   ali_topup: {title: "AliExpress top-up (second order, not placed yet)", order: 3}
+  pa:        {title: "Progressive Automations online (ships from Canada)", order: 4}
   local:     {title: "Local: Jaycar, Narva stockist, Repco, auto electrical", order: 5}
   pickup:    {title: "Separate pickup", order: 6}
 
@@ -90,7 +91,7 @@ via_buy:
 # Devices out in the weather that get a waterproof plug, so they unplug.
 # The plug size comes from how many of their pins are wired.
 plugs: [LB1, LB2, LB3, LB4, LB_INT, FLOOD_L, FLOOD_R, BEACON, ACT_DIFF, ACT_4WD, ACT_TRAY,
-        LIM_DN, LIM_UP, HSW_WINCH, CAM_REAR, CAM_TRAILER, CAM_FRONT, IMU]
+        LIM_DN, LIM_UP, HSW_WINCH, CAM_REAR, CAM_TRAILER, CAM_FRONT, IMU, ACT_BRAKE, RC_PEDAL]
 
 lines:
 
@@ -113,7 +114,14 @@ lines:
   - {id: gli, shop: ali_topup, part: "Ground loop isolator, RCA stereo (2 RCA in, 2 RCA out), car audio noise filter", qty: 1, each: 8.00, source: "Estimate, AliExpress (Jaycar has them too, about NZ$20-30, if you want one sooner)", notes: "Search: car audio ground loop isolator RCA. Goes between the RCA lead and the amp. Stops hum or whine from the motor, DC-DC and the Pi sharing earths. A cheap DAC board has no filtering of its own, so fit it from the start"}
   - {id: hsw, shop: ali_topup, part: "Heavy duty momentary toggle switch, (ON)-OFF-(ON), SPDT 3 terminals, 20A 12V DC, 12mm hole, with waterproof rubber boot", qty: 2, each: 8.00, source: "Estimate, AliExpress", covers: [HSW_WINCH, HSW_CAB], notes: "Search: 12V 20A momentary toggle switch ON-OFF-ON 3 pin, and pick one where both sides spring back to the middle (shown as (ON)-OFF-(ON) or momentary on both sides). Hidden winch in/out switches, one at the winch and one in the cab. They work the solenoid coil (5 A fuse), so 20A is plenty. Get boots that match the thread (usually 12mm)"}
 
+  - {id: bts10, shop: ali_topup, part: "BTS7960 43A H-bridge motor driver board (the red/blue IBT-2 type)", qty: 1, each: 9.00, source: "Estimate, AliExpress", covers: [BTS10], notes: "One more of the BTS7960 boards you already have (all 9 are used). Runs the RC brake puller. docs/rc-brake.md"}
+  - {id: as5600_pedal, shop: ali_topup, part: "AS5600 magnetic angle sensor board, with its round magnet (second one)", qty: 1, each: 6.00, source: "Estimate, AliExpress", covers: [RC_PEDAL], notes: "Same as the steering one. Sits on the brake pedal pivot so the RC box knows where the pedal is. Add it to the same cart as the first AS5600"}
+
+  # ------------------------------------------------------------- Progressive Automations
+  - {id: brake_act, shop: pa, part: "PA-ST1 high speed linear actuator, IP66, 12 V, 4 in stroke (56 lbf / 249 N, 4.72 in/s at full load)", sku: PA-ST1-4-56-12VDC, qty: 1, each: 560.00, source: "PA US site US$251-264 (Dec 2026) x about 1.85 NZ$/US$ (mid Dec 2026) + 15 % GST. Shipping to NZ not checked, guess NZ$60-120 on top", covers: [ACT_BRAKE], link: "https://www.progressiveautomations.com/products/PA-ST1", notes: "The RC brake puller. Pick 4 in stroke, 12 VDC. No feedback needed (the pedal sensor does that). Also add 2x BRK-09 brackets if you'd rather not make your own. docs/rc-brake.md"}
+
   # ------------------------------------------------------------- local
+  - {id: brake_cable, shop: local, part: "RC brake cable kit: 3 mm 7x19 stainless wire rope 2 m, 2x thimbles, 4x 3 mm crimp ferrules (or wire rope grips), 2x 30-40 mm stainless sheave pulleys, 1 snap shackle", qty: 1, each: 70.00, source: "Estimate, marine shop / Mitre 10", notes: "Actuator to pedal cable with a 2:1 pulley block (docs/rc-brake.md 4). The snap shackle at the pedal is the quick release if it ever jams with the brake on"}
   - {id: narva_7pin, shop: local, part: Narva 7-pin flat socket with reed switch, sku: 82043BL, qty: 1, each: 35.00, source: Estimate, covers: [TRAILER], link: "https://narva.com.au/products/narva-7-pin-flat-quickfit-trailer-socket-with-reed-switch-for-use-with-normally-closed-circuits-1-pack", notes: "NZ/AU flat 7-pin trailer socket with the reed switch that tells the dash a trailer is plugged in. Narva stockist (Repco, auto electrical)"}
   - {id: fnr, shop: local, part: "F-N-R switch: DPDT centre-off toggle, ON-OFF-ON, 6 terminals, 15A, with rubber boot", qty: 1, each: 20.00, source: Estimate, covers: [FNR], notes: "Forward / neutral / reverse, straight to the Shinegle controller. Not momentary: it must stay where you put it. Jaycar or Narva stockist. It only carries a small signal, but check the controller's F/R wire voltage first (it might be 72 V, see the wiring notes)"}
   - {id: estop, shop: local, part: "E-stop button: 22mm panel mount, 40mm red mushroom, twist to release, 1 NC contact (e.g. Schneider XB5AS8442 or XB4BS8442)", qty: 1, each: 25.00, source: Estimate, covers: [ESTOP], notes: "RC mode only: cuts the Shinegle key line (KSI) with no software. NC means the contact opens when you hit it. Electrical wholesaler (Corys, JA Russell) or Jaycar. Needs a 22mm hole"}

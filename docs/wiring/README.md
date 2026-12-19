@@ -13,7 +13,7 @@ web server). It's laid out from [`schematic.json`](schematic.json) by [`sld.js`]
 (elkjs, EPL-2.0, unchanged copy in [`vendor/`](vendor/)). The simulator page links to it and lights
 up the live wires.
 
-**97 devices, 377 wires.** By status: 18 from_manual, 3 confirmed, 300 planned, 52 tbc, 4 placeholder.
+**100 devices, 392 wires.** By status: 18 from_manual, 3 confirmed, 312 planned, 55 tbc, 4 placeholder.
 Nothing has been checked on the real Teryx yet.
 
 Wire sizes follow the conservative table in the YAML (from
@@ -30,10 +30,10 @@ runs up to about 5 m). Go one size up for bundled or hot runs.
 6. Lights (85 wires)
 7. Drive: 4WD, diff lock, tray, power steering (39 wires)
 8. Trailer plug and trailer camera (24 wires)
-9. Control box inside: Pico 2 and its boards (52 wires)
+9. Control box inside: Pico 2 and its boards (53 wires)
 10. 12 V signals into the control box (opto board) (18 wires)
 11. CAN buses: main Teryx bus and the steering bus (8 wires)
-12. RC box: steering by remote (fake torque sensor) (37 wires)
+12. RC box: steering by remote (fake torque sensor) and the brake puller (51 wires)
 13. Dash computer: Pi 5, screen, cameras, USB, audio (39 wires)
 
 ## Things to check or photograph on the Teryx
@@ -60,6 +60,8 @@ runs up to about 5 m). Go one size up for bundled or hot runs.
 - [ ] **Toyota Aqua EPS ECU (89650-52B51)** (EPS_ECU): Photo both EPS ECU sockets (pin numbers) and the power plug's wire colours
 - [ ] **Aqua steering column (motor + torque sensor)** (EPS_COL): Measure the space from the steering wheel to where the Teryx shaft goes to the rack. Meter TRQ1/TRQ2 at centre, hard left and hard right effort (Toyota: about 2.5 V centre, the two moving in opposite directions)
 - [ ] **AS5600 magnetic angle sensor + magnet** (RC_ANGLE): Fit check: magnet centred over the chip, 1-2 mm gap (spec 0.5-3 mm), gear backlash small enough to hold centre
+- [ ] **RC brake puller: PA-ST1 4 in fast actuator, IP66 (Progressive Automations)** (ACT_BRAKE): Bench: does it back-drive under a 300 N pull with no power? (It should hold, PA say 1000 N static.) Fit check: 427 mm pin to pin retracted, 529 mm out. Somewhere up front in line with the pedal arm, away from the master cylinder
+- [ ] **AS5600 magnetic angle sensor + magnet (brake pedal pivot)** (RC_PEDAL): Pedal pivot: room for a printed magnet cap on the pivot bolt end and the board 1-2 mm off it?
 - [ ] **7-pin flat trailer socket (Narva 82043BL, reed switch)** (TRAILER): Which way does the Narva reed switch switch, and what triggers it?
 - [ ] **Analogue video to camera-ribbon (CSI) board, ADV728x-M (front + rear + trailer, cabin later)** (TCAM_DONGLE): Count the video inputs on the board (need 3, 4 with the cabin cam). Confirm it works on the Pi 5 (dtoverlay=adv728x-m,adv7280m=1); set each camera to CVBS/PAL, not AHD (OSD menu, button or mode wire)
 - [ ] **Glove box USB-C charger (RC phone)** (GLOVE_USB): Pick a 12 V USB-C PD panel socket (waterproof cap, about 20-30 W)
@@ -85,6 +87,7 @@ Wires marked TBC, with what's unknown:
 - D33 EPS_ECU.MOTOR to EPS_COL.MOTOR: Toyota's own plug, keep it from the wrecker
 - RC23 EPS_COL.TRQ1 to RC_REL.NC1: Cut into Toyota's torque sensor lead; twisted with TRQ2
 - RC32 RC_ANGLE.OUT to RC_ADC.A2: Screened lead from the column
+- RC45 RC_PEDAL.OUT to RC_ADC.A3: Screened lead from the pedal
 - T05 BRAKE_SW.OUT to TRAILER.P6_STOP: Trailer brake lights still work with the control box off
 - T06 RELAYS.NO1 to TRAILER.P2_REV: Reversing pin. Relay 1 follows the rear floods, so trailer reverse lights come on with them
 - X03 CAM_REAR.VID to TCAM_DONGLE.VID_R: Shielded video lead, soldered
@@ -276,6 +279,8 @@ Fuses not in the block (inline, at the battery or on a board):
 | G21 | TCAM_PLUG.GND | GND_STAR.G | 0.5 mm² |  |  | planned (optional) |  |
 | G22 | EPS_ECU.GND | BAT12.neg | 10 mm² |  |  | planned (optional) |  |
 | G23 | CAM_TRAILER.GND | TCAM_PLUG.GND | 0.5 mm² |  |  | planned (optional) | Earth the camera at the hitch, not through the 7-pin earth |
+| RC36 | BTS10.B- | GND_STAR.G | 1.5 mm² |  |  | planned (optional) |  |
+| G62 | BTS10.GND | RC_PICO.GND |  |  |  | planned (optional) |  |
 | G34 | CAM_REAR.GND | GND_STAR.G | 0.5 mm² |  |  | tbc | Or a good chassis earth near the camera |
 | G61 | CAM_FRONT.GND | GND_STAR.G | 0.5 mm² |  |  | tbc | Or a good chassis earth near the camera |
 | G36 | MODEM_4G.G | PI5.GND |  |  |  | planned (optional) | Ground with the UART leads |
@@ -339,6 +344,7 @@ Fuses not in the block (inline, at the battery or on a board):
 | L45 | PICO.3V3 | RELAYS2.VCC |  |  |  | planned (optional) |  |
 | L46 | PICO.GP0 | DEBUG.RX |  |  |  | planned | UART0 TX |
 | L47 | DEBUG.TX | PICO.GP1 |  |  |  | planned |  |
+| L20 | MCP1.A1 | RELAYS.IN2 |  |  |  | planned (optional) | rc.brake_power (RC brake puller 12 V, docs/rc-brake.md) |
 | L60 | PICO.GP26 | PCA.SDA |  |  |  | planned (optional) | soldered |
 | L61 | PICO.GP27 | PCA.SCL |  |  |  | planned (optional) | soldered |
 | L62 | PICO.3V3 | PCA.VCC |  |  |  | planned (optional) | soldered |
@@ -558,7 +564,7 @@ Fuses not in the block (inline, at the battery or on a board):
 | X36 | IMU.GND | PI5.GND |  |  |  | planned (optional) |  |
 | X24 | PI5.P5_SCL | IMU.SCL |  |  |  | planned (optional) |  |
 
-### RC box: steering by remote (fake torque sensor)
+### RC box: steering by remote (fake torque sensor) and the brake puller
 
 | Wire | From | To | Size | Fuse | Via | Status | Note |
 |---|---|---|---|---|---|---|---|
@@ -593,6 +599,18 @@ Fuses not in the block (inline, at the battery or on a board):
 | RC31 | PICO_BUCK.VOUT | RC_ANGLE.VCC | 0.5 mm² |  |  | tbc (optional) |  |
 | RC32 | RC_ANGLE.OUT | RC_ADC.A2 | 0.5 mm² |  |  | tbc (optional) | Screened lead from the column |
 | RC33 | RC_ANGLE.GND | PICO_BUCK.GND | 0.5 mm² |  |  | tbc (optional) |  |
+| RC34 | FB.IN | RELAYS.COM2 | 1.5 mm² | 10 A |  | planned (optional) | Own 10 A inline fuse off the fuse block's feed stud (the 12-way and 6-way are full) |
+| RC35 | RELAYS.NO2 | BTS10.B+ | 1.5 mm² |  |  | planned (optional) | rc.brake_power: main Pico relay 2, closed only while it sends the RC permit (not in the firmware yet) |
+| RC37 | BTS10.M+ | ACT_BRAKE.M+ | 1.5 mm² |  |  | planned (optional) | M+ positive = pull (brake on). Wrong way? Swap in the RC firmware, not the wires |
+| RC38 | BTS10.M- | ACT_BRAKE.M- | 1.5 mm² |  |  | planned (optional) |  |
+| RC39 | RC_PICO.GP11 | BTS10.RPWM |  |  |  | planned (optional) | pull |
+| RC40 | RC_PICO.GP12 | BTS10.LPWM |  |  |  | planned (optional) | release |
+| RC41 | RC_PICO.GP13 | BTS10.EN |  |  |  | planned (optional) | R_EN + L_EN together, 10k to ground so it's off while the Pico boots |
+| RC42 | BTS10.IS | RC_PICO.GP26 |  |  |  | planned (optional) | R_IS + L_IS together. About 1.1 V at 9.5 A on the usual board (1k sense resistors); 3.3 V zener to be safe |
+| RC43 | RC_PICO.3V3 | BTS10.VCC |  |  |  | planned (optional) |  |
+| RC44 | PICO_BUCK.VOUT | RC_PEDAL.VCC | 0.5 mm² |  |  | tbc (optional) |  |
+| RC45 | RC_PEDAL.OUT | RC_ADC.A3 | 0.5 mm² |  |  | tbc (optional) | Screened lead from the pedal |
+| RC46 | RC_PEDAL.GND | PICO_BUCK.GND | 0.5 mm² |  |  | tbc (optional) |  |
 
 ## Devices
 
@@ -674,9 +692,12 @@ Fuses not in the block (inline, at the battery or on a board):
 | RC_CAN | MCP2515 CAN module (RC box, main bus) | control_box | planned (optional) | Same 3.3 V-converted board as the control box (TJA1050 swapped for SN65HVD230). A short stub off the main bus inside the control box, no terminator |
 | RC_LVL | I2C level shifter, 4-ch BSS138 (3.3 V to 5 V) | control_box | planned (optional) | The DAC and ADC run on 5 V so they can reach the torque sensor's range (up to about 3.5 V). The Pico's I2C is 3.3 V, so it goes through this |
 | RC_DAC | MCP4728 4-ch 12-bit DAC (0x60) | control_box | planned (optional) | VOUTA = fake TRQ1, VOUTB = fake TRQ2 (a mirrored pair about the centre, trq_volts() in teryx/rc_mode.py). C and D spare (throttle wiper later). VDD 5 V, so 0-5 V out |
-| RC_ADC | ADS1115 ADC (third one, 0x48 on the RC box's own I2C) | control_box | planned (optional) | Reads back what actually reaches the ECU (A0 TRQ1, A1 TRQ2) and the steering angle (A2). If TRQ1/TRQ2 stop mirroring, the RC box drops the relay. VDD 5 V so it can read up to 5 V |
+| RC_ADC | ADS1115 ADC (third one, 0x48 on the RC box's own I2C) | control_box | planned (optional) | Reads back what actually reaches the ECU (A0 TRQ1, A1 TRQ2), the steering angle (A2) and the brake pedal angle (A3). If TRQ1/TRQ2 stop mirroring, the RC box drops the relay. VDD 5 V so it can read up to 5 V |
 | RC_REL | DPDT signal relay module, 5 V coil, gold contacts | control_box | planned (optional) | Off (NC) = the real torque sensor goes to the ECU. On (NO) = the DAC does. Not the 16-ch board: its 10 A silver contacts aren't made for tiny sensor currents. The coil only gets power from the RC box, so anything that stops the RC box hands the steering back |
 | RC_ANGLE | AS5600 magnetic angle sensor + magnet | cab | planned (optional) | Steering angle for the RC steering loop. The bought Aqua column has no clock spring or angle sensor, so the AS5600 sits on a small printed gear driven off the column, geared down so lock to lock is under one turn, magnet on that gear. Analogue OUT (not I2C) because it's a long run from the cab. May not be needed if the Aqua ECU sends the angle on 0x260 (bench test step 4, docs/power-steering-aqua.md) |
+| BTS10 | BTS7960 10 (RC brake puller) | control_box | planned (optional) | Run by the RC box Pico, not the main Pico. 12 V only reaches it through main Pico relay 2, which is only closed while the main Pico is sending the RC permit, so a stuck RC box can't pull the brake in normal driving. Firmware keeps it under 7 A (relay 2 limit), which is about 340 N at the pedal through the 2:1 pulley |
+| ACT_BRAKE | RC brake puller: PA-ST1 4 in fast actuator, IP66 (Progressive Automations) | front | planned (optional) | 249 N at 120 mm/s, 9.5 A at full load, 1000 N static hold, built-in end limits, no feedback. Pulls a 3 mm stainless cable through a 2:1 pulley block, so the pedal gets up to about 500 N and 50 mm of travel at about 60 mm/s. Molex Mini-Fit Jr 2-pin plug on a 1.5 m lead. Do not PWM it faster than the BTS7960 likes (20 kHz is fine) See [`docs/rc-brake.md`](../../docs/rc-brake.md). |
+| RC_PEDAL | AS5600 magnetic angle sensor + magnet (brake pedal pivot) | cab | planned (optional) | Reads the brake pedal angle, whether the cable or a foot moved it. Analogue OUT, set (OUT range) so pedal up is about 20 % and floor about 80 %, so a broken wire (0 V or 5 V) shows as a fault |
 | TRAILER | 7-pin flat trailer socket (Narva 82043BL, reed switch) | rear | planned | See [`docs/cameras.md`](../../docs/cameras.md). |
 | TCAM_PLUG | Trailer EU 7-pin round plug (camera + light bar, Sam's) | rear | planned (optional) | Sam's EU round 7-pin, next to the flat NZ/AU 7-pin for the main trailer lights, so they can't be mixed up. NOT wired to the EU light standard. 1 cam +12 V, 2 video, 3 cam ground, 4 video shield, 5 light bar +12 V, 6 light bar - (switched), 7 spare. Light bar on 1.5 mm² (pins are good for 10 A+). Spring cap on the socket and dielectric grease on the pins |
 | CAM_TRAILER | Trailer camera (12 V car camera, CVBS/PAL mode) | trailer | planned (optional) |  |
