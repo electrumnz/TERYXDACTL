@@ -124,6 +124,7 @@ def scr_world(u, v, w):
     return SCR_C + np.array([0, 0, 1.0]) * u + SCR_V * v - SCR_M * w
 
 
+SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
 SHOULDER_Y = 1134.0      # top of the face: level with the top deck, as in the photo
 TOOTH_X = 418.0          # the teeth stand along the top front edge
 
@@ -375,7 +376,7 @@ def build_field(vox=1.25, scales=True, log=print):
     from skimage import measure
     from scipy.spatial import cKDTree
     t0 = time.time()
-    x0, x1, y0, y1, z0, z1 = 290.0, 640.0, 716.0, 1204.0, -592.0, 592.0
+    x0, x1, y0, y1, z0, z1 = 322.0, 622.0, 722.0, 1170.0, -590.0, 590.0
     xs = np.arange(x0, x1 + vox, vox, dtype=np.float32)
     ys = np.arange(y0, y1 + vox, vox, dtype=np.float32)
     zs = np.arange(z0, z1 + vox, vox, dtype=np.float32)
@@ -407,7 +408,12 @@ def build_field(vox=1.25, scales=True, log=print):
             pv = v[sel]
             keep = poisson_seeds(pv, np.full(len(pv), pitch), rng)
             rows.append(pv[keep]); rsize.append(np.full(len(keep), 15.0))
-        free = (stv > 30.0) & ~(face & (topv < 44.0))
+        seamv = v[:, 1] - (SEAM_Y - DROOP * sstep(380, 575, np.abs(v[:, 2])))
+        for off in (-8.5, 8.5):
+            pv = v[face & (np.abs(seamv - off) < 1.3) & (stv > 14.0)]
+            keep = poisson_seeds(pv, np.full(len(pv), 17.0), rng)
+            rows.append(pv[keep]); rsize.append(np.full(len(keep), 15.0))
+        free = (stv > 30.0) & ~(face & (topv < 44.0)) & ~(face & (np.abs(seamv) < 18.0))
         v, stv = v[free], stv[free]
         size = grain_size(v, stv, rng)
         seeds = poisson_seeds(v, size, rng)

@@ -34,8 +34,8 @@ GAP = 0.15                         # clearance each side of a cut
 M5_CLEAR = 5.5
 M4_INSERT = (5.6, 8.0)
 BOLT_PITCH = 75.0
-POD_CUT = 4.5                      # pod cut: this far outside the pod's outline (the stitch row is at 9)
-LIP_CUT_Y = 1050.5                 # cut under the teeth (the stitch row is at 1047), drops with the dash's ends
+POD_CUT = 2.0                      # pod cut: this far outside the pod's outline (the stitch row is at 9)
+LIP_CUT_Y = rx.SEAM_Y                 # cut under the teeth (the stitch row is at 1047), drops with the dash's ends
 CUT_Z = 290.0                      # cut beside each speaker (|z|)
 DECK_CUT_Z = 300.0                 # the top strip is too long for the printer: one more cut
 POD_DEPTH = 110.0                  # the pod piece stops this far behind the glass (square to the screen)
@@ -68,7 +68,9 @@ def build(vox=1.25, log=print, write=True):
 
     # the cuts, each as a signed coordinate (0 on the cut)
     u, v, w = rx.scr_local(X, Y, Z)
-    c_pod = np.maximum(rx.pod_outline(u, v) - POD_CUT, w - POD_DEPTH).astype(np.float32)   # < 0 in the pod piece
+    # the pod piece is the liner of the screen scoop: a tube just inside the scoop's lip (its seam runs round the
+    # scoop wall, under the red piping), small enough for the printer
+    c_pod = np.maximum(rx.lip_outline(u, v) + POD_CUT, w - POD_DEPTH).astype(np.float32)   # < 0 in the pod piece
     del u, v, w
     c_lip = (Y - (LIP_CUT_Y - droop)) + 0 * X                               # > 0 in the deck pieces
     out_pod = c_pod > 0
@@ -92,8 +94,9 @@ def build(vox=1.25, log=print, write=True):
     f_lip = np.where(c_pod > -band, np.abs(c_lip), 1e3) - band
     f_z = np.where((c_lip < band) & (c_pod > -band), np.abs(S - CUT_Z), 1e3) - band
     f_dk = np.where((c_lip > -band) & (c_pod > -band), np.abs(S - DECK_CUT_Z), 1e3) - band
-    G = np.minimum(G, np.maximum(fl, np.minimum(np.minimum(f_pod, f_lip), np.minimum(f_z, f_dk))))
-    del fl, f_pod, f_lip, f_z, f_dk
+    f_c = np.where(c_pod > -band, S + 0 * X + 0 * Y, 1e3) - band                # the centre seam, above and below the screen
+    G = np.minimum(G, np.maximum(fl, np.minimum(np.minimum(np.minimum(f_pod, f_lip), np.minimum(f_z, f_dk)), f_c)))
+    del fl, f_pod, f_lip, f_z, f_dk, f_c
     # solid round every tooth root so the socket never breaks into the hollow
     for t in rx.TEETH:
         b, dr, wd = t["base"], t["dir"], t["width"]
@@ -120,9 +123,11 @@ def build(vox=1.25, log=print, write=True):
     # ---- bolt holes through the flanges, spaced along each cut, drilled square to the cut
     cutz = (S - CUT_Z) + 0 * X + 0 * Y
     cutd = (S - DECK_CUT_Z) + 0 * X + 0 * Y
+    cutc = Z + 0 * X + 0 * Y
     mid = (np.abs(E - (WALL + FLANGE_W * 0.52)) < 0.8 * vox) & (D < 0) & (X < BACK_X - 8)
     joints = [("pod", c_pod, mid), ("lip", c_lip, mid & (c_pod > 10)),
-              ("z", cutz, mid & (c_lip < -10) & (c_pod > 10)), ("deck", cutd, mid & (c_lip > 10) & (c_pod > 10))]
+              ("z", cutz, mid & (c_lip < -10) & (c_pod > 10)), ("deck", cutd, mid & (c_lip > 10) & (c_pod > 10)),
+              ("centre", cutc, mid & (c_pod > 10))]
     bolts = []
     for name, C, ok in joints:
         idx = np.argwhere(ok & (np.abs(C) < 0.75 * vox))
@@ -130,8 +135,8 @@ def build(vox=1.25, log=print, write=True):
             continue
         idx = idx[(idx.min(1) > 0) & (idx[:, 0] < nx - 1) & (idx[:, 1] < ny - 1) & (idx[:, 2] < nz - 1)]
         pts = idx * vox + org
-        for sd in (-1, 1):
-            g = np.where(pts[:, 2] * sd > 0)[0]
+        for sd in ((0,) if name == "centre" else (-1, 1)):
+            g = np.arange(len(pts)) if sd == 0 else np.where(pts[:, 2] * sd > 0)[0]
             if len(g) == 0:
                 continue
             keep = [g[np.argmin(pts[g, 0] + pts[g, 1])]]
@@ -153,7 +158,7 @@ def build(vox=1.25, log=print, write=True):
         al = qx * nrm[0] + qy * nrm[1] + qz * nrm[2]
         rad = np.sqrt(np.maximum(qx * qx + qy * qy + qz * qz - al * al, 0))
         G[sl] = np.maximum(G[sl], -np.maximum(rad - M5_CLEAR / 2, np.abs(al) - 14.0))
-    del cutz, cutd, mid
+    del cutz, cutd, cutc, mid
     log(f"{len(bolts)} bolt holes {time.time() - t0:.0f}s")
 
     # ---- cut into pieces, mesh, check
@@ -167,7 +172,7 @@ def build(vox=1.25, log=print, write=True):
             return c_pod + GAP, None
         kind, tag = name.rsplit("_", 1)
         sd = -1.0 if tag == "L" else 1.0
-        side = np.where(Z * sd > 0, -1e3, 1e3) + 0 * X + 0 * Y
+        side = (GAP - Z * sd) + 0 * X + 0 * Y
         base = np.maximum(-(c_pod - GAP), side)
         if kind == "jaw":
             return np.maximum(base, np.maximum(c_lip + GAP, (CUT_Z + GAP) - S)), sd
@@ -241,6 +246,10 @@ def trim_parts(info):
         plate, cloth, R, c = rex_trim.grille(sgn)
         write_stl(os.path.join(OUT, f"rex_grille_{tag}.stl"), *rex_trim.to_mesh(plate, R, c))
         info.setdefault("trim", {})[f"grille_{tag}_grams"] = round(plate.volume() / 1000 * ASA)
+    import rex_wheel
+    body, R, c = rex_wheel.cap()
+    write_stl(os.path.join(OUT, "rex_wheel_cap.stl"), *rex_trim.to_mesh(body, None, None))      # flat, as it prints
+    info["trim"]["wheel_cap_grams"] = round(body.volume() / 1000 * ASA)
     info["trim"]["teeth"] = len(rx.TEETH)
     info["trim"]["teeth_grams"] = round(sum(0.26 * np.pi * (t["width"] / 2) ** 2 * (t["length"] + 8.5) for t in rx.TEETH) / 1000 * ASA)
 
@@ -250,9 +259,12 @@ def checks(info):
     out = {}
     L = sorted(t["length"] for t in rx.TEETH)
     up = [t["length"] for t in rx.TEETH]
-    out["teeth_mixed_sizes"] = [bool(max(up) / min(up) > 2.0 and np.std(up) > 9.0), f"{len(up)} teeth, {min(up):.0f} to {max(up):.0f} mm, spread {np.std(up):.0f}"]
-    tip = max(t["base"][1] + t["length"] * t["dir"][1] for t in rx.TEETH)
-    out["teeth_below_deck_top"] = [bool(tip <= rx.DECK_TOP + 2), f"highest tip {tip:.0f}, deck top {rx.DECK_TOP:.0f}"]
+    out["teeth_mixed_sizes"] = [bool(max(up) / min(up) > 1.6 and np.std(up) > 4.0), f"{len(up)} spikes, {min(up):.0f} to {max(up):.0f} mm, spread {np.std(up):.0f}"]
+    # the spikes stand on the top edge now (as in the reference): none may hide more road than the bonnet already does.
+    # Sight line from a GUESSED eye point to the bonnet's brow (measured off the body model).
+    eye, brow = np.array([-350.0, 1450.0]), np.array([1277.0, 874.0])
+    gap = min((eye[1] + (brow[1] - eye[1]) * (t["base"][0] - eye[0]) / (brow[0] - eye[0])) - (t["base"][1] + t["length"] * t["dir"][1]) for t in rx.TEETH)
+    out["spikes_under_sight_line"] = [bool(gap >= 10.0), f"highest tip is {gap:.0f} mm under the eye-to-bonnet line (eye height is a guess)"]
     # speaker frame clear of the steering column where it comes through the mouth
     c, n, r, u = rx.spk_frame(-1)
     t = np.linspace(0, 1, 200)[:, None]
@@ -278,6 +290,8 @@ def write_stl(path, V, F):
     V = np.asarray(V, np.float32); F = np.asarray(F)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    if np.einsum("ij,ij->i", a.astype(np.float64), np.cross(b, c).astype(np.float64)).sum() < 0:      # inside out: turn every face round
+        F = F[:, ::-1]; a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
     n = np.cross(b - a, c - a)
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])

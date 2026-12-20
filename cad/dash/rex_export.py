@@ -11,6 +11,7 @@ sys.path.insert(0, HERE)
 import rex_render as rr            # noqa: E402
 import rex_sculpt as rx            # noqa: E402
 from rex_trim import grille       # noqa: E402
+from rex_wheel import cap          # noqa: E402
 
 WEB = os.path.join(rr.ROOT, "dash", "web", "printed-dash")
 
@@ -19,7 +20,7 @@ def main():
     args = sys.argv[1:]
     ratio = float(args[args.index("--ratio") + 1]) if "--ratio" in args else 0.12
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    black = rr.mat("leather_black", (0.012, 0.012, 0.013), 0.42)
+    black = rr.mat("leather_black", (0.012, 0.012, 0.013), 0.38)
     red = rr.mat("red", (0.55, 0.012, 0.01), 0.4)
     V, F = rr.read_ply(os.path.join(rr.OUT, "rex_body.ply"))
     body = rr.mesh_obj("rex_body", V, F, black)
@@ -37,6 +38,8 @@ def main():
         plate, cloth, R, c = grille(side)
         rr.mf_obj("rex_grille", plate, rr.mat("plate", (0.015, 0.015, 0.016), 0.5), R, c)
         rr.mf_obj("rex_cloth", cloth, red, R, c)
+    body_c, Rc, cc = cap()
+    rr.mf_obj("rex_wheel_cap", body_c, rr.mat("plate", (0.015, 0.015, 0.016), 0.5), Rc, cc)
     # screen: bezel + glass with the dash picture
     import manifold3d as mf
     w, h, dp = rx.SCR
