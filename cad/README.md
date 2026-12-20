@@ -11,6 +11,7 @@ OpenSCAD designs for everything that gets 3D printed:
 | Control box | Pico 2, MCP2515, MCP23017, ADS1115, opto board, MOSFET boards, 5V 2A buck | `control_box_box/lid/gasket/plate` |
 | Relay box | 8-channel relay board and the three BTS7960 drivers | `relay_box_box/lid/gasket/plate` |
 | Speaker pods | Sealed 6.85 L pods for the Kenwood 8" speakers, sized and EQ'd for sound, built as T. rex heads with the speaker in the mouth (multi-colour head and jaw bolt on). The back wraps round the cage tube with a cover and hidden M6 bolts. See [`docs/speaker-pods.md`](../docs/speaker-pods.md) | `speaker_pod`, `speaker_pod_cover`, `speaker_pod_head` (+ `_teeth`, `_eyes`, `_pupils`), `speaker_pod_jaw` (+ `_teeth`) (x2 each, ASA), `speaker_pod_plug` (x14), `speaker_pod_gasket` (x2, TPU) |
+| Printed T. rex dash | The whole dash reprinted in black Jurassic leather with red stitching and red teeth, both Kenwood 8s and the screen built in. Sculpted in Python, not OpenSCAD: see [`dash/README.md`](dash/README.md) | built by `dash/rex_parts.py` (not kept in git) |
 | Fit test | One corner of the dash panel (cut-out corner, bezel recess, inserts), to check the fit before the big print | `fit_test_corner` |
 
 ![Front](img/assembly-front.png)

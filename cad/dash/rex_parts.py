@@ -1,0 +1,306 @@
+"""Print parts for the sculpted T. rex dash: hollow it, cut it into Bambu H2C sized pieces, add the
+joints, the speaker boxes and the fixings, and check everything.
+
+    python cad/dash/rex_parts.py [--vox 1.25] [--check]     # writes cad/dash/out/parts/*.stl + rex_parts.json
+
+All of it is done on the same grid the sculpt is made on (rex_sculpt.py), so the outside of every
+piece IS the sculpt. --check runs coarse (2.5 mm) and only tests the numbers; CI uses it.
+
+Where the cuts go: every cut the eye can see runs beside a row of red stitching, like a seam between
+two leather panels (round the screen pod, under the teeth, down beside each speaker).
+
+What comes out
+  skin     9 black pieces, 4 mm wall, flanges inside every cut with M5 bolt holes. Each has a second
+           STL of its red stitches (same position) to print in place as the second colour.
+  boxes    the two corner pieces are also the sealed speaker boxes (one print each): 12 mm baffle,
+           185 cut-out, 6 x M4 insert holes on the 202 circle, M12 gland
+  teeth    every tooth its own red print with a 9 mm root that plugs into its black spike joint
+  grilles  two near-flat black plates with three claw slashes (red cloth behind), on the speaker's screws
+"""
+import json, os, sys, time
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, "cad", "sculpt"))
+import rex_sculpt as rx            # noqa: E402
+
+OUT = os.path.join(HERE, "out", "parts")
+H2C = (300.0, 320.0, 325.0)        # Bambu H2C build volume with both nozzles
+WALL = 4.0                         # skin (ASA)
+BAFFLE = 12.0
+FLANGE_W, FLANGE_T = 13.0, 4.0     # joint flange: reach in from the skin, thickness each side of a cut
+GAP = 0.15                         # clearance each side of a cut
+M5_CLEAR = 5.5
+M4_INSERT = (5.6, 8.0)
+BOLT_PITCH = 75.0
+POD_CUT = 4.5                      # pod cut: this far outside the pod's outline (the stitch row is at 9)
+LIP_CUT_Y = 1050.5                 # cut under the teeth (the stitch row is at 1047), drops with the dash's ends
+CUT_Z = 290.0                      # cut beside each speaker (|z|)
+DECK_CUT_Z = 300.0                 # the top strip is too long for the printer: one more cut
+POD_DEPTH = 110.0                  # the pod piece stops this far behind the glass (square to the screen)
+BACK_X = 600.0                     # open-backed pieces stop here; the speaker boxes keep their back wall
+COWL_KEEP = (444.0, 1131.5)        # the car's cowl strip lives forward of this x and under this y: the deck is a lid over it
+ASA = 1.07                         # g/cm3
+
+SPK_CUTOUT_R, SPK_PCD_R = 92.5, 101.0
+SPK_HOLE_ANGLES = (30, 90, 150, 210, 270, 330)
+SPK_REAR_L = 1.1                   # litres the speaker's own basket and magnet take up behind the baffle (rough)
+
+PIECES = ["pod"] + [f"{n}_{t}" for t in "LR" for n in ("deck_in", "deck_out", "cheek", "jaw")]
+
+
+def build(vox=1.25, log=print, write=True):
+    from scipy import ndimage
+    from skimage import measure
+    t0 = time.time()
+    D, Rst, org = rx.build_field(vox, scales=True, log=log)
+    nx, ny, nz = D.shape
+    X = (org[0] + vox * np.arange(nx, dtype=np.float32))[:, None, None]
+    Y = (org[1] + vox * np.arange(ny, dtype=np.float32))[None, :, None]
+    Z = (org[2] + vox * np.arange(nz, dtype=np.float32))[None, None, :]
+    S = np.abs(Z)
+    droop = rx.DROOP * rx.sstep(380, 575, S)
+    # depth into the solid (mm), smoothed a touch so inside faces are not stepped
+    E = ndimage.distance_transform_edt(D < 0, sampling=vox).astype(np.float32) - 0.5 * vox
+    E = ndimage.gaussian_filter(E, 0.8)
+    log(f"depth field {time.time() - t0:.0f}s")
+
+    # the cuts, each as a signed coordinate (0 on the cut)
+    u, v, w = rx.scr_local(X, Y, Z)
+    c_pod = np.maximum(rx.pod_outline(u, v) - POD_CUT, w - POD_DEPTH).astype(np.float32)   # < 0 in the pod piece
+    del u, v, w
+    c_lip = (Y - (LIP_CUT_Y - droop)) + 0 * X                               # > 0 in the deck pieces
+    out_pod = c_pod > 0
+    in_box = (S > CUT_Z) & (c_lip < 0) & out_pod                            # the two speaker boxes
+
+    G = np.maximum(D, E - WALL)                                             # the skin
+    # speaker baffle: thick ring behind the mounting face
+    c, n, r, uu = rx.spk_frame(1)
+    px, py, pz = X - c[0], Y - c[1], S - c[2]
+    pd = px * n[0] + py * n[1] + pz * n[2]
+    rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
+    G = np.minimum(G, np.maximum(np.maximum(D, -pd - BAFFLE), rr - 131.0))
+    # box walls on its two cut faces (a full wall there, not a flange)
+    wall_z = np.maximum(D, np.abs(S - (CUT_Z + GAP + WALL / 2)) - WALL / 2)
+    wall_y = np.maximum(D, np.abs(c_lip + GAP + WALL / 2) - WALL / 2)
+    G = np.where(in_box, np.minimum(G, np.minimum(wall_z, wall_y)), G)
+    # flanges inside every cut
+    fl = np.maximum(np.maximum(D, E - (WALL + FLANGE_W)), X - (BACK_X - WALL - FLANGE_W))     # none off the open back edge
+    band = FLANGE_T + GAP
+    f_pod = np.abs(c_pod) - band
+    f_lip = np.where(c_pod > -band, np.abs(c_lip), 1e3) - band
+    f_z = np.where((c_lip < band) & (c_pod > -band), np.abs(S - CUT_Z), 1e3) - band
+    f_dk = np.where((c_lip > -band) & (c_pod > -band), np.abs(S - DECK_CUT_Z), 1e3) - band
+    G = np.minimum(G, np.maximum(fl, np.minimum(np.minimum(f_pod, f_lip), np.minimum(f_z, f_dk))))
+    del fl, f_pod, f_lip, f_z, f_dk
+    # solid round every tooth root so the socket never breaks into the hollow
+    for t in rx.TEETH:
+        b, dr, wd = t["base"], t["dir"], t["width"]
+        k0, k1 = [int(np.clip((q - org[2]) / vox, 0, nz)) for q in (b[2] - wd - 14, b[2] + wd + 14)]
+        sl = (slice(None), slice(None), slice(k0, k1))
+        boss = rx.capsule(X, Y, Z[sl], b - dr * (rx.ROOT + 3.5), b + dr * 2.0, wd * 0.5 + 3.5)
+        sock = rx.capsule(X, Y, Z[sl], b - dr * (rx.ROOT - wd * 0.5), b + dr * 4.0, wd * 0.5 + 0.15)
+        G[sl] = np.maximum(np.minimum(G[sl], np.maximum(D[sl], boss)), -sock)
+    # open the back of everything but the speaker boxes; the deck is only a lid over the car's cowl strip
+    G = np.where(in_box, G, np.maximum(G, X - BACK_X))
+    cowl = np.maximum(COWL_KEEP[0] - X, Y - (COWL_KEEP[1] - droop)) + 0 * Z
+    G = np.where(c_lip > 0, np.maximum(G, -cowl), G)
+
+    # ---- holes: speaker cut-out + 6 insert holes, gland in the box's back wall
+    G = np.maximum(G, -np.maximum(rr - SPK_CUTOUT_R, np.abs(pd + BAFFLE / 2) - (BAFFLE / 2 + 3)))
+    for a in SPK_HOLE_ANGLES:
+        ar = np.radians(a)
+        qx = px * r[0] + py * r[1] + pz * r[2] - SPK_PCD_R * np.cos(ar)
+        qy = px * uu[0] + py * uu[1] + pz * uu[2] - SPK_PCD_R * np.sin(ar)
+        G = np.maximum(G, -np.maximum(np.hypot(qx, qy) - M4_INSERT[0] / 2, np.abs(pd + M4_INSERT[1] / 2) - M4_INSERT[1] / 2 - 0.5))
+    G = np.maximum(G, -np.maximum(np.hypot(Y - 800.0, S - 520.0) - 6.25, np.abs(X - 606.0) - 12.0))
+    log(f"solids {time.time() - t0:.0f}s")
+
+    # ---- bolt holes through the flanges, spaced along each cut, drilled square to the cut
+    cutz = (S - CUT_Z) + 0 * X + 0 * Y
+    cutd = (S - DECK_CUT_Z) + 0 * X + 0 * Y
+    mid = (np.abs(E - (WALL + FLANGE_W * 0.52)) < 0.8 * vox) & (D < 0) & (X < BACK_X - 8)
+    joints = [("pod", c_pod, mid), ("lip", c_lip, mid & (c_pod > 10)),
+              ("z", cutz, mid & (c_lip < -10) & (c_pod > 10)), ("deck", cutd, mid & (c_lip > 10) & (c_pod > 10))]
+    bolts = []
+    for name, C, ok in joints:
+        idx = np.argwhere(ok & (np.abs(C) < 0.75 * vox))
+        if len(idx) == 0:
+            continue
+        idx = idx[(idx.min(1) > 0) & (idx[:, 0] < nx - 1) & (idx[:, 1] < ny - 1) & (idx[:, 2] < nz - 1)]
+        pts = idx * vox + org
+        for sd in (-1, 1):
+            g = np.where(pts[:, 2] * sd > 0)[0]
+            if len(g) == 0:
+                continue
+            keep = [g[np.argmin(pts[g, 0] + pts[g, 1])]]
+            while True:
+                dmin = np.min(np.linalg.norm(pts[g][:, None, :] - pts[keep][None], axis=2), axis=1)
+                i = int(np.argmax(np.where(dmin < BOLT_PITCH * 1.6, dmin, 0)))
+                if dmin[i] < BOLT_PITCH * 0.8:
+                    break
+                keep.append(g[i])
+            for k in keep:
+                i, j, m = idx[k]
+                nrm = rx.unit([C[i + 1, j, m] - C[i - 1, j, m], C[i, j + 1, m] - C[i, j - 1, m], C[i, j, m + 1] - C[i, j, m - 1]])
+                bolts.append((name, pts[k], nrm))
+    for name, p, nrm in bolts:
+        i0 = [int(np.clip((p[a] - 16 - org[a]) / vox, 0, D.shape[a])) for a in range(3)]
+        i1 = [int(np.clip((p[a] + 16 - org[a]) / vox + 1, 0, D.shape[a])) for a in range(3)]
+        sl = tuple(slice(a, b) for a, b in zip(i0, i1))
+        qx, qy, qz = X[sl[0]] - p[0], Y[:, sl[1]] - p[1], Z[:, :, sl[2]] - p[2]
+        al = qx * nrm[0] + qy * nrm[1] + qz * nrm[2]
+        rad = np.sqrt(np.maximum(qx * qx + qy * qy + qz * qz - al * al, 0))
+        G[sl] = np.maximum(G[sl], -np.maximum(rad - M5_CLEAR / 2, np.abs(al) - 14.0))
+    del cutz, cutd, mid
+    log(f"{len(bolts)} bolt holes {time.time() - t0:.0f}s")
+
+    # ---- cut into pieces, mesh, check
+    info = dict(vox=vox, wall=WALL, pieces={}, bolts=len(bolts))
+    os.makedirs(OUT, exist_ok=True)
+    meshes = {}
+
+    def region(name):
+        """signed field, < 0 inside the piece's share of space"""
+        if name == "pod":
+            return c_pod + GAP, None
+        kind, tag = name.rsplit("_", 1)
+        sd = -1.0 if tag == "L" else 1.0
+        side = np.where(Z * sd > 0, -1e3, 1e3) + 0 * X + 0 * Y
+        base = np.maximum(-(c_pod - GAP), side)
+        if kind == "jaw":
+            return np.maximum(base, np.maximum(c_lip + GAP, (CUT_Z + GAP) - S)), sd
+        if kind == "cheek":
+            return np.maximum(base, np.maximum(c_lip + GAP, S - (CUT_Z - GAP))), sd
+        if kind == "deck_in":
+            return np.maximum(base, np.maximum(-(c_lip - GAP), S - (DECK_CUT_Z - GAP))), sd
+        return np.maximum(base, np.maximum(-(c_lip - GAP), (DECK_CUT_Z + GAP) - S)), sd
+
+    def mesh(F3, loose=True):
+        sub = np.pad(F3, 1, constant_values=5.0)
+        if not (sub < 0).any():
+            return None
+        vv, ff, _, _ = measure.marching_cubes(sub, 0.0, spacing=(vox,) * 3)
+        if loose:      # drop loose crumbs a cut can leave (anything under 3% of the biggest lump)
+            from scipy.sparse import coo_matrix
+            from scipy.sparse.csgraph import connected_components
+            e = np.vstack([ff[:, [0, 1]], ff[:, [1, 2]]])
+            _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(vv), len(vv))), directed=False)
+            cnt = np.bincount(lab)
+            ff = ff[(cnt[lab] >= 0.03 * cnt.max())[ff[:, 0]]]
+        return vv - vox + org, ff[:, ::-1]
+
+    for name in PIECES:
+        reg, sd = region(name)
+        got = mesh(np.maximum(G, reg))
+        vv, ff = got
+        pv = np.column_stack(rx.scr_local(vv[:, 0], vv[:, 1], vv[:, 2])) if name == "pod" else vv    # the pod prints square to the screen
+        used = np.unique(ff)
+        size = pv[used].max(0) - pv[used].min(0)
+        a, b, c3 = vv[ff[:, 0]], vv[ff[:, 1]], vv[ff[:, 2]]
+        vol = abs(float(np.sum(np.einsum("ij,ij->i", a, np.cross(b, c3))) / 6.0)) / 1000.0     # cm3
+        perms = ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0))
+        fits = any(all(size[list(q)] <= np.array(H2C) + 0.5) for q in perms)
+        info["pieces"][name] = dict(size=[round(float(q), 1) for q in size], cm3=round(vol, 1), grams=round(vol * ASA), fits_h2c=bool(fits))
+        meshes[name] = (vv.astype(np.float32), ff.astype(np.int32))
+        st = mesh(np.maximum(Rst, reg), loose=False)
+        if write:
+            write_stl(os.path.join(OUT, f"rex_{name}.stl"), vv, ff)
+            if st is not None:
+                write_stl(os.path.join(OUT, f"rex_{name}_stitch.stl"), *st)
+        del reg
+    # speaker box air: the hollow inside each jaw piece
+    for sd, tag in ((-1, "L"), (1, "R")):
+        air = (G > 0) & (D < 0) & in_box & (Z * sd > 0) & (pd < -BAFFLE + 1)
+        lab, nlab = ndimage.label(air[::2, ::2, ::2])
+        litres = float(np.bincount(lab.ravel())[1:].max()) * (2 * vox) ** 3 / 1e6 if nlab else 0.0
+        info["pieces"][f"jaw_{tag}"]["air_litres_gross"] = round(litres, 1)
+        info["pieces"][f"jaw_{tag}"]["air_litres_net"] = round(litres - SPK_REAR_L, 1)
+    if write:
+        trim_parts(info)
+    info["skin_grams"] = int(sum(q["grams"] for q in info["pieces"].values()))
+    info["checks"] = checks(info)
+    if write:
+        json.dump(info, open(os.path.join(HERE, "out", "rex_parts.json"), "w"), indent=1)
+    log(f"pieces {time.time() - t0:.0f}s")
+    return info, meshes
+
+
+def trim_parts(info):
+    """Red teeth (one STL each + one of the lot), eyes and grille plates."""
+    import rex_trim
+    tv, tf, o = [], [], 0
+    for i, t in enumerate(rx.TEETH):
+        v, f = rx.tooth_mesh(t)
+        tag = f"{t['row']}_{'L' if t['side'] < 0 else 'R'}_{i:02d}_{t['length']:.0f}mm"
+        write_stl(os.path.join(OUT, "teeth", f"tooth_{tag}.stl"), v, f[:, ::-1])
+        tv.append(v); tf.append(f[:, ::-1] + o); o += len(v)
+    write_stl(os.path.join(OUT, "rex_teeth_all.stl"), np.vstack(tv), np.vstack(tf))
+    for sgn, tag in ((-1, "L"), (1, "R")):
+        plate, cloth, R, c = rex_trim.grille(sgn)
+        write_stl(os.path.join(OUT, f"rex_grille_{tag}.stl"), *rex_trim.to_mesh(plate, R, c))
+        info.setdefault("trim", {})[f"grille_{tag}_grams"] = round(plate.volume() / 1000 * ASA)
+    info["trim"]["teeth"] = len(rx.TEETH)
+    info["trim"]["teeth_grams"] = round(sum(0.26 * np.pi * (t["width"] / 2) ** 2 * (t["length"] + 8.5) for t in rx.TEETH) / 1000 * ASA)
+
+
+def checks(info):
+    """Layout checks that do not need the grid. Each: (ok, text)."""
+    out = {}
+    L = sorted(t["length"] for t in rx.TEETH)
+    up = [t["length"] for t in rx.TEETH]
+    out["teeth_mixed_sizes"] = [bool(max(up) / min(up) > 2.0 and np.std(up) > 9.0), f"{len(up)} teeth, {min(up):.0f} to {max(up):.0f} mm, spread {np.std(up):.0f}"]
+    tip = max(t["base"][1] + t["length"] * t["dir"][1] for t in rx.TEETH)
+    out["teeth_below_deck_top"] = [bool(tip <= rx.DECK_TOP + 2), f"highest tip {tip:.0f}, deck top {rx.DECK_TOP:.0f}"]
+    # speaker frame clear of the steering column where it comes through the mouth
+    c, n, r, u = rx.spk_frame(-1)
+    t = np.linspace(0, 1, 200)[:, None]
+    col = rx.COL_A + (rx.COL_B - rx.COL_A) * t * 1.6
+    rel = col - c
+    pdist = rel @ n
+    rad = np.linalg.norm(rel - np.outer(pdist, n), axis=1)
+    front = np.abs(pdist) < 12                                   # at the frame
+    gap_frame = float(np.min(rad[front]) - rx.SPK_FRAME_R - rx.COL_R) if front.any() else 99.0
+    back = (pdist < -20) & (pdist > -86)                         # beside the magnet
+    gap_mag = float(np.min(rad[back]) - 75.0 - rx.COL_R) if back.any() else 99.0
+    out["speaker_frame_clear_of_column"] = [bool(gap_frame > 3), f"{gap_frame:.0f} mm"]
+    out["speaker_magnet_clear_of_column"] = [bool(gap_mag > 0), f"{gap_mag:.0f} mm (column spot is the stock one, the Aqua column may differ)"]
+    out["all_pieces_fit_h2c"] = [all(p["fits_h2c"] for p in info["pieces"].values()),
+                                 ", ".join(k for k, p in info["pieces"].items() if not p["fits_h2c"]) or "all fit"]
+    for tag in ("L", "R"):
+        v = info["pieces"][f"jaw_{tag}"].get("air_litres_net", 0)
+        out[f"speaker_box_{tag}_air"] = [bool(v >= 8.0), f"{v} L net (aim 8 or more)"]
+    return out
+
+
+def write_stl(path, V, F):
+    V = np.asarray(V, np.float32); F = np.asarray(F)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    n = np.cross(b - a, c - a)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    rec = np.zeros(len(F), dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])
+    rec["n"] = n; rec["v"][:, 0] = a; rec["v"][:, 1] = b; rec["v"][:, 2] = c
+    with open(path, "wb") as fh:
+        fh.write(b"Teryx printed T. rex dash".ljust(80, b" "))
+        fh.write(np.uint32(len(F)).tobytes()); fh.write(rec.tobytes())
+
+
+def main():
+    args = sys.argv[1:]
+    check = "--check" in args
+    vox = float(args[args.index("--vox") + 1]) if "--vox" in args else (2.5 if check else 1.25)
+    info, meshes = build(vox, write=not check)
+    for k, p in info["pieces"].items():
+        print(f"{k:11s} {p['size']} {p['grams']:5d} g fits={p['fits_h2c']}" + (f" air {p['air_litres_net']} L" if "air_litres_net" in p else ""))
+    bad = [k for k, (ok, _) in info["checks"].items() if not ok]
+    for k, (ok, txt) in info["checks"].items():
+        print(("ok   " if ok else "FAIL ") + k + ": " + txt)
+    print("skin", info["skin_grams"], "g,", info["bolts"], "bolts")
+    if check and bad:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

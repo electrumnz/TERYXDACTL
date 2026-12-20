@@ -15,6 +15,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y openscad
       - name: Build every STL (stops on any OpenSCAD warning)
         run: ./cad/build.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Printed T. rex dash (coarse build, fails if a piece will not fit the printer or a check fails)
+        run: |
+          pip install numpy scipy scikit-image
+          python cad/dash/rex_parts.py --check
       - uses: actions/upload-artifact@v4
         with:
           name: teryx-stl
