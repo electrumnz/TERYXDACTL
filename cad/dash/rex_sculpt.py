@@ -40,8 +40,8 @@ SCR_OFF = 50.0                                        # the screen sits this far
 SCR_C = np.array([380.0, 1006.0, SCR_OFF])                 # centre of the glass
 SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
-SPK_Y, SPK_Z, SPK_X = 866.0, 455.0, 384.0
-SPK_Y_PASS = 958.0
+SPK_Y, SPK_Z, SPK_X = 860.0, 455.0, 384.0
+SPK_Y_PASS = 950.0
 SPK_Z_PASS = 442.0   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP, SPK_IN = 6.0, 6.0                             # deg, fires up and in at the seats
@@ -235,7 +235,7 @@ def lip_outline(u, v):
 # LINE_ROLL: the top of the lower roll. Starts faded to nothing under the middle of the screen and waves
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
-LINE_RIM = [(-640, 712), (-575, 712), (-505, 722), (-450, 738), (-400, 772), (-355, 805), (-338, 835), (-345, 868),
+LINE_RIM = [(-640, 702), (-575, 702), (-505, 708), (-450, 726), (-400, 766), (-355, 805), (-338, 835), (-345, 868),
             (-290, 921), (-225, 957), (-178, 985), (-160, 1020), (-160, 1098), (-150, 1118), (-125, 1125),
             (125, 1125), (145, 1118), (149, 1098), (149, 1012), (160, 985), (197, 966), (236, 952), (250, 930),
             (244, 904), (205, 880), (130, 854), (40, 830), (-40, 813), (-110, 804)]
@@ -273,7 +273,7 @@ def line_dist(name, z, y, where):
 def dash_bottom(z):
     """Bottom edge of the dash at z. The driver's side hangs lower (the reference: the roll and its two red
     lines sweep under the driver's speaker). GUESS: knee room there is not measured."""
-    return np.where(z < 0, BOT_C - (BOT_C - BOT_D) * sstep(-70.0, -340.0, z), BOT_C - (BOT_C - BOT_P) * sstep(215.0 + SCR_OFF, 330.0 + SCR_OFF, z))
+    return np.where(z < 0, BOT_C - (BOT_C - BOT_D) * sstep(-70.0, -340.0, z), BOT_C - (BOT_C - BOT_P) * sstep(150.0, 284.0, z))
 
 
 def lip_lines(z, bot):
@@ -422,7 +422,7 @@ def field(x, y, z):
     zero = 0.0 * d
     seams.append((line_dist("LINE_RIM", z - SCR_OFF, y, near), zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
-    seams.append((y - l_lo, zero, clear & (z < 80.0 + SCR_OFF) & (s < 560.0)))                                  # the roll's bottom line carries on under the driver's speaker
+    seams.append((y - l_lo, zero, clear & (z < 80.0 + SCR_OFF) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
     seams.append((rr - (PLATE_R + 17.0), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
     seams.append((s - 540.0 + 14.0 * sstep(-20.0, -100.0, y - spy), zero, (x < 410.0) & ring_out & (y > np.where(z < 0, 712.0, spy - 96.0)) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
     st = np.full_like(d, 60.0)
@@ -437,8 +437,8 @@ def field(x, y, z):
 
 PLATE_R = 118.0          # the speaker plate (the photo's are bigger than the speaker)
 DECK_X0, DECK_X1, DECK_TOP = 452.0, 606.0, 1140.0      # the deck's front edge, back edge and top
-BOT_D = 668.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
-BOT_P = 796.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
+BOT_D = 692.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
+BOT_P = 786.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
 BOT_C = 732.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
 UPSTAND = 26.0           # how far the upstand at the back stands above the deck
 POD_PROUD = 30.0         # the pod's face stands this far in front of the glass

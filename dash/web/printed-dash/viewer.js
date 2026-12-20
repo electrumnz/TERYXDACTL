@@ -47,7 +47,7 @@ loader.load("../model/data/teryx-parts.glb", g => {
 loader.load("rex.glb", g => {
   // the file is in millimetre-true metres already; just add it
   scene.add(g.scene);
-  note.textContent = "Drag to look round, pinch to zoom. Black leather scales, red piping and spikes are all real print shape.";
+  note.textContent = "Drag to look round, pinch to zoom. Leather panels, red piping and spikes are all real print shape. The leather wraps over the screen's frame, and the screen surround pulls out with the screen.";
 }, undefined, () => { note.textContent = "The dash model did not load."; });
 
 document.querySelectorAll("[data-cam]").forEach(b => b.onclick = () => setCam(b.dataset.cam));

@@ -34,11 +34,16 @@ GAP = 0.15                         # clearance each side of a cut
 M5_CLEAR = 5.5
 M4_INSERT = (5.6, 8.0)
 BOLT_PITCH = 75.0
+POD_WALL = 12.0
+POD_BOLTS = [(-85.0, 1), (85.0, 1), (-85.0, -1), (85.0, -1)]   # (u, top or bottom): the four bolts that hold the surround + screen in
+CLAMP_SCREWS = [(u, sv) for sv in (1, -1) for u in (-110.0, -40.0, 40.0, 110.0)]   # M3 into inserts in the surround's top and bottom rails
+M3_INSERT = (4.2, 7.0)
 POD_CUT = 2.0                      # pod cut: this far outside the pod's outline (the stitch row is at 9)
 LIP_CUT_Y = rx.SEAM_Y                 # cut under the teeth (the stitch row is at 1047), drops with the dash's ends
-CUT_Z = 290.0                      # cut beside each speaker (|z|)
-DECK_CUT_Z = 300.0                 # the top strip is too long for the printer: one more cut
-POD_DEPTH = 110.0                  # the pod piece stops this far behind the glass (square to the screen)
+CUT_L, CUT_R = 290.0, 284.0        # cut beside each speaker (driver's at z = -290, passenger's at +284); the top strip is cut on the same planes
+RING_R = 146.0                     # speaker ring + its boss: the cut under the teeth clears it by RING_CLEAR
+RING_CLEAR = 6.0
+POD_DEPTH = rx.SCR[2] + rx.SCR_GAP   # the pod piece ends flush with the back of the screen's case: the clamp plate screws on there
 BACK_X = 600.0                     # open-backed pieces stop here; the speaker boxes keep their back wall
 COWL_KEEP = (444.0, 1131.5)        # the car's cowl strip lives forward of this x and under this y: the deck is a lid over it
 ASA = 1.07                         # g/cm3
@@ -71,12 +76,21 @@ def build(vox=1.25, log=print, write=True):
     # the pod piece is the liner of the screen scoop: a tube just inside the scoop's lip (its seam runs round the
     # scoop wall, under the red piping), small enough for the printer
     c_pod = np.maximum(rx.lip_outline(u, v) + POD_CUT, w - POD_DEPTH).astype(np.float32)   # < 0 in the pod piece
+    behind = np.maximum(rx.lip_outline(u, v) - (POD_CUT + 8.0), POD_DEPTH + 0.3 - w).astype(np.float32)   # < 0 behind the pod: kept empty for the clamp plate
     del u, v, w
-    c_lip = (Y - (LIP_CUT_Y - droop)) + 0 * X                               # > 0 in the deck pieces
+    # outboard of each speaker cut (> 0 in the speaker-box pieces); the two sides differ now
+    cz = (np.where(Z < 0, -Z - CUT_L, Z - CUT_R) + 0 * X + 0 * Y).astype(np.float32)
+    # the cut under the teeth. Between the speaker cuts it is the seam row; outboard of them it hugs the top of
+    # each speaker ring (the passenger's speaker sits high, the driver's low), so every piece fits the printer.
+    ring_top = np.where(Z < 0, rx.SPK_Y, rx.SPK_Y_PASS) + np.sqrt(np.maximum(RING_R ** 2 - (S - np.where(Z < 0, rx.SPK_Z, rx.SPK_Z_PASS)) ** 2, 0.0))
+    lip_y = np.where(Z < 0, rx.SPK_Y + RING_R + RING_CLEAR,                # driver's half: one level line just over the speaker ring
+                     np.where(cz > 0, np.maximum(ring_top + RING_CLEAR, LIP_CUT_Y - droop - 30.0), LIP_CUT_Y - droop))
+    c_lip = ((Y - lip_y) + 0 * X).astype(np.float32)                        # > 0 in the deck pieces
     out_pod = c_pod > 0
-    in_box = (S > CUT_Z) & (c_lip < 0) & out_pod                            # the two speaker boxes
+    in_box = (cz > 0) & (c_lip < 0) & out_pod                               # the two speaker boxes
 
     G = np.maximum(D, E - WALL)                                             # the skin
+    G = np.where(c_pod < 0, np.minimum(G, np.maximum(D, E - POD_WALL)), G)  # the screen surround is near solid: it carries the screen
     # speaker baffle: thick ring behind the mounting face
     c, n, r, uu = rx.spk_frame(1)
     px, py, pz = X - c[0], Y - np.where(Z < 0, rx.SPK_Y, rx.SPK_Y_PASS), S - np.where(Z < 0, rx.SPK_Z, rx.SPK_Z_PASS)
@@ -84,7 +98,7 @@ def build(vox=1.25, log=print, write=True):
     rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
     G = np.minimum(G, np.maximum(np.maximum(D, -pd - BAFFLE), rr - 131.0))
     # box walls on its two cut faces (a full wall there, not a flange)
-    wall_z = np.maximum(D, np.abs(S - (CUT_Z + GAP + WALL / 2)) - WALL / 2)
+    wall_z = np.maximum(D, np.abs(cz - (GAP + WALL / 2)) - WALL / 2)
     wall_y = np.maximum(D, np.abs(c_lip + GAP + WALL / 2) - WALL / 2)
     G = np.where(in_box, np.minimum(G, np.minimum(wall_z, wall_y)), G)
     # flanges inside every cut
@@ -92,8 +106,8 @@ def build(vox=1.25, log=print, write=True):
     band = FLANGE_T + GAP
     f_pod = np.abs(c_pod) - band
     f_lip = np.where(c_pod > -band, np.abs(c_lip), 1e3) - band
-    f_z = np.where((c_lip < band) & (c_pod > -band), np.abs(S - CUT_Z), 1e3) - band
-    f_dk = np.where((c_lip > -band) & (c_pod > -band), np.abs(S - DECK_CUT_Z), 1e3) - band
+    f_z = np.where((c_lip < band) & (c_pod > -band), np.abs(cz), 1e3) - band
+    f_dk = np.where((c_lip > -band) & (c_pod > -band), np.abs(cz), 1e3) - band
     f_c = np.where(c_pod > -band, S + 0 * X + 0 * Y, 1e3) - band                # the centre seam, above and below the screen
     G = np.minimum(G, np.maximum(fl, np.minimum(np.minimum(np.minimum(f_pod, f_lip), np.minimum(f_z, f_dk)), f_c)))
     del fl, f_pod, f_lip, f_z, f_dk, f_c
@@ -121,8 +135,8 @@ def build(vox=1.25, log=print, write=True):
     log(f"solids {time.time() - t0:.0f}s")
 
     # ---- bolt holes through the flanges, spaced along each cut, drilled square to the cut
-    cutz = (S - CUT_Z) + 0 * X + 0 * Y
-    cutd = (S - DECK_CUT_Z) + 0 * X + 0 * Y
+    cutz = cz
+    cutd = cz
     cutc = Z + 0 * X + 0 * Y
     mid = (np.abs(E - (WALL + FLANGE_W * 0.52)) < 0.8 * vox) & (D < 0) & (X < BACK_X - 8)
     joints = [("pod", c_pod, mid), ("lip", c_lip, mid & (c_pod > 10)),
@@ -135,6 +149,15 @@ def build(vox=1.25, log=print, write=True):
             continue
         idx = idx[(idx.min(1) > 0) & (idx[:, 0] < nx - 1) & (idx[:, 1] < ny - 1) & (idx[:, 2] < nz - 1)]
         pts = idx * vox + org
+        if name == "pod":
+            pu, pv, _ = rx.scr_local(pts[:, 0], pts[:, 1], pts[:, 2])
+            for u0, sv in POD_BOLTS:
+                g = np.where((pv * sv > 60.0) & (np.abs(pu) < 125.0))[0]
+                k = g[np.argmin(np.abs(pu[g] - u0))]
+                i, j, m = idx[k]
+                nrm = rx.unit([C[i + 1, j, m] - C[i - 1, j, m], C[i, j + 1, m] - C[i, j - 1, m], C[i, j, m + 1] - C[i, j, m - 1]])
+                bolts.append((name, pts[k], nrm))
+            continue
         for sd in ((0,) if name == "centre" else (-1, 1)):
             g = np.arange(len(pts)) if sd == 0 else np.where(pts[:, 2] * sd > 0)[0]
             if len(g) == 0:
@@ -159,6 +182,18 @@ def build(vox=1.25, log=print, write=True):
         rad = np.sqrt(np.maximum(qx * qx + qy * qy + qz * qz - al * al, 0))
         G[sl] = np.maximum(G[sl], -np.maximum(rad - M5_CLEAR / 2, np.abs(al) - 14.0))
     del cutz, cutd, cutc, mid
+    # nothing of the dash behind the surround (room for the clamp plate and to reach the screen's plugs)
+    G = np.maximum(G, -behind)
+    del behind
+    # M3 insert holes in the back of the surround's top and bottom rails, for the clamp plate
+    rail_v = (rx.SCR[1] / 2 + 0.75 + 104.0 + POD_CUT) / 2
+    for u0, sv in CLAMP_SCREWS:
+        p = rx.scr_world(u0, sv * rail_v, POD_DEPTH - M3_INSERT[1] / 2)
+        i0 = [int(np.clip((p[a] - 12 - org[a]) / vox, 0, D.shape[a])) for a in range(3)]
+        i1 = [int(np.clip((p[a] + 12 - org[a]) / vox + 1, 0, D.shape[a])) for a in range(3)]
+        sl = tuple(slice(a, b) for a, b in zip(i0, i1))
+        lu, lv, lw = rx.scr_local(X[sl[0]], Y[:, sl[1]], Z[:, :, sl[2]])
+        G[sl] = np.maximum(G[sl], -np.maximum(np.hypot(lu - u0, lv - sv * rail_v) - M3_INSERT[0] / 2, np.abs(lw - (POD_DEPTH - M3_INSERT[1] / 2)) - M3_INSERT[1] / 2 - 0.5))
     log(f"{len(bolts)} bolt holes {time.time() - t0:.0f}s")
 
     # ---- cut into pieces, mesh, check
@@ -175,12 +210,12 @@ def build(vox=1.25, log=print, write=True):
         side = (GAP - Z * sd) + 0 * X + 0 * Y
         base = np.maximum(-(c_pod - GAP), side)
         if kind == "jaw":
-            return np.maximum(base, np.maximum(c_lip + GAP, (CUT_Z + GAP) - S)), sd
+            return np.maximum(base, np.maximum(c_lip + GAP, GAP - cz)), sd
         if kind == "cheek":
-            return np.maximum(base, np.maximum(c_lip + GAP, S - (CUT_Z - GAP))), sd
+            return np.maximum(base, np.maximum(c_lip + GAP, cz + GAP)), sd
         if kind == "deck_in":
-            return np.maximum(base, np.maximum(-(c_lip - GAP), S - (DECK_CUT_Z - GAP))), sd
-        return np.maximum(base, np.maximum(-(c_lip - GAP), (DECK_CUT_Z + GAP) - S)), sd
+            return np.maximum(base, np.maximum(-(c_lip - GAP), cz + GAP)), sd
+        return np.maximum(base, np.maximum(-(c_lip - GAP), GAP - cz)), sd
 
     def mesh(F3, loose=True):
         sub = np.pad(F3, 1, constant_values=5.0)
@@ -246,6 +281,14 @@ def trim_parts(info):
         plate, cloth, R, c = rex_trim.grille(sgn)
         write_stl(os.path.join(OUT, f"rex_grille_{tag}.stl"), *rex_trim.to_mesh(plate, R, c))
         info.setdefault("trim", {})[f"grille_{tag}_grams"] = round(plate.volume() / 1000 * ASA)
+    # the plate that clamps the screen into the back of its surround (prints flat)
+    import manifold3d as mf
+    rail_v = (rx.SCR[1] / 2 + 0.75 + 104.0 + POD_CUT) / 2
+    plate = mf.Manifold.cube([282.0, 208.0, 4.0], center=True) - mf.Manifold.cube([215.0, 150.0, 6.0], center=True)
+    for u0, sv in CLAMP_SCREWS:
+        plate = plate - mf.Manifold.cylinder(8.0, 1.7, 1.7, 24).translate([u0, sv * rail_v, -4.0])
+    write_stl(os.path.join(OUT, "rex_screen_clamp.stl"), *rex_trim.to_mesh(plate, None, None))
+    info["trim"]["screen_clamp_grams"] = round(plate.volume() / 1000 * ASA)
     import rex_wheel
     body, R, c = rex_wheel.cap()
     write_stl(os.path.join(OUT, "rex_wheel_cap.stl"), *rex_trim.to_mesh(body, None, None))      # flat, as it prints
