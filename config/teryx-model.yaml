@@ -246,7 +246,8 @@ bay:
     # has it, so the inside faces are at x -0.581 and +0.039.
     # Sam (19 Dec): "i think keep 3 beams cz the forward and back chassis rails arent straight", "they just angle
     # out then back in, so start and stop in the same position", "out from maybe like 20 mm", and he picked "Keep
-    # 50x50 SHS for C". So each member is drawn kinked: bow = how far its middle sits out along x, bow_half =
+    # 50x50 SHS for C". Then on 20 Dec: "front chassis rail is actually straight btw". So only the back member
+    # is drawn kinked: bow = how far its middle sits out along x, bow_half =
     # how far from the centre line the kink starts (the rails' inside faces). The shape is a GUESS: a plain V with
     # its point on the centre line, the shape that leaves the least room. The three-beam mount is 495 long for
     # the steel alone (front of beam C to the back of plate M) and 507 with a bolt head at each end, so there is
@@ -255,7 +256,7 @@ bay:
     # is only as good as the scan's 20 mm. Section (40 wide, 60 deep) and height (top level with the rail tops)
     # are guesses too.
     - {id: cross_rear, centre: [-0.6008, 0.34, 0.0], size: [0.04, 0.06, 0.75], bow: -0.02, bow_half: 0.271, what: "cross member at the back of the bay"}
-    - {id: cross_front, centre: [0.0592, 0.34, 0.0], size: [0.04, 0.06, 0.75], bow: 0.02, bow_half: 0.271, what: "cross member at the front of the bay"}
+    - {id: cross_front, centre: [0.0592, 0.34, 0.0], size: [0.04, 0.06, 0.75], what: "cross member at the front of the bay"}
     - {id: seat_l, centre: [-0.18, 0.75, -0.30], size: [0.48, 0.08, 0.44], what: "driver seat base"}
     - {id: seat_r, centre: [-0.18, 0.75, 0.30], size: [0.48, 0.08, 0.44], what: "passenger seat base"}
     - {id: console, centre: [-0.12, 0.66, 0.0], size: [0.50, 0.04, 0.14], what: "centre console floor"}

@@ -281,6 +281,17 @@ def front_sheet(d):
     return fig
 
 
+def _kink_note(bow):
+    """one line on which cross members are drawn kinked; bow = (back, front) in metres"""
+    if not any(bow):
+        return []
+    out_ = mm(max(abs(b_) for b_ in bow))
+    if all(bow):
+        return [f"rails. The members are drawn kinked {out_:.0f} out in the middle."]
+    which = "back" if bow[0] else "front"
+    return [f"rails. The {which} member is drawn kinked {out_:.0f} out in the middle."]
+
+
 def _span_notes(span, tf_, tb_, bo_, gp_, short_, side_):
     """The lines under FRONT TO BACK on the layout sheet: either the two tight spots (a bay the mount only just
     fits), or how much is spare and which end the model has it at."""
@@ -411,7 +422,7 @@ def plan_sheet(d):
             else:
                 ax.text(-rz - rw / 2 - 8, (s0 + s1) / 2 + (14 if "back" in nm else -14), nm.replace(" cross", "\ncross"), fontsize=10, color="#333", ha="right", va="center", zorder=6)
         fb, rf = S(cf["x0"]), S(cr["x1"])                  # back face of the front member, front face of the back one
-        dim_v(ax, fb, rf, -rz - rw / 2 - 150, f"{rf - fb:.0f} between the cross members" + (" at the rails" if cf.get("bow") else "") + " (your measurement)")
+        dim_v(ax, fb, rf, -rz - rw / 2 - 150, f"{rf - fb:.0f} between the cross members" + (" at the rails" if cf.get("bow") or cr.get("bow") else "") + " (your measurement)")
         if d.get("front"):
             dim_v(ax, fb, xs["A"], xd - 30, f"{xs['A'] - fb:.0f}  front member to A")
             dim_v(ax, S(d["plates"]["M"]["x_out"]), rf, 30, f"{rf - S(d['plates']['M']['x_out']):.0f}")
@@ -485,8 +496,8 @@ def plan_sheet(d):
         tf_, tb_ = (span.get("tight") or {}).get("front"), (span.get("tight") or {}).get("back")
         lines[-3:] = ["FRONT TO BACK",
                       f"Front of beam C to the back of plate M: {st_:.0f}. With a",
-                      f"bolt head at each end: {bo_:.0f}. You measured {gp_:.0f}" + (" at the" if span.get("bow", (0, 0))[1] else "."),
-                      *([f"rails. The members are drawn kinked {mm(abs(span['bow'][1])):.0f} out in the middle."] if span.get("bow", (0, 0))[1] else []),
+                      f"bolt head at each end: {bo_:.0f}. You measured {gp_:.0f}" + (" at the" if any(span.get("bow", (0, 0))) else "."),
+                      *_kink_note(span.get("bow", (0, 0))),
                       *_span_notes(span, tf_, tb_, bo_, gp_, short_, side_)]
     dy = min(0.026, 0.80 / len(lines))
     for ln in lines:

@@ -1162,7 +1162,8 @@ if "cross_front" in _ob and "cross_rear" in _ob and FRONT is None:
     SPAN["tight"] = dict(front=_fr, back=_bk)
     _need, _have = SPAN["bolts"][1] - SPAN["bolts"][0], _ff - _rf
     mount_log.append(f"front to back: steel {(SPAN['steel'][1] - SPAN['steel'][0]) * 1000:.0f} mm, with bolt heads {_need * 1000:.0f} mm, {_have * 1000:.0f} mm between the cross members at the rails"
-                     + (f", each kinked {abs(_cf.get('bow', 0)) * 1000:.0f} mm out at the middle" if _cf.get("bow") else ""))
+                     + ("".join(f", {n_} one kinked {abs(c_.get('bow', 0)) * 1000:.0f} mm out at the middle"
+                                 for n_, c_ in (("back", _cr), ("front", _cf)) if c_.get("bow"))))
     for _nm, _t in (("front", _fr), ("back", _bk)):
         mount_log.append(f"tightest spot at the {_nm} cross member: {_t[1]}, {abs(_t[2]) * 1000:.0f} mm {'left' if _t[2] < 0 else 'right'} of the centre line, {_t[0] * 1000:.1f} mm clear"
                          + ("  ** TOUCHES **" if _t[0] < 0.0005 else ""))
