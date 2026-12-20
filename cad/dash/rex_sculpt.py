@@ -36,7 +36,7 @@ DASH_BOTTOM_Y = 734
 
 # screen: 273 x 192 x 41 bezel, 217 x 135 cut-out
 SCR = (273.0, 192.0, 41.0)
-SCR_C = np.array([372.0, 1022.0, 0.0])                 # centre of the glass
+SCR_C = np.array([380.0, 1006.0, 0.0])                 # centre of the glass
 SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
 SPK_Y, SPK_Z, SPK_X = 866.0, 445.0, 384.0
@@ -125,7 +125,7 @@ def scr_world(u, v, w):
 
 
 SHOULDER_Y = 1134.0      # top of the face: level with the top deck, as in the photo
-TOOTH_X = 398.0          # the teeth stand along the top front edge
+TOOTH_X = 418.0          # the teeth stand along the top front edge
 
 
 # ------------------------------------------------------------------ teeth along the top edge
@@ -136,19 +136,19 @@ def tooth_layout():
     rng = np.random.default_rng(SEED + 7)
     teeth = []
     for side in (-1, 1):
-        s = 212.0
+        s = 236.0
         while s < 552:
-            fang = rng.random() < 0.24
-            L = rng.uniform(44, 54) if fang else rng.uniform(20, 38)
-            wd = L * rng.uniform(0.50, 0.60)
+            fang = rng.random() < 0.16
+            L = rng.uniform(36, 43) if fang else rng.uniform(19, 32)
+            wd = L * rng.uniform(0.55, 0.64)
             s += wd * 0.5
             if s < 556:
                 droop = 12.0 * sstep(380, 575, s)
-                base = np.array([TOOTH_X + rng.uniform(-2, 2), SHOULDER_Y - 2.5 - droop, side * s])
-                d = unit([-0.12 + rng.uniform(-0.08, 0.08), 1.0, side * rng.uniform(-0.15, 0.15)])
+                base = np.array([TOOTH_X + rng.uniform(-2, 2), SHOULDER_Y - 8.5 - droop, side * s])
+                d = unit([-0.30 + rng.uniform(-0.08, 0.08), 1.0, side * rng.uniform(-0.15, 0.15)])
                 teeth.append(dict(base=base, dir=d, length=L, width=wd, side=side, row="top",
-                                  hook=np.array([1.0, 0, 0]) * rng.uniform(0.10, 0.22), phase=rng.uniform(0, 6.28)))
-            s += wd * 0.5 + rng.uniform(2, 11) + (rng.uniform(10, 20) if rng.random() < 0.12 else 0)
+                                  hook=np.array([1.0, 0, 0]) * rng.uniform(0.04, 0.12), phase=rng.uniform(0, 6.28)))
+            s += wd * 0.5 + rng.uniform(14, 34)
     return teeth
 
 
@@ -185,14 +185,12 @@ def tooth_local(t, x, y, z):
 
 
 # ------------------------------------------------------------------ the sculpt
-POD_HALF = 186.0
+POD_HALF = 182.0
 
 
 def pod_outline(u, v):
     """Screen pod seen square on: rounded surround with a pointed chin (as in the photo). < 0 inside."""
-    box = rbox2(u, v - 20.0, POD_HALF, 136.0, 48.0)
-    chin = np.maximum((np.abs(u) * 0.40 - v - 178.0) / 1.08, v + 100.0)
-    return smin(box, chin, 14.0)
+    return rbox2(u, v - 14.0, POD_HALF, 138.0, 54.0)
 
 
 def lip_outline(u, v):
@@ -200,6 +198,14 @@ def lip_outline(u, v):
     (the photo's driver view). The red piping runs round it. < 0 inside."""
     hx = 153.0 - 11.0 * np.cos(np.pi * np.clip(v / 104.0, -1.2, 1.2))
     return rbox2(u * 153.0 / hx, v, 153.0, 111.0, 34.0)
+
+
+def lip_lines(s, bot):
+    """The two red lines that bound the padded lower lip, as heights at s = |z|: the upper one passes just
+    under the screen and sweeps down in an S to each speaker ring, the lower one follows the bottom edge."""
+    lo = bot + 30.0
+    up = bot + 46.0 + 52.0 * (1.0 - sstep(150.0, 320.0, s))
+    return up, lo
 
 
 def dash(t, half, pitch=13.0, on=8.5):
@@ -216,9 +222,9 @@ def field(x, y, z):
     droop = DROOP * sstep(380, 575, s)
 
     # body: a padded loaf. Face block with a soft shoulder, the top deck rolled along behind it.
-    bot = 792.0 - (792.0 - DASH_BOTTOM_Y) * sstep(215, 360, s)
+    bot = 778.0 - (778.0 - DASH_BOTTOM_Y) * sstep(215, 360, s)
     top = SHOULDER_Y - droop
-    core = rbox2(x - 492.0, y - (bot + top) / 2, 120.0, (top - bot) / 2, 34.0)
+    core = rbox2(x - 492.0, y - (bot + top) / 2, 120.0, (top - bot) / 2, 75.0)       # a fat rounded loaf, not a box
     # top deck: runs forward over the cowl strip to the foot of the windscreen, rolled along its front edge
     deck = rbox2(x - (DECK_X0 + DECK_X1) / 2, y - (DECK_TOP - 26.0 - droop), (DECK_X1 - DECK_X0) / 2, 26.0, 22.0)
     d2 = smin(core, deck, 10.0)
@@ -226,19 +232,23 @@ def field(x, y, z):
     qa, qb = np.maximum(d2 + R, 0), np.maximum(s - CAGE_IN_Z + R, 0)
     d = np.hypot(qa, qb) - R + np.minimum(np.maximum(d2 + R, s - CAGE_IN_Z + R), 0)
 
-    # screen pod: raised surround with a pointed chin and a small hood lip along the top
+    # screen cover: no separate box. The leather itself swells into a fat padded roll round the screen
+    # (the reference), and a padded lower lip runs under it from speaker to speaker.
     u, v, w = scr_local(x, y, z)
     o = pod_outline(u, v)
-    pod = np.maximum(smax(o, -(w + POD_PROUD), 26.0), w - 170.0)       # a fat pillow, not a box
-    d = smin(d, pod, 24.0)
-    d = smin(d, capsule(np.abs(u), v, w, (0.0, 138.0, -POD_PROUD - 2.0), (POD_HALF - 46.0, 138.0, -POD_PROUD - 2.0), 23.0), 12.0)
-
-    # speaker surround: a padded ring round each plate
+    d = d - POD_PROUD * (1.0 - sstep(-6.0, 30.0, o)) * (1.0 - sstep(90.0, 130.0, w))
+    # and the roll never sits less than 18 mm proud of the glass, so the screen is sunk all the way round
+    d = smin(d, np.maximum(smax(o + 8.0, -(w + 18.0), 22.0), w - 150.0), 30.0)
     c, n, r_, u_ = spk_frame(1)
     px, py, pz = x - c[0], y - c[1], s - c[2]
     pd = px * n[0] + py * n[1] + pz * n[2]                      # > 0 in front of the mounting face
     rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
-    ring = np.hypot(np.maximum(rr - (PLATE_R + 7.0), 0.0), pd - 2.0) - 9.0          # a low round boss the plate sits in
+    l_up, l_lo = lip_lines(s, bot)
+    band = np.abs(y - (l_up + l_lo) / 2) - (l_up - l_lo) / 2
+    d = d - 9.0 * (1.0 - sstep(-16.0, 6.0, band)) * (1.0 - sstep(400.0, 440.0, x)) * sstep(PLATE_R + 10.0, PLATE_R + 40.0, rr)
+
+    # speaker surround: a padded ring round each plate
+    ring = np.hypot(np.maximum(rr - (PLATE_R + 9.0), 0.0), pd - 5.0) - 11.0          # a low round boss the plate sits in
     d = smin(d, ring, 8.0)
 
     # steering column: a padded collar
@@ -273,9 +283,9 @@ def field(x, y, z):
     mask = mask * sstep(0.0, 4.0, np.maximum(rr - (PLATE_R + 4.0), -pd - 3.0))
     # the screen sits deep in the pillow: the lip slopes in to the bezel like a funnel
     lip = lip_outline(u, v)
-    rec = np.where(w < 0.5, lip + 0.55 * (w + POD_PROUD), 1e3)
+    rec = np.maximum(lip + 6.0 + 0.45 * w, w)             # floor of the scoop is level with the glass
     d = smax(d, -rec, 3.0)
-    mask = mask * sstep(0.0, 4.0, rec)
+    mask = mask * sstep(3.0, 6.0, rec)                 # the scoop's wall is smooth
     # screen: a recess the bezel drops into, then the cut-out its body goes through (clips grip the panel)
     pocket = rbox3(u, v, w + 60.0 - BEZEL_T / 2, SCR[0] / 2 + 1.5, SCR[1] / 2 + 1.5, 60.0 + BEZEL_T / 2, 3.0)
     d = np.maximum(d, -pocket)
@@ -286,17 +296,15 @@ def field(x, y, z):
     mask = mask * (1.0 - sstep(455.0, 475.0, x) * (y < DECK_TOP - 30.0 - droop))      # no grain on the hidden back
 
     # ---- red stitching: rows of stitches along the seams, each row in a soft pressed-in line
-    front = (x < 470.0) & (y < SHOULDER_Y - 40.0)
+    front = (x < 470.0) & (y < SHOULDER_Y - 50.0)
     seams = []
-    seams.append((lip - 4.0, u, (w < -POD_PROUD + 14.0)))                                              # round the lip of the screen recess
-    seams.append((o - 6.0, u, (w < 40.0) & (v < -78.0)))                                               # under the pod: the chin
-    # from each lower corner of the pod the line sweeps out and down in an S to meet the speaker's ring
-    yl0 = bot + 29.0
-    def yl(q):
-        return yl0 + (905.0 - yl0) * (1.0 - sstep(190.0, 335.0, q))
-    slope = (yl(s + 1.0) - yl(s - 1.0)) / 2.0
-    seams.append(((y - yl(s)) / np.sqrt(1.0 + slope * slope), z, front & (x < 400.0) & (s > 191.0) & (rr > PLATE_R + 17.0) & (o > 6.0)))
+    seams.append((rec - 3.5, u, (w < 2.0) & (o < 40.0)))                                               # round the rim of the screen scoop
+    sl_up = (lip_lines(s + 1.0, bot)[0] - lip_lines(s - 1.0, bot)[0]) / 2.0
+    clear = front & (x < 452.0) & (rr > PLATE_R + 17.0)
+    seams.append(((y - l_up) / np.sqrt(1.0 + sl_up * sl_up), z, clear))                                # top of the lower lip: one long S from ring to ring
+    seams.append((y - l_lo, z, clear))                                                                 # along the bottom edge
     seams.append((rr - (PLATE_R + 17.0), z, (pd > -25.0) & (o > 12.0)))                                # round each speaker
+    seams.append((s - 549.0, y, (x < 410.0) & (rr > PLATE_R + 17.0) & (y > SPK_Y) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
     st = np.full_like(d, 60.0)
     press = np.zeros_like(d)
     for off, along, where in seams:
@@ -308,15 +316,15 @@ def field(x, y, z):
 
 
 PLATE_R = 118.0          # the speaker plate (the photo's are bigger than the speaker)
-DECK_X0, DECK_X1, DECK_TOP = 412.0, 606.0, 1140.0      # the deck's front edge, back edge and top
-POD_PROUD = 24.0         # the pod's face stands this far in front of the glass
+DECK_X0, DECK_X1, DECK_TOP = 452.0, 606.0, 1140.0      # the deck's front edge, back edge and top
+POD_PROUD = 30.0         # the pod's face stands this far in front of the glass
 ROOT = 9.0               # tooth root that plugs into the joint
 
 
 def grain_size(p, st, rng=None):
     """Wanted leather scale size (mm). As on the photo's hide: small scales crowd along every seam and
     edge, and grow to big pebbles out in the open panels. st = distance to the nearest red piping."""
-    size = 7.5 + 7.5 * sstep(6.0, 70.0, st)
+    size = 6.5 + 6.5 * sstep(6.0, 70.0, st)
     lump = np.sin(p[:, 2] * 0.045 + 1.3 + 2.0 * np.sin(p[:, 1] * 0.02)) * np.sin(p[:, 1] * 0.06 + p[:, 0] * 0.03) * 0.5 + 0.5
     each = rng.lognormal(0.0, 0.22, len(p)) if rng is not None else 1.0
     return size * (0.8 + 0.45 * lump) * each
@@ -391,7 +399,7 @@ def build_field(vox=1.25, scales=True, log=print):
             v = v[rng.choice(len(v), 400000, replace=False)]
         stv = field(v[:, 0], v[:, 1], v[:, 2])[2]
         topv = SHOULDER_Y - DROOP * sstep(380, 575, np.abs(v[:, 2])) - v[:, 1]             # how far below the top edge
-        face = v[:, 0] < 440.0
+        face = v[:, 0] < 452.0
         # ordered rows of belly scales: two rows along every red piping line, two along the top edge under the teeth
         rows, rsize = [], []
         for sel, pitch in ((np.abs(stv - 8.0) < 1.3, 17.0), (np.abs(stv - 21.5) < 1.3, 19.0),
@@ -413,13 +421,13 @@ def build_field(vox=1.25, scales=True, log=print):
         dist, idx = tree.query(P, k=2, workers=-1)
         sz = Ssize[idx[:, 0]]
         edge = (dist[:, 1] - dist[:, 0]) * 0.5                       # ~ distance to the crack between two scales
-        gw = 0.9 + 0.03 * sz                                        # crack half-width
+        gw = 0.7 + 0.02 * sz                                        # crack half-width
         depth = 0.6 + 0.065 * sz                                     # how proud a scale stands
-        up = sstep(0.0, 1.0, edge / gw)
+        up = 1.0 - np.exp(-np.maximum(edge - 0.25 * gw, 0.0) / (0.16 * sz))        # a soft pillow rising out of a narrow crack
         dome = np.clip(1.0 - (dist[:, 0] / (0.62 * sz)) ** 2, 0.0, 1.0) ** 0.7        # each scale a puffy pillow
         # fine wrinkles across each scale, so it reads as hide and not as cobbles
-        wr = 0.2 * np.sin(P[:, 2] * 1.9 + 2.0 * np.sin(P[:, 1] * 0.35) + idx[:, 0] * 1.7) * up
-        h = depth * up * (0.40 + 0.60 * dome) + wr
+        wr = 0.10 * np.sin(P[:, 2] * 1.9 + 2.0 * np.sin(P[:, 1] * 0.35) + idx[:, 0] * 1.7) * up
+        h = depth * up * (0.78 + 0.22 * dome) + wr
         bi = tuple(band.T)
         D[bi] -= (h * M[bi]).astype(np.float32)
         log(f"grain cut {time.time() - t0:.0f}s")

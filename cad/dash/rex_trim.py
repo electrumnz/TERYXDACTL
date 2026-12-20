@@ -22,12 +22,16 @@ def grille(side):
     plate = (cyl ^ _dome(34.0)) - (cyl ^ _dome(30.0))            # 4 mm shell, 34 proud in the middle (Kenwood's own grille is 27)
     rng = np.random.default_rng(5 + (side > 0))
     cut = mf.Manifold()
-    tip = mf.Manifold.cylinder(60.0, 9.0, 9.0, 24).translate([0, 0, -30.0])
-    for i, off in enumerate((-46.0, 0.0, 46.0)):
-        L = (132.0, 160.0, 132.0)[i]
-        slash = mf.Manifold.batch_hull([tip.scale([1.2, 1, 1]).translate([-L / 2 + 8, 0, 0]),
-                                        tip.scale([0.7, 0.7, 1]).translate([L / 2 - 6, 0, 0]),
-                                        tip.translate([-L / 6, 0, 0])])
+    for i, off in enumerate((-44.0, 0.0, 44.0)):
+        # a ragged rip, as if a claw tore the plate: fat in the middle, torn jagged edges, thin torn ends
+        L = (128.0, 158.0, 128.0)[i]
+        t = np.linspace(0.0, 1.0, 19)
+        half = 2.0 + 9.5 * np.sin(np.pi * t) ** 0.6
+        up = half * (0.75 + 0.5 * rng.random(len(t))) + rng.uniform(-1.5, 1.5, len(t))
+        dn = half * (0.75 + 0.5 * rng.random(len(t))) + rng.uniform(-1.5, 1.5, len(t))
+        x = (t - 0.5) * L + rng.uniform(-2.5, 2.5, len(t))
+        poly = [(x[j], max(up[j], 1.0)) for j in range(len(t))] + [(x[j], -max(dn[j], 1.0)) for j in range(len(t) - 1, -1, -1)]
+        slash = mf.CrossSection([poly[::-1]]).extrude(60.0).translate([0, 0, -30.0])          # poly wound anticlockwise
         cut = cut + slash.rotate([0, 0, 58.0 + rng.uniform(-4, 4)]).translate([off, rng.uniform(-8, 8), -25.0])
     plate = plate - cut
     legs, holes = mf.Manifold(), mf.Manifold()

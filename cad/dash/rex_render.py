@@ -26,7 +26,7 @@ STOCK = {"Body_Dash", "Body_DashCubby", "Body_GaugePod", "Body_GaugeScreen", "Bo
 
 VIEWS = {
     "cab": ((-560, 1400, 0), (420, 985, 0), 20),
-    "driver": ((-330, 1250, -360), (400, 1000, 40), 22),
+    "driver": ((-320, 1310, -350), (410, 1005, 40), 22),
     "passenger34": ((-230, 1230, 520), (420, 985, -150), 22),
     "face": ((-140, 1150, 60), (400, 1050, 20), 24),            # close on the screen, brow and eyes
     "corner": ((-70, 1120, 200), (400, 960, 400), 26),          # passenger mouth corner: teeth + speaker
@@ -107,7 +107,7 @@ def reset(clay):
         sky.sky_type = "NISHITA"
     except Exception:
         pass
-    sky.sun_elevation = math.radians(38); sky.sun_rotation = math.radians(215)
+    sky.sun_elevation = math.radians(38); sky.sun_rotation = math.radians(float(os.environ.get("REX_SUN", 125)))
     nt.links.new(sky.outputs["Color"], nt.nodes["Background"].inputs["Color"])
     nt.nodes["Background"].inputs["Strength"].default_value = 0.22
 
@@ -116,8 +116,8 @@ def reset(clay):
         o = bpy.data.objects.new(name, l); sc.collection.objects.link(o)
         o.location = loc; o.rotation_euler = [math.radians(a) for a in rot]
     # soft key from over the driver's shoulder and a low rim from the passenger side: black armour needs highlights
-    area("key", (-0.75, 0.55, 1.75), (0, -62, -28), 150, 1.1)
-    area("rim", (-0.1, -0.95, 1.25), (0, -78, 70), 120, 0.7, (1.0, 0.93, 0.85))
+    area("key", (-0.75, 0.55, 1.75), (0, -62, -28), 110, 1.1)
+    area("rim", (-0.1, -0.95, 1.25), (0, -78, 70), 45, 0.7, (1.0, 0.93, 0.85))
     area("under", (-0.2, 0.0, 0.75), (0, -120, 0), 30, 0.9)
     # ground
     g = mesh_obj("ground", np.array([[-9e3, 0, -9e3], [9e3, 0, -9e3], [9e3, 0, 9e3], [-9e3, 0, 9e3]], float),
@@ -147,7 +147,7 @@ def build(clay):
         mats["red"] = mat("clay_red", (0.6, 0.12, 0.1), 0.5); mats["cloth"] = mats["red"]; mats["thread"] = mats["red"]
         load_vehicle()
     else:
-        mats = dict(black=mat("leather_black", (0.006, 0.006, 0.007), 0.27, coat=0.35),
+        mats = dict(black=mat("leather_black", (0.006, 0.006, 0.007), 0.33, coat=0.3),
                     thread=mat("thread_red", (0.62, 0.02, 0.015), 0.55),
                     red=mat("asa_red", (0.55, 0.012, 0.01), 0.36, coat=0.3),
                     eye=mat("eye_red", (0.75, 0.03, 0.01), 0.15, emit=((1.0, 0.08, 0.02), 0.6), coat=1.0),
@@ -168,6 +168,9 @@ def build(clay):
         plate, cloth, R, c = grille(side)
         mf_obj("grille", plate, mats["plate"], R, c)
         mf_obj("cloth", cloth, mats["cloth"], R, c)
+    from rex_wheel import cap
+    body, Rc, cc = cap()
+    mf_obj("wheel_cap", body, mats["plate"], Rc, cc)
     # screen
     w, h, dp = rx.SCR
     scr = mf.Manifold.cube([w, h, dp], center=True).translate([0, 0, dp / 2])
