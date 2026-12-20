@@ -60,20 +60,20 @@
    },
    {
     "label": "Prop shaft gap to the motor can",
-    "value": "13 mm",
+    "value": "35 mm",
     "ok": true,
     "focus": "Motor"
    },
    {
     "label": "Rear shaft angle at the output knuckle",
-    "value": "7.3 deg",
-    "ok": false,
+    "value": "2.2 deg",
+    "ok": true,
     "focus": "PropRear"
    },
    {
     "label": "Front shaft angle at the output knuckle",
-    "value": "12.9 deg",
-    "ok": false,
+    "value": "4.2 deg",
+    "ok": true,
     "focus": "PropFront"
    },
    {

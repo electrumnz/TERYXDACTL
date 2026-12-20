@@ -301,6 +301,12 @@ def _span_notes(span, tf_, tb_, bo_, gp_, short_, side_):
                 f"front: {short_(tf_[1])}, {side_(tf_[2])}.", f"back: {short_(tb_[1])}, {side_(tb_[2])}.",
                 "Try both before you drill the rails."]
     out = [f"So about {gp_ - bo_:.0f} is spare."]
+    if not tight and span.get("steel") and span.get("gap"):
+        # room to work at each end, measured at the rails where a bent member is closest
+        back, front = mm(span["steel"][0] - span["gap"][0]), mm(span["gap"][1] - span["steel"][1])
+        out += [f"Room at the rails: {back:.0f} behind plate M and", f"{front:.0f} in front of beam C.",
+                f"Closest bolts: {short_(tb_[1])}, {mm(tb_[0]):.0f} from the back", f"member; {short_(tf_[1])}, {mm(tf_[0]):.0f} from the front one.",
+                "The cross members are off the scan (good to 20),", "so check both gaps when you hang the motor."]
     if tight:
         n_, t_ = tight[0]
         other = "front of beam C" if n_ == "back" else "back of plate M"
@@ -422,6 +428,13 @@ def plan_sheet(d):
             else:
                 ax.text(-rz - rw / 2 - 8, (s0 + s1) / 2 + (14 if "back" in nm else -14), nm.replace(" cross", "\ncross"), fontsize=10, color="#333", ha="right", va="center", zorder=6)
         fb, rf = S(cf["x0"]), S(cr["x1"])                  # back face of the front member, front face of the back one
+        if not d.get("front") and "B" in xs and "C" in xs:
+            # room to get a tool in at each end, at the rails
+            gb_, gc_ = rf - (xs["B"] + bw / 2), (xs["C"] - bw / 2) - fb
+            if gb_ > 15:
+                dim_v(ax, xs["B"] + bw / 2, rf, xd - 30, f"{gb_:.0f} clear behind beam B", rot=0, side=1)
+            if gc_ > 15:
+                dim_v(ax, fb, xs["C"] - bw / 2, xd - 30, f"{gc_:.0f} clear in front of beam C", rot=0, side=1)
         dim_v(ax, fb, rf, -rz - rw / 2 - 150, f"{rf - fb:.0f} between the cross members" + (" at the rails" if cf.get("bow") or cr.get("bow") else "") + " (your measurement)")
         if d.get("front"):
             dim_v(ax, fb, xs["A"], xd - 30, f"{xs['A'] - fb:.0f}  front member to A")
@@ -495,8 +508,8 @@ def plan_sheet(d):
         short_ = lambda w_: w_.replace(" bolt head", " bolt").replace("beam ", "")   # noqa: E731
         tf_, tb_ = (span.get("tight") or {}).get("front"), (span.get("tight") or {}).get("back")
         lines[-3:] = ["FRONT TO BACK",
-                      f"Front of beam C to the back of plate M: {st_:.0f}. With a",
-                      f"bolt head at each end: {bo_:.0f}. You measured {gp_:.0f}" + (" at the" if any(span.get("bow", (0, 0))) else "."),
+                      f"Front of beam C to the back of plate M: {st_:.0f}. With the",
+                      f"bolts at each end: {bo_:.0f}. You measured {gp_:.0f}" + (" at the" if any(span.get("bow", (0, 0))) else "."),
                       *_kink_note(span.get("bow", (0, 0))),
                       *_span_notes(span, tf_, tb_, bo_, gp_, short_, side_)]
     dy = min(0.026, 0.80 / len(lines))
@@ -504,6 +517,19 @@ def plan_sheet(d):
         fig.text(tx, ty, ln, fontsize=11.5, weight="bold" if ln.isupper() else "normal", family="DejaVu Sans")
         ty -= dy
     return fig
+
+
+def shaft_rows(d):
+    """The cut list's lines on the custom shafts: lengths and knuckle angles in the model, all on guessed diff heights."""
+    sh = d.get("shafts") or {}
+    if not sh.get("custom") or "len_rear" not in sh:
+        return []
+    return [("", ""),
+            ("CUSTOM SHAFTS (for the shaft maker, measure on the vehicle first)", ""),
+            ("Rear: gearbox knuckle to the rear diff input", f"about {mm(sh['len_rear']):.0f} between knuckle centres, {sh['ang_rear']:g} deg at the knuckles"),
+            ("Front: gearbox knuckle to the front diff input", f"about {mm(sh['len_front']):.0f} between knuckle centres, {sh['ang_front']:g} deg at the knuckles"),
+            ("Tube as drawn", f"{mm(sh['tube']):.0f} across; the rear one passes {mm(sh['shaft_gap']):.0f} from the motor can"),
+            ("Where those numbers come from", "guessed diff input heights (rear off your photo, front a guess): not for ordering")]
 
 
 def cut_sheet(d):
@@ -544,21 +570,27 @@ def cut_sheet(d):
             ("Output shaft centre", f"{mm(oy - d['btop']):.0f} above the rail tops"),
             ("Motor shaft centre", f"{mm(d['motor_axis'][1] - d['btop']):.0f} above the rail tops, {abs(mm(d['motor_axis'][2])):.0f} towards the driver's side"),
             ("Turn of the motor round the output shaft", f"{d['fit']['roll']:g} deg (holes 1 and 7 level)"),
+            *shaft_rows(d),
             ("", ""),
             ("STILL GUESSED", ""),
             ("Rail wall thickness", "check it before tapping the rail top"),
-            ("Height of the diff input and the front shaft end", "beam B only clears the rear shaft if the diff input is as high as your photo"),
+            (("Height of each diff input, and whether both point level" if (d.get("shafts") or {}).get("custom")
+              else "Height of the diff input and the front shaft end"),
+             "beam B only clears the rear shaft if the diff input is as high as your photo"),
             ("Thread sizes in the motor and gearbox", "try a bolt"),
             ("Whether the bracket at hole 7 is strong enough", "look at it on the motor")]
     ty = 0.87
+    heads = sum(1 for a, b in rows if a and not b)
+    dy = min(0.0255, (0.83 - 0.008 * heads) / len(rows))    # a long list closes up so the last block stays on the sheet
+    fs = 12.5 if dy > 0.024 else 11.5
     for a, b in rows:
         if a and not b:
             ty -= 0.008
-            fig.text(0.05, ty, a, fontsize=14, weight="bold")
+            fig.text(0.05, ty, a, fontsize=fs + 1.5, weight="bold")
         else:
-            fig.text(0.06, ty, a, fontsize=12.5)
-            fig.text(0.47, ty, b, fontsize=12.5)
-        ty -= 0.0255
+            fig.text(0.06, ty, a, fontsize=fs)
+            fig.text(0.47, ty, b, fontsize=fs)
+        ty -= dy
     return fig
 
 

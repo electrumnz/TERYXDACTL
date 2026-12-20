@@ -431,18 +431,26 @@ part("FinalRear", "drivetrain", [(p_box((0.22, 0.22, 0.26), fr["pos"], r=0.04), 
                                  (p_cyl([fr["pos"][0] + 0.05, fr["pos"][1] + 0.14, -0.08],
                                         [fr["pos"][0] + 0.05, fr["pos"][1] + 0.14, -0.22], 0.022), "Chrome")])
 stub = DT["rear_stub"]
-part("PropRear", "drivetrain", [(p_cyl(fr["input"], stub["end"], stub["tube_r"]), "DarkAlloy")]
-     + ujoint(fr["input"], stub["joint_r"]) + ujoint(stub["end"], stub["joint_r"]))
 fp = DT["front_prop"]
-part("PropFront", "drivetrain", [(p_cyl(ff["input"], fp["end"], fp["tube_r"]), "DarkAlloy")]
-     + ujoint(ff["input"], fp["joint_r"]) + ujoint(fp["end"], fp["joint_r"]))
+CUSTOM_SHAFTS = bool(DT.get("custom_shafts"))
+REAR_END, FRONT_END = M3.shaft_ends(DT)
+if CUSTOM_SHAFTS:
+    # Sam (21 Dec 2026): all the shafts are custom-made. Nothing stock is left but the knuckle at each final's
+    # input; the new shaft (the Coupler below) runs from the gearbox to there.
+    part("PropRear", "drivetrain", ujoint(fr["input"], stub["joint_r"]))
+    part("PropFront", "drivetrain", ujoint(ff["input"], fp["joint_r"]))
+else:
+    part("PropRear", "drivetrain", [(p_cyl(fr["input"], stub["end"], stub["tube_r"]), "DarkAlloy")]
+         + ujoint(fr["input"], stub["joint_r"]) + ujoint(stub["end"], stub["joint_r"]))
+    part("PropFront", "drivetrain", [(p_cyl(ff["input"], fp["end"], fp["tube_r"]), "DarkAlloy")]
+         + ujoint(ff["input"], fp["joint_r"]) + ujoint(fp["end"], fp["joint_r"]))
 mfit = FIT["motor_unit"]
 if "out_rear" in mfit:
     # each coupler: a straight yoke out of the box, a U-joint, then the shaft angling off to the Kawasaki yoke
     _jr = MODEL["motor_unit"].get("output_joint", {}).get("r", 0.04)
-    for _n, _o, _j, _e in (("CouplerRear", mfit["out_rear"], mfit.get("joint_rear", mfit["out_rear"]), stub["end"]),
-                           ("CouplerFront", mfit["out_front"], mfit.get("joint_front", mfit["out_front"]), fp["end"])):
-        _pcs = [(p_cyl(_j, _e, 0.02), "NewPart")]
+    for _n, _o, _j, _e in (("CouplerRear", mfit["out_rear"], mfit.get("joint_rear", mfit["out_rear"]), REAR_END),
+                           ("CouplerFront", mfit["out_front"], mfit.get("joint_front", mfit["out_front"]), FRONT_END)):
+        _pcs = [(p_cyl(_j, _e, stub["tube_r"] if CUSTOM_SHAFTS else 0.02), "NewPart")]
         if _j != _o:
             _pcs += [(p_cyl(_o, _j, 0.022), "NewPart")] + ujoint(_j, _jr)
         part(_n, "drivetrain", _pcs)
@@ -871,9 +879,12 @@ for name in sorted(BEAMS):
     b["lap_spots"], b["lap_y"] = list(spots), yl
     side = math.copysign(1, xb - pi["x_out"]) if lap != "front" else -pi["out"]   # which way the beam lies from the plate
     for lz in b["lap_z"]:
-        if lap == "front":                                                   # head behind the plate, nut on the beam's free face:
-            long_bolt(mpcs, pi["x_out"], xb + side * BEAM / 2, yl, lz)       # only a 6.4 mm head stands behind the plate, the bay is short
+        if lap == "front" and MT.get("lap_head", "plate") == "plate":       # head behind the plate, nut on the beam's free face:
+            long_bolt(mpcs, pi["x_out"], xb + side * BEAM / 2, yl, lz)       # only a 6.4 mm head stands behind the plate, for a short bay
             lap_ends += [(pi["x_out"] - side * 0.0064, lz, f"plate {b['plate']} bolt head")]
+        elif lap == "front":                                                 # in from the beam's free face, nut behind the plate:
+            long_bolt(mpcs, xb + side * BEAM / 2, pi["x_out"], yl, lz)       # needs no room behind the plate to get the bolt in
+            lap_ends += [(pi["x_out"] - side * 0.011, lz, f"plate {b['plate']} bolt end")]
         else:                                                                # through the beam (and a packer) and the plate, nut on the plate's far side
             far = xb + side * BEAM / 2
             near_face = xb - side * BEAM / 2
@@ -1212,6 +1223,8 @@ if os.environ.get("TERYX_MOUNT_JSON"):
     _json.dump(dict(frame=dict(x_axis=list(U0.to_3x3() @ Vector((1, 0, 0))), y_axis=list(U0.to_3x3() @ Vector((0, 1, 0))), z_axis=list(U0.to_3x3() @ Vector((0, 0, 1))),
                                origin=list(U0 @ Vector((0, 0, 0))), O_Y=O_Y),
                     fit={k_: mfit[k_] for k_ in ("dir", "side", "roll", "x_face", "axis_y") if k_ in mfit},
+                    shafts=dict(custom=CUSTOM_SHAFTS, tube=2 * DT["rear_stub"]["tube_r"],
+                                **{k_: mfit[k_] for k_ in ("len_rear", "len_front", "ang_rear", "ang_front", "shaft_gap") if k_ in mfit}),
                     btop=BTOP, beam=BEAM, beam_len=LEN, span=SPAN, rail=dict(z=RAIL_Z, w=RAIL_W, in_z=IN_Z, out_z=OUT_Z), ends=ENDS,
                     packer=MT.get("packer"), strap=STRAP, tee=TEE, front=FRONT,
                     bay={o["id"]: dict(x0=o["centre"][0] - o["size"][0] / 2, x1=o["centre"][0] + o["size"][0] / 2, top=o["centre"][1] + o["size"][1] / 2,

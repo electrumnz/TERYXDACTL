@@ -37,20 +37,20 @@ Measured off Sam's scan of it (5 Dec 2026), squared up without bending it, and c
 
 ## Best place for it
 
-**Motor towards the back, on the driver side (left), rolled up 26.5 deg**, output shaft on the centre line, 424 mm off the ground, rear face of the box at x = -0.240 m.
+**Motor towards the back, on the driver side (left), rolled up 26.5 deg**, output shaft on the centre line, 424 mm off the ground, rear face of the box at x = -0.191 m.
 
 | Check | Result | OK? |
 |---|---|---|
 | Motor unit clearance to the bay | 10 mm (gearbox to skid plate (top face)) | yes |
-| Prop shaft gap to the motor can | 13 mm | yes |
-| Rear shaft angle at the output knuckle | 7.3 deg | **no** |
-| Front shaft angle at the output knuckle | 12.9 deg | **no** |
+| Prop shaft gap to the motor can | 35 mm | yes |
+| Rear shaft angle at the output knuckle | 2.2 deg | yes |
+| Front shaft angle at the output knuckle | 4.2 deg | yes |
 | Motor over mount beams A and B | 11 mm of air | yes |
 | Lowest point of the motor unit | 315 mm off the ground | yes |
 | Front CV angles (inner / outer), full travel + lock | 16.8 / 35.3 deg | yes |
 | Rear CV angles (inner / outer), full travel | 16.3 / 16.9 deg | yes |
-| New rear coupler shaft, knuckle at the output to the rear stub's yoke | 165 mm between joint centres | |
-| New front shaft, knuckle at the output to the front prop shaft's end | 107 mm between joint centres | |
+| Custom rear shaft, knuckle at the output to the rear final's input | 553 mm between joint centres | |
+| Custom front shaft, knuckle at the output to the front final's input | 877 mm between joint centres | |
 
 Both outputs are splined bores, so both shafts need a male spline at the box end to match it,
 and a yoke or spline at the other end to match the Kawasaki parts. A driveline shop can make
@@ -66,13 +66,13 @@ the breather and drain plug before doing that).
 
 | Option | Fits? | Clearance | Shaft gap to can | Shaft angle rear / front | Lowest point |
 |---|---|---|---|---|---|
-| motor towards the back, on the driver side (left), rolled up 26.5 deg | yes | 10 mm | 13 mm | 7.3 / 12.9 deg | 315 mm |
-| motor towards the front, on the passenger side (right), rolled up 20 deg | yes | 23 mm | 39 mm | 9.2 / 9.6 deg | 331 mm |
-| motor towards the back, on the passenger side (right), rolled up 20 deg | yes | 24 mm | 19 mm | 9.1 / 9.6 deg | 329 mm |
-| motor towards the front, on the passenger side (right), rolled up 40 deg | yes | 10 mm | 39 mm | 9.4 / 9.6 deg | 315 mm |
-| motor towards the back, on the passenger side (right), rolled up 40 deg | yes | 10 mm | 12 mm | 10.2 / 9.2 deg | 315 mm |
-| motor towards the back, on the passenger side (right) | no | 11 mm | 26 mm | 25.6 / 24.7 deg | 378 mm |
-| motor towards the front, on the passenger side (right) | no | 11 mm | 39 mm | 23.7 / 25.7 deg | 378 mm |
+| motor towards the back, on the driver side (left), rolled up 26.5 deg | yes | 10 mm | 35 mm | 2.2 / 4.2 deg | 315 mm |
+| motor towards the front, on the passenger side (right), rolled up 40 deg | yes | 10 mm | 39 mm | 3.4 / 3.4 deg | 315 mm |
+| motor towards the back, on the passenger side (right), rolled up 40 deg | yes | 10 mm | 12 mm | 3.3 / 3.4 deg | 315 mm |
+| motor towards the back, on the passenger side (right), rolled up 20 deg | yes | 17 mm | 20 mm | 1.4 / 3.7 deg | 331 mm |
+| motor towards the front, on the passenger side (right), rolled up 20 deg | yes | 10 mm | 39 mm | 1.5 / 3.7 deg | 331 mm |
+| motor towards the front, on the passenger side (right) | yes | 25 mm | 39 mm | 6.9 / 7.0 deg | 383 mm |
+| motor towards the back, on the passenger side (right) | yes | 21 mm | 39 mm | 7.1 / 7.0 deg | 383 mm |
 
 ## Suspension and half shafts
 
@@ -86,7 +86,7 @@ with the suspension; only the half shafts do.
 |   of which droop | 104 mm | 104 mm |
 | Shock motion ratio | 0.67 | 0.68 |
 | Sprung mass per corner | 126 kg | 180 kg |
-| Spring rate it needs | 24.7 N/mm | 41.5 N/mm |
+| Spring rate it needs | 24.8 N/mm | 41.4 N/mm |
 | Static sag | 110 mm | 91 mm |
 | Worst CV angle, inner / outer | 16.8 / 35.3 deg (full travel and full lock) | 16.3 / 16.9 deg |
 
@@ -109,10 +109,11 @@ don't know which this one is (the YAML guesses 10:1). Speeds at 6000 rpm (top) a
 These set where the motor goes. Measure them on the Teryx, put them in `config/teryx-model.yaml`,
 run `python -m teryx model`, and the fit, the Blender model and the viewer all update.
 
-1. **Rear stub yoke centre**: how far forward of the rear axle, how high, and left/right of
-   centre (now [-0.5, 0.445, 0.0]).
-2. **Front prop shaft rear end**: same (now [0.02, 0.4, 0.0]). Is it a
-   spline, a yoke or a U-joint at that end?
+1. **Rear final input**: how high its centre is, and left/right of centre (now
+   [-0.84, 0.445, 0.0]). The shafts are custom-made, so its place along the
+   vehicle only sets the shaft length.
+2. **Front final input**: same (now [0.84, 0.36, 0.0]). Do both inputs
+   point level, straight along the vehicle?
 3. **Frame rails in the bay**: size and position of the lower rails and the cross members at the
    front and back of the seat bay, and the skid plate height.
 4. **Seat bases**: how low they sit over the bay.

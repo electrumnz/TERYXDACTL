@@ -80,7 +80,13 @@ drivetrain:
                                   # 75 mm above the top of the low cross member at the back of the bay (+-25 mm). Tape it.
     ratio: {v: 4.375, src: spec}
     lock: none                    # stock rear is a straight final drive (no diff to lock): guess, check
-  rear_stub:                      # short U-joint shaft off the rear final, front yoke
+  # Sam (21 Dec 2026): "all the shafts will be custom-made", "I'm getting custom driveshafts made, so the
+  # location doesn't really matter too much". So each shaft runs from the knuckle at the gearbox output straight
+  # to its final's input, as long as it needs to be, and the old stub and prop shaft ends below no longer set
+  # anything. What is left is the knuckle angle, which comes from how far the output sits above, below or beside
+  # each input. Both input heights are still guesses (the rear one off a photo).
+  custom_shafts: true
+  rear_stub:                      # short U-joint shaft off the rear final, front yoke (stock; not used with custom_shafts)
     end: [-0.50, 0.445, 0.0]      # level with the rear final's input (photo, 18 Dec 2026; was guessed at 0.40)
     joint_r: 0.040                # U-joint swing radius
     tube_r: 0.022
@@ -208,7 +214,14 @@ motor_unit:
   # Where the unit sits is the layout Sam has been working to since 18 Dec (motor towards the back, on the driver's
   # side, far face 134 mm behind mid-wheelbase). It is pinned here so a change to a guessed bay size cannot flip
   # the motor round or slide it along. The fit check then only sets the height.
-  place: {dir: -1, side: -1, x_face: -0.134}
+  # Sam (21 Dec 2026): he "won't be able to work on the top blue beam because it's too close to the black one"
+  # (beam B against the back cross member: 7 mm behind the beam, 1 mm behind plate M, 124 mm unused in front of
+  # beam C). So the whole unit, with its plates and beams, sits 50 mm further forward: x_face -0.134 -> -0.084.
+  # That leaves 57 behind beam B, 51 behind plate M and 74 in front of beam C, all at the rails and all on the
+  # scan's placing of the cross members (+-20). 50 is my pick; 40 to 60 all work.
+  # axis_y pins the output height where it was when Sam cut and drilled plates (424 up): without it the height
+  # search lands 1 mm higher with the custom shafts and every plate would grow by that millimetre.
+  place: {dir: -1, side: -1, x_face: -0.084, axis_y: 0.424}
   spline_bore_r: {v: 0.0105, src: scan, note: "bore is about 21 mm across; the spline count does not show in the scan: count it"}
   feet_y: -0.118                   # lowest point of the case below the output axis (scan)
   terminals: {board: {x: 0.3375, deg: 104, len: 0.045, h: 0.012, w: 0.075}, stud_x: 0.3265, stud_offsets: [0.028, 0.0, -0.029], leads: [[[0.33, 0.105, 0.12], [0.36, 0.125, 0.115], [0.40, 0.12, 0.10], [0.43, 0.10, 0.08]]], src: scan, note: "U V W studs on a board on top of the can near the tail"}
@@ -299,6 +312,11 @@ mounts:
   beam: {size: 0.05, top: 0.37, note: "50x50x3 SHS, top level with the top of the chassis rails"}
   beam_gap: 0.005        # least air between a beam and the motor above it
   packer: 0.010
+  # Which way the bolts through plate M and beam B go. "plate" = head behind the plate (only 6.4 mm stands
+  # proud, for a bay with no room behind). "beam" = in from the beam's front face with the nut behind the plate:
+  # with the motor 50 mm further forward there is about 51 mm behind plate M, too little to push an 80 mm bolt
+  # in from behind and plenty for a nut and a spanner.
+  lap_head: beam
   chassis: {rail_z: 0.291, rail_w: 0.04, end_gap: 0.002, ends: {left: side, right: top}, strip: 0.010, top_plate: [0.08, 0.09, 0.006], cleat: [0.004, 0.04], bolt: "M10 8.8, crush tubes inside the beams", note: "rail_z, rail_w: centre line and width of the lower chassis rails (bay.obstacles rail_l, rail_r)"}
   # Sam (18 Dec 2026): "ive got 6m of plate, so should we put a plate running from beam c to beam b?" A long plate
   # along the passenger rail was drawn (commit ccd9cbb) and then dropped: it adds no strength (the motor already
