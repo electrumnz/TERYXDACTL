@@ -77,8 +77,12 @@ def test_python_can_slcan_listen_only(sniffer):
         ext = [m for m in got if m.is_extended_id]
         assert len(std) == 20 and std[5].arbitration_id == 0x180 and bytes(std[5].data) == bytes([5, 2, 3])
         assert len(ext) == 20 and ext[0].arbitration_id == 0x0CF11E05
-        # Sending is refused without the TX jumper: nothing reaches the bus
-        sl.send(can.Message(arbitration_id=0x123, data=b"\x01", is_extended_id=False))
+        # Sending is refused without the TX jumper: nothing reaches the bus.
+        # python-can 4.7 also refuses in its own driver when the bus is listen-only.
+        try:
+            sl.send(can.Message(arbitration_id=0x123, data=b"\x01", is_extended_id=False))
+        except can.CanOperationError:
+            pass
         assert not [m for m in _recv_all(udp, 0.3) if m.arbitration_id == 0x123]
     finally:
         sl.shutdown()
