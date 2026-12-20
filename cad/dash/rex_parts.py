@@ -263,8 +263,10 @@ def checks(info):
     # the spikes stand on the top edge now (as in the reference): none may hide more road than the bonnet already does.
     # Sight line from a GUESSED eye point to the bonnet's brow (measured off the body model).
     eye, brow = np.array([-350.0, 1450.0]), np.array([1277.0, 874.0])
-    gap = min((eye[1] + (brow[1] - eye[1]) * (t["base"][0] - eye[0]) / (brow[0] - eye[0])) - (t["base"][1] + t["length"] * t["dir"][1]) for t in rx.TEETH)
-    out["spikes_under_sight_line"] = [bool(gap >= 10.0), f"highest tip is {gap:.0f} mm under the eye-to-bonnet line (eye height is a guess)"]
+    under = lambda t: (eye[1] + (brow[1] - eye[1]) * (t["base"][0] - eye[0]) / (brow[0] - eye[0])) - (t["base"][1] + t["length"] * t["dir"][1])
+    gap = min(under(t) for t in rx.TEETH if t["side"] < 0)
+    over = max(-under(t) for t in rx.TEETH if t["side"] > 0)
+    out["spikes_under_sight_line"] = [bool(gap >= 10.0 and over <= 12.5), f"driver's side: highest tip is {gap:.0f} mm under the eye-to-bonnet line; passenger's side: up to {max(over, 0):.0f} mm over it (eye height is a guess)"]
     # speaker frame clear of the steering column where it comes through the mouth
     c, n, r, u = rx.spk_frame(-1)
     t = np.linspace(0, 1, 200)[:, None]

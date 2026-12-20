@@ -136,20 +136,28 @@ def tooth_layout():
     uniform, shaped like the Jaws ones): a few big fangs, odd gaps, each leaning its own way."""
     rng = np.random.default_rng(SEED + 7)
     teeth = []
+    eye, brow = np.array([-350.0, 1450.0]), np.array([1277.0, 874.0])       # same GUESSED sight line as the check in rex_parts
     for side in (-1, 1):
-        s = 236.0
-        while s < 552:
-            fang = rng.random() < 0.16
-            L = rng.uniform(36, 43) if fang else rng.uniform(19, 32)
-            wd = L * rng.uniform(0.55, 0.64)
-            s += wd * 0.5
-            if s < 556:
-                droop = 12.0 * sstep(380, 575, s)
-                base = np.array([TOOTH_X + rng.uniform(-2, 2), SHOULDER_Y - 8.5 - droop, side * s])
-                d = unit([-0.30 + rng.uniform(-0.08, 0.08), 1.0, side * rng.uniform(-0.15, 0.15)])
+        s = 226.0
+        while s < 556:
+            # T. rex mouth: thick curved fangs of every size in no order, some crowded shoulder to shoulder,
+            # a stub next to a big one, the odd gap where one has fallen out
+            r = rng.random()
+            L = rng.uniform(58, 78) if r < 0.34 else rng.uniform(36, 54) if r < 0.74 else rng.uniform(18, 28)
+            d = unit([-0.20 + rng.uniform(-0.16, 0.14), 1.0, rng.uniform(-0.32, 0.32)])
+            droop = 12.0 * sstep(380, 575, s)
+            base = np.array([TOOTH_X + rng.uniform(-4, 4), SHOULDER_Y - 8.5 - droop, side * s])
+            # driver's side: never taller than 10 mm under the driver's line of sight to the front of the bonnet.
+            # passenger's side may stand up to 12 mm over that line (Sam: bigger, more aggressive)
+            line = eye[1] + (brow[1] - eye[1]) * (base[0] - eye[0]) / (brow[0] - eye[0])
+            L = min(L, (line + (-10.5 if side < 0 else 12.0) - base[1]) / d[1])
+            wd = L * rng.uniform(0.46, 0.58)
+            if s + wd * 0.5 < 566:
+                base[2] = side * (s + wd * 0.5)
                 teeth.append(dict(base=base, dir=d, length=L, width=wd, side=side, row="top",
-                                  hook=np.array([1.0, 0, 0]) * rng.uniform(0.04, 0.12), phase=rng.uniform(0, 6.28)))
-            s += wd * 0.5 + rng.uniform(14, 34)
+                                  hook=np.array([1.0, 0, 0]) * rng.uniform(0.24, 0.42), phase=rng.uniform(0, 6.28)))
+            g = rng.random()
+            s += wd + (rng.uniform(2, 7) if g < 0.55 else rng.uniform(12, 24) if g < 0.88 else rng.uniform(34, 50))
     return teeth
 
 
@@ -190,15 +198,53 @@ POD_HALF = 182.0
 
 
 def pod_outline(u, v):
-    """Screen pod seen square on: rounded surround with a pointed chin (as in the photo). < 0 inside."""
-    return rbox2(u, v - 14.0, POD_HALF, 138.0, 54.0)
+    """Screen hood seen square on (the reference): a squarish padded block with rounded corners and a flat
+    top, a touch wider at the bottom where the piping curls out into an ear. < 0 inside."""
+    hx = 190.0 + 34.0 * (1.0 - sstep(-110.0, -10.0, v))
+    return rbox2(u * 190.0 / hx, v + 6.0, 190.0, 148.0, 42.0)
 
 
 def lip_outline(u, v):
-    """Lip of the screen recess: a soft rounded rectangle, waisted at the sides and fuller at the corners
-    (the photo's driver view). The red piping runs round it. < 0 inside."""
-    hx = 153.0 - 11.0 * np.cos(np.pi * np.clip(v / 104.0, -1.2, 1.2))
-    return rbox2(u * 153.0 / hx, v, 153.0, 111.0, 34.0)
+    """Mouth of the screen recess (the reference): a plain rectangle with rounded corners, just bigger
+    than the screen. < 0 inside."""
+    return rbox2(u, v, 146.0, 104.0, 20.0)
+
+
+# The one long red line of the reference, in the (z, y) plane seen from the cab. It leaves the driver's
+# speaker ring, climbs to the screen, runs up its left side, across the top and down the right side,
+# curls out into an ear at the hood's lower right corner, then runs back left under the screen as the
+# top of the lower lip (lip_lines carries it on from z = -150 to the driver's end).
+HOOD_LINE = [(-328, 933), (-270, 941), (-215, 958), (-178, 985), (-160, 1020), (-160, 1095), (-150, 1114), (-125, 1120.5),
+             (125, 1120.5), (150, 1114), (160, 1095), (160, 1010), (170, 985), (196, 965), (212, 940), (210, 912),
+             (190, 892), (150, 880), (90, 872), (20, 868), (-60, 870), (-150, 876)]
+
+
+def _hood_tree():
+    from scipy.spatial import cKDTree
+    P = np.array(HOOD_LINE, float)
+    for _ in range(3):                                   # round every corner
+        Q = np.empty((2 * len(P), 2)); Q[0], Q[-1] = P[0], P[-1]
+        Q[1:-1:2] = 0.75 * P[:-1] + 0.25 * P[1:]; Q[2:-1:2] = 0.25 * P[:-1] + 0.75 * P[1:]
+        P = Q[np.r_[0, 1:len(Q) - 1:1, len(Q) - 1]]
+    seg = np.linalg.norm(np.diff(P, axis=0), axis=1)
+    t = np.concatenate([[0], np.cumsum(seg)])
+    tt = np.arange(0, t[-1], 0.4)
+    return cKDTree(np.column_stack([np.interp(tt, t, P[:, 0]), np.interp(tt, t, P[:, 1])]))
+
+
+_HOOD = None
+
+
+def hood_line_dist(z, y, where):
+    """Distance (mm, seen from the cab) to the long red line, only worked out where `where` is true."""
+    global _HOOD
+    if _HOOD is None:
+        _HOOD = _hood_tree()
+    out = np.full(np.shape(z), 60.0, np.float32)
+    zz, yy = np.broadcast_to(z, out.shape)[where], np.broadcast_to(y, out.shape)[where]
+    if len(zz):
+        out[where] = np.minimum(_HOOD.query(np.column_stack([zz, yy]), workers=-1)[0], 60.0)
+    return out
 
 
 def lip_lines(s, bot):
@@ -237,7 +283,7 @@ def field(x, y, z):
     # (the reference), and a padded lower lip runs under it from speaker to speaker.
     u, v, w = scr_local(x, y, z)
     o = pod_outline(u, v)
-    d = d - POD_PROUD * (1.0 - sstep(-6.0, 30.0, o)) * (1.0 - sstep(90.0, 130.0, w))
+    d = d - POD_PROUD * (1.0 - sstep(-5.0, 15.0, o)) * (0.45 + 0.55 * sstep(-150.0, -95.0, v)) * (1.0 - sstep(90.0, 130.0, w))
     # and the roll never sits less than 18 mm proud of the glass, so the screen is sunk all the way round
     d = smin(d, np.maximum(smax(o + 8.0, -(w + 18.0), 22.0), w - 150.0), 30.0)
     c, n, r_, u_ = spk_frame(1)
@@ -246,7 +292,7 @@ def field(x, y, z):
     rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
     l_up, l_lo = lip_lines(s, bot)
     band = np.abs(y - (l_up + l_lo) / 2) - (l_up - l_lo) / 2
-    d = d - 9.0 * (1.0 - sstep(-16.0, 6.0, band)) * (1.0 - sstep(400.0, 440.0, x)) * sstep(PLATE_R + 10.0, PLATE_R + 40.0, rr)
+    d = d - 9.0 * (1.0 - sstep(-16.0, 6.0, band)) * (1.0 - sstep(400.0, 440.0, x)) * sstep(PLATE_R + 10.0, PLATE_R + 40.0, rr) * (1.0 - sstep(150.0, 230.0, z))
 
     # speaker surround: a padded ring round each plate
     ring = np.hypot(np.maximum(rr - (PLATE_R + 9.0), 0.0), pd - 5.0) - 11.0          # a low round boss the plate sits in
@@ -284,7 +330,7 @@ def field(x, y, z):
     mask = mask * sstep(0.0, 4.0, np.maximum(rr - (PLATE_R + 4.0), -pd - 3.0))
     # the screen sits deep in the pillow: the lip slopes in to the bezel like a funnel
     lip = lip_outline(u, v)
-    rec = np.maximum(lip + 6.0 + 0.45 * w, w)             # floor of the scoop is level with the glass
+    rec = np.maximum(lip + 2.0 + 0.15 * w, w)             # steep walls, floor level with the glass
     d = smax(d, -rec, 3.0)
     mask = mask * sstep(3.0, 6.0, rec)                 # the scoop's wall is smooth
     # screen: a recess the bezel drops into, then the cut-out its body goes through (clips grip the panel)
@@ -299,11 +345,12 @@ def field(x, y, z):
     # ---- red stitching: rows of stitches along the seams, each row in a soft pressed-in line
     front = (x < 470.0) & (y < SHOULDER_Y - 50.0)
     seams = []
-    seams.append((rec - 3.5, u, (w < 2.0) & (o < 40.0)))                                               # round the rim of the screen scoop
+    near = (x < 470.0) & (np.abs(d) < 9.0) & (np.abs(z) < 340.0) & (y > 840.0)
+    seams.append((hood_line_dist(z, y, near), z, near))                                                # the long line round the screen
     sl_up = (lip_lines(s + 1.0, bot)[0] - lip_lines(s - 1.0, bot)[0]) / 2.0
     clear = front & (x < 452.0) & (rr > PLATE_R + 17.0)
-    seams.append(((y - l_up) / np.sqrt(1.0 + sl_up * sl_up), z, clear))                                # top of the lower lip: one long S from ring to ring
-    seams.append((y - l_lo, z, clear))                                                                 # along the bottom edge
+    seams.append(((y - l_up) / np.sqrt(1.0 + sl_up * sl_up), z, clear & (z < -150.0)))                                # top of the lower lip: one long S from ring to ring
+    seams.append((y - l_lo, z, clear & (s < 445.0)))                                                                 # along the bottom edge
     seams.append((rr - (PLATE_R + 17.0), z, (pd > -25.0) & (o > 12.0)))                                # round each speaker
     seams.append((s - 549.0, y, (x < 410.0) & (rr > PLATE_R + 17.0) & (y > SPK_Y) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
     st = np.full_like(d, 60.0)
@@ -325,7 +372,7 @@ ROOT = 9.0               # tooth root that plugs into the joint
 def grain_size(p, st, rng=None):
     """Wanted leather scale size (mm). As on the photo's hide: small scales crowd along every seam and
     edge, and grow to big pebbles out in the open panels. st = distance to the nearest red piping."""
-    size = 6.5 + 6.5 * sstep(6.0, 70.0, st)
+    size = 12.0 + 12.0 * sstep(10.0, 90.0, st)
     lump = np.sin(p[:, 2] * 0.045 + 1.3 + 2.0 * np.sin(p[:, 1] * 0.02)) * np.sin(p[:, 1] * 0.06 + p[:, 0] * 0.03) * 0.5 + 0.5
     each = rng.lognormal(0.0, 0.22, len(p)) if rng is not None else 1.0
     return size * (0.8 + 0.45 * lump) * each
@@ -335,7 +382,7 @@ def deck_plates(rng):
     """Big rounded-square hide plates in rows across the top deck (the photo's rows of belly scales):
     one row down the rolled front edge, then rows back to the windscreen, laid like bricks."""
     S = []
-    rows = [(DECK_X0 + 22.0, DECK_TOP, 46.0)] + [(xr, DECK_TOP, 64.0) for xr in np.arange(DECK_X0 + 76.0, DECK_X1 + 30.0, 60.0)]
+    rows = [(DECK_X0 + 24.0, DECK_TOP, 54.0)] + [(xr, DECK_TOP, 74.0) for xr in np.arange(DECK_X0 + 84.0, DECK_X1 + 30.0, 68.0)]
     for i, (xr, yr, pitch) in enumerate(rows):
         zc = -572.0 + (pitch / 2 if i % 2 else 0.0)
         while zc < 575:
@@ -376,7 +423,7 @@ def build_field(vox=1.25, scales=True, log=print):
     from skimage import measure
     from scipy.spatial import cKDTree
     t0 = time.time()
-    x0, x1, y0, y1, z0, z1 = 322.0, 622.0, 722.0, 1170.0, -590.0, 590.0
+    x0, x1, y0, y1, z0, z1 = 306.0, 622.0, 722.0, 1170.0, -592.0, 592.0
     xs = np.arange(x0, x1 + vox, vox, dtype=np.float32)
     ys = np.arange(y0, y1 + vox, vox, dtype=np.float32)
     zs = np.arange(z0, z1 + vox, vox, dtype=np.float32)
@@ -403,23 +450,17 @@ def build_field(vox=1.25, scales=True, log=print):
         face = v[:, 0] < 452.0
         # ordered rows of belly scales: two rows along every red piping line, two along the top edge under the teeth
         rows, rsize = [], []
-        for sel, pitch in ((np.abs(stv - 8.0) < 1.3, 17.0), (np.abs(stv - 21.5) < 1.3, 19.0),
-                           (face & (np.abs(topv - 15.0) < 1.3) & (stv > 30.0), 20.0), (face & (np.abs(topv - 34.0) < 1.3) & (stv > 30.0), 20.0)):
+        for sel, pitch in ((np.abs(stv - 11.0) < 1.3, 26.0), (np.abs(stv - 31.0) < 1.3, 29.0)):
             pv = v[sel]
             keep = poisson_seeds(pv, np.full(len(pv), pitch), rng)
-            rows.append(pv[keep]); rsize.append(np.full(len(keep), 15.0))
-        seamv = v[:, 1] - (SEAM_Y - DROOP * sstep(380, 575, np.abs(v[:, 2])))
-        for off in (-8.5, 8.5):
-            pv = v[face & (np.abs(seamv - off) < 1.3) & (stv > 14.0)]
-            keep = poisson_seeds(pv, np.full(len(pv), 17.0), rng)
-            rows.append(pv[keep]); rsize.append(np.full(len(keep), 15.0))
-        free = (stv > 30.0) & ~(face & (topv < 44.0)) & ~(face & (np.abs(seamv) < 18.0))
+            rows.append(pv[keep]); rsize.append(np.full(len(keep), 23.0))
+        free = stv > 44.0          # one unbroken hide: no rows of scales anywhere but along the piping
         v, stv = v[free], stv[free]
         size = grain_size(v, stv, rng)
         seeds = poisson_seeds(v, size, rng)
         plates = deck_plates(rng)
         S = np.vstack([v[seeds], plates] + rows)
-        Ssize = np.concatenate([size[seeds], np.full(len(plates), 58.0)] + rsize)
+        Ssize = np.concatenate([size[seeds], np.full(len(plates), 66.0)] + rsize)
         log(f"{len(S)} leather scales {time.time() - t0:.0f}s")
         tree = cKDTree(S)
         band = np.argwhere((np.abs(D) < 5.0) & (M > 0.01))
@@ -428,11 +469,11 @@ def build_field(vox=1.25, scales=True, log=print):
         sz = Ssize[idx[:, 0]]
         edge = (dist[:, 1] - dist[:, 0]) * 0.5                       # ~ distance to the crack between two scales
         gw = 0.7 + 0.02 * sz                                        # crack half-width
-        depth = 0.6 + 0.065 * sz                                     # how proud a scale stands
+        depth = np.minimum(0.6 + 0.065 * sz, 2.3)                                     # how proud a scale stands
         up = 1.0 - np.exp(-np.maximum(edge - 0.25 * gw, 0.0) / (0.16 * sz))        # a soft pillow rising out of a narrow crack
         dome = np.clip(1.0 - (dist[:, 0] / (0.62 * sz)) ** 2, 0.0, 1.0) ** 0.7        # each scale a puffy pillow
         # fine wrinkles across each scale, so it reads as hide and not as cobbles
-        wr = 0.10 * np.sin(P[:, 2] * 1.9 + 2.0 * np.sin(P[:, 1] * 0.35) + idx[:, 0] * 1.7) * up
+        wr = 0.05 * np.sin(P[:, 2] * 1.9 + 2.0 * np.sin(P[:, 1] * 0.35) + idx[:, 0] * 1.7) * up
         h = depth * up * (0.78 + 0.22 * dome) + wr
         bi = tuple(band.T)
         D[bi] -= (h * M[bi]).astype(np.float32)
