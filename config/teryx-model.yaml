@@ -238,19 +238,24 @@ bay:
     - {id: skid, centre: [-0.27, 0.30, 0.0], size: [1.2, 0.01, 0.62], what: "skid plate (top face)"}
     # Sam's 18 Dec photo from the bay looking back: the cross member at the back of the bay is LOW, level with the
     # side rails and about as deep, and the rear final's input sits above it. (It was guessed 100 mm higher.)
-    # Sam (19 Dec 2026): "Just leasured the other direction of chasis area, 500": taken as the gap between the
-    # front and back cross members at the side rails (the scan read about 590, the model had 650). Later that
-    # day: "i think keep 3 beams cz the forward and back chassis rails arent straight", "they just angle out
-    # then back in, so start and stop in the same position", "out from maybe like 20 mm", and he picked "Keep
+    # Front to back between the cross members. Sam (20 Dec 2026): "sorry i put you wrong on front to back chassis
+    # rails, its 620mm, dno what i was reading, motor overall length approx 480". That replaces his 500 of 19 Dec.
+    # Both sit with the scans: the whole-vehicle scan reads the opening at rail level as about 600 long, from
+    # x -0.565 to +0.035 (it reads openings about 20 small, it read 520 across for his 542), and the motor scan is
+    # 469 end to end (465 as drawn). Taken as the gap at the side rails, with the opening centred where the scan
+    # has it, so the inside faces are at x -0.581 and +0.039.
+    # Sam (19 Dec): "i think keep 3 beams cz the forward and back chassis rails arent straight", "they just angle
+    # out then back in, so start and stop in the same position", "out from maybe like 20 mm", and he picked "Keep
     # 50x50 SHS for C". So each member is drawn kinked: bow = how far its middle sits out along x, bow_half =
     # how far from the centre line the kink starts (the rails' inside faces). The shape is a GUESS: a plain V with
     # its point on the centre line, the shape that leaves the least room. The three-beam mount is 495 long for
-    # the steel alone (front of beam C to the back of plate M) and 507 with a bolt head at each end, so it only
-    # goes in because the bolt heads near the middle sit in the bend. The members are placed with beam C's front
-    # face 4 mm behind the front one at the rails. Section (40 wide, 60 deep) and height (top level with the
-    # rail tops) are guesses too.
+    # the steel alone (front of beam C to the back of plate M) and 507 with a bolt head at each end, so there is
+    # about 113 mm to spare. Where the motor sits in that is set by the shafts when it is hung: as pinned
+    # (motor_unit.place) its tail end is right at the back member and the spare is all in front of beam C, which
+    # is only as good as the scan's 20 mm. Section (40 wide, 60 deep) and height (top level with the rail tops)
+    # are guesses too.
     - {id: cross_rear, centre: [-0.6008, 0.34, 0.0], size: [0.04, 0.06, 0.75], bow: -0.02, bow_half: 0.271, what: "cross member at the back of the bay"}
-    - {id: cross_front, centre: [-0.0608, 0.34, 0.0], size: [0.04, 0.06, 0.75], bow: 0.02, bow_half: 0.271, what: "cross member at the front of the bay"}
+    - {id: cross_front, centre: [0.0592, 0.34, 0.0], size: [0.04, 0.06, 0.75], bow: 0.02, bow_half: 0.271, what: "cross member at the front of the bay"}
     - {id: seat_l, centre: [-0.18, 0.75, -0.30], size: [0.48, 0.08, 0.44], what: "driver seat base"}
     - {id: seat_r, centre: [-0.18, 0.75, 0.30], size: [0.48, 0.08, 0.44], what: "passenger seat base"}
     - {id: console, centre: [-0.12, 0.66, 0.0], size: [0.50, 0.04, 0.14], what: "centre console floor"}

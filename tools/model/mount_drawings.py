@@ -281,6 +281,24 @@ def front_sheet(d):
     return fig
 
 
+def _span_notes(span, tf_, tb_, bo_, gp_, short_, side_):
+    """The lines under FRONT TO BACK on the layout sheet: either the two tight spots (a bay the mount only just
+    fits), or how much is spare and which end the model has it at."""
+    tight = [(n_, t_) for n_, t_ in (("front", tf_), ("back", tb_)) if t_ and t_[0] < 0.003]
+    if len(tight) == 2:
+        return [f"Tightest spots, each within about {max(1, round(abs(mm(min(tf_[0], tb_[0])))))} mm in the model:",
+                f"front: {short_(tf_[1])}, {side_(tf_[2])}.", f"back: {short_(tb_[1])}, {side_(tb_[2])}.",
+                "Try both before you drill the rails."]
+    out = [f"So about {gp_ - bo_:.0f} is spare."]
+    if tight:
+        n_, t_ = tight[0]
+        other = "front of beam C" if n_ == "back" else "back of plate M"
+        out += [f"In the model the motor sits hard at the {n_}", f"member ({short_(t_[1])}, {side_(t_[2])})",
+                f"and the spare is all at the {other}.", "The shafts set where it really sits: check that",
+                "end first when you hang the motor."]
+    return out
+
+
 def plan_sheet(d):
     """from above: beams, plates and brackets. Up the sheet = towards the back of the vehicle"""
     fig = sheet("Layout from above", "Back of the vehicle is at the top, driver's side on the right. Lengths along the vehicle are measured from the gearbox's FRONT face. Sizes in mm.")
@@ -290,6 +308,10 @@ def plan_sheet(d):
     Zl = lambda z: -mm(z)                                  # noqa: E731  vehicle z -> across the sheet (driver right)
     rz, rw, bw = mm(d["rail"]["z"]), mm(d["rail"]["w"]), mm(d["beam"])
     lo, hi = -160, 560
+    if (d.get("span") or {}).get("gap") and d.get("bay"):
+        # a long bay: the sheet has to reach past the cross members at both ends
+        ends_ = [S(c_[k_]) - mm(c_.get("bow") or 0) for c_ in d["bay"].values() for k_ in ("x0", "x1")]
+        lo, hi = min(lo, min(ends_) - 70), max(hi, max(ends_) + 50)
     for sg in (-1, 1):
         ax.add_patch(Rectangle((sg * rz - rw / 2, lo), rw, hi - lo, fc=RAILC, ec=INK, zorder=2))
     # the motor, lightly
@@ -465,11 +487,7 @@ def plan_sheet(d):
                       f"Front of beam C to the back of plate M: {st_:.0f}. With a",
                       f"bolt head at each end: {bo_:.0f}. You measured {gp_:.0f}" + (" at the" if span.get("bow", (0, 0))[1] else "."),
                       *([f"rails. The members are drawn kinked {mm(abs(span['bow'][1])):.0f} out in the middle."] if span.get("bow", (0, 0))[1] else []),
-                      *([f"Tightest spots, each within about {max(1, round(abs(mm(min(tf_[0], tb_[0])))))} mm in the model:",
-                         f"front: {short_(tf_[1])}, {side_(tf_[2])}.",
-                         f"back: {short_(tb_[1])}, {side_(tb_[2])}.",
-                         "Try both before you drill the rails."] if tf_ and tb_ and min(tf_[0], tb_[0]) < 0.003 else
-                        ["Check the room where the bolt heads land before fitting C."])]
+                      *_span_notes(span, tf_, tb_, bo_, gp_, short_, side_)]
     dy = min(0.026, 0.80 / len(lines))
     for ln in lines:
         fig.text(tx, ty, ln, fontsize=11.5, weight="bold" if ln.isupper() else "normal", family="DejaVu Sans")
