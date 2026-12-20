@@ -208,6 +208,19 @@ def pod_outline(u, v):
     return rbox2(u * 190.0 / hx, v + 6.0, 190.0, 148.0, 42.0)
 
 
+PICTURE = (217.0, 136.0)      # the lit picture (GUESS: centred in the 273 x 192 frame; Sam to measure)
+FLAP_EDGE = 2.4               # flap thickness at its edge
+SCR_GAP = 0.5                 # between the back of the flap and the screen's face
+
+
+def screen_opening(u, v):
+    """The hole in the leather round the picture: never covers the picture, wanders up to ~9 mm out
+    over the black frame like hide torn back. < 0 in the hole."""
+    a = np.arctan2(v / (PICTURE[1] / 2), u / (PICTURE[0] / 2))
+    rag = 2.0 + 1.9 * np.sin(7 * a + 1.0) + 1.5 * np.sin(17 * a + 2.3) + 1.1 * np.sin(31 * a + 0.4) + 1.0 * np.sin(53 * a + 4.0)
+    return rbox2(u, v, PICTURE[0] / 2 + 1.5, PICTURE[1] / 2 + 1.5, 7.0) - np.maximum(rag, 0.0)
+
+
 def lip_outline(u, v):
     """Mouth of the screen recess (the reference): a plain rectangle with rounded corners, just bigger
     than the screen. < 0 inside."""
@@ -384,14 +397,18 @@ def field(x, y, z):
     mask = mask * sstep(0.0, 4.0, np.maximum(rr - (PLATE_R + 4.0), -pd - 3.0))
     # the screen sits deep in the pillow: the lip slopes in to the bezel like a funnel
     lip = lip_outline(u, v)
-    rec = np.maximum(lip + 2.0 + 0.15 * w, w)             # steep walls, floor level with the glass
+    # the leather wraps in over the screen's black frame and stops just short of the picture (Sam, 21 Dec:
+    # "make that disappear with the dash ... doesn't have to be a clean cut rectangle"). The screen goes in
+    # from behind, its face against the back of this flap.
+    op = screen_opening(u, v)                              # < 0 in the hole round the picture
+    w_top = -(FLAP_EDGE + 0.55 * np.clip(op, 0.0, 34.0))   # the flap: thin at its torn edge, dishing up to the padded roll (no step, no frame)
+    rec = np.maximum(lip + 2.0 + 0.15 * w, w - w_top)      # steep walls, floor = the flap
     d = smax(d, -rec, 3.0)
-    mask = mask * sstep(3.0, 6.0, rec)                 # the scoop's wall is smooth
-    # screen: a recess the bezel drops into, then the cut-out its body goes through (clips grip the panel)
-    pocket = rbox3(u, v, w + 60.0 - BEZEL_T / 2, SCR[0] / 2 + 1.5, SCR[1] / 2 + 1.5, 60.0 + BEZEL_T / 2, 3.0)
+    d = np.maximum(d, -np.maximum(op, np.abs(w) - 14.0))   # the hole through the flap
+    mask = mask * sstep(0.5, 4.0, op)                      # the torn edge itself is smooth
+    # behind the flap: the pocket the whole screen case slides into from the back
+    pocket = rbox3(u, v, w - (SCR_GAP + 70.0), SCR[0] / 2 + 0.75, SCR[1] / 2 + 0.75, 70.0, 3.0)
     d = np.maximum(d, -pocket)
-    d = np.maximum(d, -rbox3(u, v, w - 20.0, CUTOUT[0] / 2, CUTOUT[1] / 2, 60.0, 1.0))
-    mask = mask * sstep(1.0, 5.0, pocket)
     # column hole
     d = smax(d, -np.where(z < 0, rad - 38.0, 1e3), 3.0)
     mask = mask * (1.0 - sstep(455.0, 475.0, x) * (y < DECK_TOP - 30.0 - droop))      # no grain on the hidden back
