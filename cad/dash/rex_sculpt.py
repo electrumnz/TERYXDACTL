@@ -39,8 +39,10 @@ SCR = (273.0, 192.0, 41.0)
 SCR_C = np.array([380.0, 1006.0, 0.0])                 # centre of the glass
 SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
-SPK_Y, SPK_Z, SPK_X = 866.0, 445.0, 384.0
-SPK_Y_PASS = 914.0                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
+SPK_Y, SPK_Z, SPK_X = 842.0, 455.0, 384.0
+SPK_Y_PASS = 958.0
+SPK_Z_PASS = 392.0   # traced from the reference: in and up, the ring almost touches the curl
+# (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP, SPK_IN = 6.0, 6.0                             # deg, fires up and in at the seats
 SPK_FRAME_R = 115.0
 
@@ -68,7 +70,7 @@ def spk_frame(side):
     n = unit([-np.cos(a) * np.cos(b), np.sin(a), -side * np.cos(a) * np.sin(b)])
     r = unit(np.cross([0, 1, 0], -n)) * 1.0
     u = np.cross(-n, r)
-    c = np.array([SPK_X, SPK_Y if side < 0 else SPK_Y_PASS, side * SPK_Z])
+    c = np.array([SPK_X, SPK_Y if side < 0 else SPK_Y_PASS, -SPK_Z if side < 0 else SPK_Z_PASS])
     return c, n, r, u
 
 
@@ -208,7 +210,7 @@ def pod_outline(u, v):
 def lip_outline(u, v):
     """Mouth of the screen recess (the reference): a plain rectangle with rounded corners, just bigger
     than the screen. < 0 inside."""
-    return rbox2(u, v, 146.0, 104.0, 20.0)
+    return rbox2(u, v, 141.0, 104.0, 20.0)
 
 
 # The red lines of the reference, traced off it (its red pixels mapped flat through the screen's corners)
@@ -218,11 +220,13 @@ def lip_outline(u, v):
 #   left as the bottom line of the lower roll (the bottom-edge line takes over at z = -110).
 # LINE_ROLL: the top of the lower roll. Starts faded to nothing under the middle of the screen and waves
 #   away to the driver's speaker ring.
-LINE_RIM = [(-328, 933), (-270, 941), (-215, 958), (-178, 985), (-160, 1020), (-160, 1098), (-150, 1118), (-125, 1125),
-            (125, 1125), (150, 1118), (160, 1098), (160, 1012), (172, 985), (200, 966), (236, 952), (250, 930),
-            (244, 904), (205, 880), (130, 854), (40, 830), (-40, 813), (-110, 808)]
-LINE_ROLL = [(46, 842), (-28, 843), (-67, 853), (-100, 861), (-150, 860), (-200, 853), (-260, 840), (-300, 826),
-             (-330, 806), (-343, 780)]
+LINE_RIM = [(-340, 878), (-290, 921), (-225, 957), (-178, 985), (-160, 1020), (-160, 1098), (-150, 1118), (-125, 1125),
+            (125, 1125), (145, 1118), (149, 1098), (149, 1012), (160, 985), (197, 966), (236, 952), (250, 930),
+            (244, 904), (205, 880), (130, 854), (40, 830), (-40, 813), (-110, 804)]
+# from the curl leftwards: black seam (no red) as far as the middle of the screen, then red, under the
+# driver's speaker and out to the end of the dash
+LINE_ROLL = [(130, 854), (90, 847), (46, 842), (-28, 843), (-67, 853), (-100, 861), (-150, 860), (-200, 853), (-260, 838),
+             (-300, 812), (-328, 780), (-368, 728), (-425, 700), (-500, 690), (-565, 692)]
 _TREES = {}
 
 
@@ -250,13 +254,51 @@ def line_dist(name, z, y, where):
     return out
 
 
+def dash_bottom(z):
+    """Bottom edge of the dash at z. The driver's side hangs lower (the reference: the roll and its two red
+    lines sweep under the driver's speaker). GUESS: knee room there is not measured."""
+    return np.where(z < 0, BOT_C - (BOT_C - BOT_D) * sstep(-70.0, -340.0, z), BOT_C - (BOT_C - BOT_P) * sstep(215.0, 330.0, z))
+
+
 def lip_lines(z, bot):
     """Top and bottom of the padded lower roll, as heights at z: the top is LINE_ROLL, the bottom is the
     bottom-edge line. The roll is on the driver's side and under the screen only (the reference)."""
     R = np.array(LINE_ROLL[::-1], float)
     up = np.interp(z, R[:, 0], R[:, 1])
-    lo = bot + 50.0
+    lo = bot + 34.0 - 8.0 * sstep(-110.0, -340.0, z)
     return up, lo
+
+
+def in_poly(z, y, poly):
+    """Points inside a polygon in the (z, y) plane (ray casting)."""
+    P = np.array(poly, float)
+    inside = np.zeros(np.shape(z), bool)
+    for (z0, y0), (z1, y1) in zip(P, np.roll(P, -1, axis=0)):
+        if y0 == y1:
+            continue
+        hit = ((y0 > y) != (y1 > y)) & (z < z0 + (y - y0) * (z1 - z0) / (y1 - y0))
+        inside ^= hit
+    return inside
+
+
+# Leather panels: the seams divide the hide and every panel has its own texture (Sam, 21 Dec).
+PANEL_SIZE = {"face": 38.0, "hood": 20.0, "chin": 13.0, "under": 10.0}       # scale size, mm; the roll is laid in rows
+CHIN_POLY = LINE_RIM[0:5] + LINE_RIM[11:19] + LINE_ROLL[1:11]
+
+
+def panel_of(x, y, z):
+    """Which leather panel a surface point is in: 0 face (big plates), 1 hood (pebbles), 2 chin (small scales,
+    between the line round the screen and the roll's top seam), 3 roll (belly rows), 4 under (below the roll)."""
+    bot = dash_bottom(z)
+    up, lo = lip_lines(z, bot)
+    u, v, w = scr_local(x, y, z)
+    pan = np.zeros(np.shape(z), np.int8)
+    pan[pod_outline(u, v) < 0] = 1
+    pan[in_poly(z, y, CHIN_POLY)] = 2
+    low = (z < 130.0) & (x < 470.0)
+    pan[low & (y < up) & (y > lo)] = 3
+    pan[low & (y <= lo)] = 4
+    return pan
 
 
 def dash(t, half, pitch=13.0, on=8.5):
@@ -273,7 +315,7 @@ def field(x, y, z):
     droop = DROOP * sstep(380, 575, s)
 
     # body: a padded loaf. Face block with a soft shoulder, the top deck rolled along behind it.
-    bot = BOT_C - (BOT_C - DASH_BOTTOM_Y) * sstep(215, 360, s)
+    bot = dash_bottom(z)
     top = SHOULDER_Y - droop
     core = rbox2(x - 492.0, y - (bot + top) / 2, 120.0, (top - bot) / 2, 75.0)       # a fat rounded loaf, not a box
     # the lower half turns under on a tighter roll, so the face carries on down below the screen (the reference)
@@ -296,7 +338,7 @@ def field(x, y, z):
     d = smin(d, np.maximum(smax(o + 8.0, -(w + 18.0), 22.0), w - 150.0), 30.0)
     c, n, r_, u_ = spk_frame(1)
     spy = np.where(z < 0, SPK_Y, SPK_Y_PASS)
-    px, py, pz = x - c[0], y - spy, s - c[2]
+    px, py, pz = x - c[0], y - spy, s - np.where(z < 0, SPK_Z, SPK_Z_PASS)
     pd = px * n[0] + py * n[1] + pz * n[2]                      # > 0 in front of the mounting face
     rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
     l_up, l_lo = lip_lines(z, bot)
@@ -354,18 +396,20 @@ def field(x, y, z):
     # ---- red stitching: rows of stitches along the seams, each row in a soft pressed-in line
     front = (x < 470.0) & (y < SHOULDER_Y - 50.0)
     seams = []
-    near = (x < 470.0) & (np.abs(d) < 9.0) & (np.abs(z) < 360.0) & (y > 770.0)
+    near = (x < 470.0) & (np.abs(d) < 9.0) & (np.abs(z) < 580.0) & (y > 680.0)
     clear = front & (x < 452.0) & (rr > PLATE_R + 17.0)
-    seams.append((line_dist("LINE_RIM", z, y, near), z, near & ((rr > PLATE_R + 17.0) | (z > 0))))    # round the screen, the curl, the roll's bottom
-    seams.append((line_dist("LINE_ROLL", z, y, near) + 2.2 * sstep(-25.0, 40.0, z), z, near & (rr > PLATE_R + 17.0)))   # top of the roll, fading out
-    seams.append((y - l_lo, z, clear & (z < -110.0) & (s < 445.0)))                                   # the roll's bottom line carries on to the driver's ring
-    seams.append((rr - (PLATE_R + 17.0), z, (pd > -25.0) & (o > 12.0)))                                # round each speaker
-    seams.append((s - 549.0 + 14.0 * sstep(-20.0, -100.0, y - spy), y, (x < 410.0) & (rr > PLATE_R + 17.0) & (y > spy - 96.0) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
+    ring_out = rr > PLATE_R + 17.0
+    zero = 0.0 * d
+    seams.append((line_dist("LINE_RIM", z, y, near), zero, near & (ring_out | (z > 0))))                # round the screen, the curl, the roll's bottom
+    seams.append((line_dist("LINE_ROLL", z, y, near), 2.2 * sstep(-25.0, 40.0, z), near & ring_out))    # top of the roll: red, then a black seam
+    seams.append((y - l_lo, zero, clear & (z < 80.0) & (s < 560.0)))                                  # the roll's bottom line carries on under the driver's speaker
+    seams.append((rr - (PLATE_R + 17.0), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
+    seams.append((s - 540.0 + 14.0 * sstep(-20.0, -100.0, y - spy), zero, (x < 410.0) & ring_out & (y > np.where(z < 0, 712.0, spy - 96.0)) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
     st = np.full_like(d, 60.0)
     press = np.zeros_like(d)
-    for off, along, where in seams:
-        st = np.minimum(st, np.where(where, dash(along, off), 60.0))
-        press = np.maximum(press, np.where(where, np.exp(-(off / 3.2) ** 2), 0.0))
+    for off, fade, where in seams:                       # fade > 0: the red thins out to nothing, the seam's groove stays
+        st = np.minimum(st, np.where(where, np.abs(off) + fade - STITCH_R, 60.0))
+        press = np.maximum(press, np.where(where, np.exp(-(off / 3.2) ** 2) * (1.0 + 0.35 * fade), 0.0))
     d = d + 1.1 * press * (mask > 0.5)
     mask = mask * sstep(1.0, 3.5, st)
     return d, mask, st.astype(np.float32)
@@ -373,27 +417,19 @@ def field(x, y, z):
 
 PLATE_R = 118.0          # the speaker plate (the photo's are bigger than the speaker)
 DECK_X0, DECK_X1, DECK_TOP = 452.0, 606.0, 1140.0      # the deck's front edge, back edge and top
-BOT_C = 758.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
+BOT_D = 662.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
+BOT_P = 796.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
+BOT_C = 732.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
 UPSTAND = 26.0           # how far the upstand at the back stands above the deck
 POD_PROUD = 30.0         # the pod's face stands this far in front of the glass
 ROOT = 9.0               # tooth root that plugs into the joint
 
 
 def grain_size(p, st, rng=None):
-    """Wanted leather scale size (mm). The reference's hide changes from zone to zone: big flat plates on
-    the upper face, pebbles on the screen hood, small scales low down and under the screen, medium ones
-    round the speakers. (The lower roll's belly-scale rows and the top's big scutes are laid separately.)"""
-    x, y, z = p[:, 0], p[:, 1], p[:, 2]
-    u, v, w = scr_local(x, y, z)
-    hood = 16.0 + 22.0 * sstep(-8.0, 26.0, pod_outline(u, v))
-    low = 11.0 + 27.0 * sstep(890.0, 975.0, y)
-    c, n, _, _ = spk_frame(1)
-    px, py, pz = x - c[0], y - np.where(z < 0, SPK_Y, SPK_Y_PASS), np.abs(z) - c[2]
-    pd = px * n[0] + py * n[1] + pz * n[2]
-    rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
-    spk = 19.0 + 19.0 * sstep(PLATE_R + 35.0, PLATE_R + 100.0, rr)
-    size = np.minimum(np.minimum(hood, low), spk)
-    each = rng.lognormal(0.0, 0.20, len(p)) if rng is not None else 1.0
+    """Wanted leather scale size (mm): one size per leather panel, changing sharply at the seams."""
+    pan = panel_of(p[:, 0], p[:, 1], p[:, 2])
+    size = np.choose(np.minimum(pan, 4), [PANEL_SIZE["face"], PANEL_SIZE["hood"], PANEL_SIZE["chin"], 14.0, PANEL_SIZE["under"]]).astype(float)
+    each = rng.lognormal(0.0, 0.18, len(p)) if rng is not None else 1.0
     return size * each
 
 
@@ -442,7 +478,7 @@ def build_field(vox=1.25, scales=True, log=print):
     from skimage import measure
     from scipy.spatial import cKDTree
     t0 = time.time()
-    x0, x1, y0, y1, z0, z1 = 306.0, 622.0, 722.0, 1192.0, -592.0, 592.0
+    x0, x1, y0, y1, z0, z1 = 306.0, 622.0, 650.0, 1192.0, -592.0, 592.0
     xs = np.arange(x0, x1 + vox, vox, dtype=np.float32)
     ys = np.arange(y0, y1 + vox, vox, dtype=np.float32)
     zs = np.arange(z0, z1 + vox, vox, dtype=np.float32)
@@ -470,9 +506,9 @@ def build_field(vox=1.25, scales=True, log=print):
         # ordered rows of belly scales: two rows along every red piping line, two along the top edge under the teeth
         rows, rsize = [], []
         sv = np.abs(v[:, 2])
-        botv = BOT_C - (BOT_C - DASH_BOTTOM_Y) * sstep(215, 360, sv)
+        botv = dash_bottom(v[:, 2])
         upv, lov = lip_lines(v[:, 2], botv)
-        roll = face & (v[:, 2] < 40.0) & (v[:, 1] < upv - 5.0) & (v[:, 1] > lov + 5.0) & (stv > 5.0)
+        roll = face & (v[:, 2] < 130.0) & (v[:, 1] < upv - 5.0) & (v[:, 1] > lov + 5.0) & (stv > 5.0)
         # the lower roll: belly scales in neat rows that run along it
         for f in (0.2, 0.5, 0.8):
             pv = v[roll & (np.abs(v[:, 1] - (lov + f * (upv - lov))) < 1.3)]
@@ -482,7 +518,7 @@ def build_field(vox=1.25, scales=True, log=print):
         pv = v[(np.abs(stv - 9.0) < 1.3) & ~roll]
         keep = poisson_seeds(pv, np.full(len(pv), 16.0), rng)
         rows.append(pv[keep]); rsize.append(np.full(len(keep), 15.0))
-        free = (stv > 19.0) & ~(face & (v[:, 2] < 40.0) & (v[:, 1] < upv) & (v[:, 1] > lov))
+        free = (stv > 19.0) & ~(face & (v[:, 2] < 130.0) & (v[:, 1] < upv) & (v[:, 1] > lov))
         v, stv = v[free], stv[free]
         size = grain_size(v, stv, rng)
         seeds = poisson_seeds(v, size, rng)
