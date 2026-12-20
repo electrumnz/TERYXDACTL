@@ -79,7 +79,7 @@ def build(vox=1.25, log=print, write=True):
     G = np.maximum(D, E - WALL)                                             # the skin
     # speaker baffle: thick ring behind the mounting face
     c, n, r, uu = rx.spk_frame(1)
-    px, py, pz = X - c[0], Y - c[1], S - c[2]
+    px, py, pz = X - c[0], Y - np.where(Z < 0, rx.SPK_Y, rx.SPK_Y_PASS), S - c[2]
     pd = px * n[0] + py * n[1] + pz * n[2]
     rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
     G = np.minimum(G, np.maximum(np.maximum(D, -pd - BAFFLE), rr - 131.0))
