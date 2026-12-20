@@ -147,7 +147,7 @@ def build(clay):
         mats["red"] = mat("clay_red", (0.6, 0.12, 0.1), 0.5); mats["cloth"] = mats["red"]; mats["thread"] = mats["red"]
         load_vehicle()
     else:
-        mats = dict(black=mat("leather_black", (0.010, 0.010, 0.011), 0.36, coat=0.15),
+        mats = dict(black=mat("leather_black", (0.006, 0.006, 0.007), 0.27, coat=0.35),
                     thread=mat("thread_red", (0.62, 0.02, 0.015), 0.55),
                     red=mat("asa_red", (0.55, 0.012, 0.01), 0.36, coat=0.3),
                     eye=mat("eye_red", (0.75, 0.03, 0.01), 0.15, emit=((1.0, 0.08, 0.02), 0.6), coat=1.0),
