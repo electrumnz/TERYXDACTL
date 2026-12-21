@@ -76,6 +76,8 @@ def main():
         for k, v in sorted(json.load(open(cl)).items(), key=lambda kv: (-sum((kv[1].get("points_in_printed_pieces") or {}).values()), -kv[1]["points_in_skin"])):
             pp = v.get("points_in_printed_pieces")
             pps = "pieces not built" if pp is None else (f"{sum(pp.values())} ({', '.join(f'{a} {b}' for a, b in pp.items())})" if pp else "0")
+            if v.get("unconfirmed"):
+                k = f"{k} (unconfirmed: place is a guess, needs Sam's measurement)"
             L.append(f"| {k} | {pps} | {v['points_in_skin']} | {v['points_in_hollow']} | {v['deepest_mm']} |")
     open(os.path.join(out, "report.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L[:12]))

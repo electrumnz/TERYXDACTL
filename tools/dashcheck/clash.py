@@ -26,6 +26,26 @@ TOUCH = 2.5     # mm from a printed piece's surface that counts as in or touchin
 PIECE_SKIP = ("stitch", "teeth", "tooth", "grille", "clamp", "wheel")
 
 
+def guessed_parts():
+    """Glb part names whose place is a guess in config/teryx-model.yaml (src: guess, or wired with one that is)."""
+    import yaml
+    cfg = yaml.safe_load(open(os.path.join(ROOT, "config", "teryx-model.yaml")))
+    items = []
+    def walk(o):
+        if isinstance(o, dict):
+            if "id" in o and isinstance(o["id"], str):
+                items.append(o)
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    walk(cfg)
+    wires = {i.get("wiring") for i in items if i.get("src") == "guess" and i.get("wiring")}
+    ids = {i["id"] for i in items if i.get("src") == "guess" or (i.get("wiring") in wires and i.get("wiring"))}
+    return {"".join(w.capitalize() for w in k.split("_")) for k in ids}
+
+
 def main():
     out = sys.argv[1]
     rd = sys.argv[2] if len(sys.argv) > 2 else None
@@ -86,6 +106,13 @@ def main():
                 hits.append(Pc[allin])
             else:
                 hits.append(P[skin])
+    try:
+        gp = guessed_parts()
+    except Exception:
+        gp = set()
+    for k in res:
+        if k in gp:
+            res[k]["unconfirmed"] = "this part's place is a guess in config/teryx-model.yaml: needs Sam's measurement"
     json.dump(res, open(os.path.join(out, "clash.json"), "w"), indent=1)
     for k, v in sorted(res.items(), key=lambda kv: -kv[1]["points_in_skin"]):
         print(f"{k:<24} skin {v['points_in_skin']:>7}  hollow {v['points_in_hollow']:>7}  deepest {v['deepest_mm']} mm  {v['skin_box_mm']}"
