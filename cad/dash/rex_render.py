@@ -98,7 +98,7 @@ def reset(clay):
     sc.render.resolution_x, sc.render.resolution_y = 1600, 1000
     sc.view_settings.view_transform = "AgX"
     sc.view_settings.look = "AgX - Medium High Contrast"
-    sc.view_settings.exposure = -1.6 if clay else -1.3
+    sc.view_settings.exposure = -2.5 if clay else -1.3
     sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 90
     w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
     nt = w.node_tree

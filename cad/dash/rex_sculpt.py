@@ -40,7 +40,7 @@ SCR_OFF = 50.0                                        # the screen sits this far
 SCR_C = np.array([380.0, 1006.0, SCR_OFF])                 # centre of the glass
 SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
-SPK_Y, SPK_Z, SPK_X = 860.0, 455.0, 384.0
+SPK_Y, SPK_Z, SPK_X = 866.0, 455.0, 384.0
 SPK_Y_PASS = 950.0
 SPK_Z_PASS = 442.0   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
@@ -129,7 +129,7 @@ def scr_world(u, v, w):
 
 
 SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
-SHOULDER_Y = 1134.0      # top of the face: level with the top deck, as in the photo
+SHOULDER_Y = 1100.0      # top of the face. The top deck stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
 TOOTH_X = 418.0          # the teeth stand along the top front edge
 
 
@@ -204,8 +204,8 @@ POD_HALF = 182.0
 def pod_outline(u, v):
     """Screen hood seen square on (the reference): a squarish padded block with rounded corners and a flat
     top, a touch wider at the bottom where the piping curls out into an ear. < 0 inside."""
-    hx = 190.0 + 34.0 * (1.0 - sstep(-110.0, -10.0, v))
-    return rbox2(u * 190.0 / hx, v + 6.0, 190.0, 148.0, 42.0)
+    hx = 190.0 + 34.0 * (1.0 - sstep(-110.0, -10.0, v)) + 20.0 * (u < 0)        # wider on the driver's side (the reference)
+    return rbox2(u * 190.0 / hx, v + 1.0, 190.0, 153.0, 42.0)
 
 
 PICTURE = (217.0, 136.0)      # the lit picture (GUESS: centred in the 273 x 192 frame; Sam to measure)
@@ -221,9 +221,17 @@ def screen_opening(u, v):
     return rbox2(u, v, PICTURE[0] / 2 + 1.5, PICTURE[1] / 2 + 1.5, 7.0) - np.maximum(rag, 0.0)
 
 
+LIP_U, LIP_V = (-140.0, 120.0), (-80.0, 92.0)     # the recess mouth hugs the picture (checker, 21 Dec: the old one was 16-38 mm too big)
+
+
 def lip_outline(u, v):
-    """Mouth of the screen recess (the reference): a plain rectangle with rounded corners, just bigger
-    than the screen. < 0 inside."""
+    """Mouth of the screen recess, where the red piping runs: a rounded rectangle close round the
+    picture, a little wider on the driver's side as in the reference. < 0 inside."""
+    return rbox2(u - (LIP_U[0] + LIP_U[1]) / 2, v - (LIP_V[0] + LIP_V[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2, (LIP_V[1] - LIP_V[0]) / 2, 16.0)
+
+
+def pod_cut_outline(u, v):
+    """Outline of the pull-out screen surround (the print cut): big enough for the screen's whole case."""
     return rbox2(u, v, 141.0, 104.0, 20.0)
 
 
@@ -235,15 +243,31 @@ def lip_outline(u, v):
 # LINE_ROLL: the top of the lower roll. Starts faded to nothing under the middle of the screen and waves
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
-LINE_RIM = [(-640, 702), (-575, 702), (-505, 708), (-450, 726), (-400, 766), (-355, 805), (-338, 835), (-345, 868),
-            (-290, 921), (-225, 957), (-178, 985), (-160, 1020), (-160, 1098), (-150, 1118), (-125, 1125),
-            (125, 1125), (145, 1118), (149, 1098), (149, 1012), (160, 985), (197, 966), (236, 952), (250, 930),
-            (244, 904), (205, 880), (130, 854), (40, 830), (-40, 813), (-110, 804)]
+LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
+            (-275, 905), (-208, 945), (-160, 975), (-140, 1010), (-140, 1072), (-132, 1089), (-112, 1095),
+            (95, 1095), (113, 1089), (120, 1072), (120, 1012), (134, 985), (185, 966), (228, 952), (242, 930),
+            (236, 904), (197, 880), (130, 866), (40, 848), (-40, 834), (-110, 826)]
 # top of the lower roll: black seam (no red) as far as the middle of the screen, then red, waving left
 # until it runs into LINE_RIM beside the driver's speaker
-LINE_ROLL = [(130, 854), (90, 847), (46, 842), (-28, 843), (-67, 853), (-100, 861), (-150, 860), (-200, 853), (-260, 838),
-             (-300, 822), (-340, 808)]
+LINE_ROLL = [(130, 866), (90, 872), (46, 874), (-28, 876), (-67, 886), (-100, 893), (-150, 890), (-200, 876), (-260, 848),
+             (-300, 818), (-335, 790)]
 _TREES = {}
+# the padded lobe under the screen: bounded by the screen's bottom edge above and the red line (curl,
+# then the line running back under the screen) below
+LOBE_POLY = [(-185, 940), (-140, 930), (118, 930), (140, 975), (185, 966), (228, 952), (242, 930), (236, 904),
+             (197, 880), (130, 866), (40, 848), (-40, 834), (-110, 826), (-178, 850)]
+LOBE_PROUD = 30.0
+
+
+def lobe_depth(zr, y, where):
+    """How far inside LOBE_POLY (mm, 0 outside), only worked out where `where` is set."""
+    if "lobe" not in _TREES:
+        _TREES["lobe"] = _line_tree(LOBE_POLY + LOBE_POLY[:1])
+    out = np.zeros(np.broadcast(zr, y, where).shape, np.float32)
+    zz, yy = np.broadcast_to(zr, out.shape)[where], np.broadcast_to(y, out.shape)[where]
+    dist, _ = _TREES["lobe"].query(np.column_stack([zz, yy]))
+    out[where] = np.where(in_poly(zz, yy, LOBE_POLY), dist, 0.0)
+    return out
 
 
 def _line_tree(pts):
@@ -337,10 +361,10 @@ def field(x, y, z):
     # the lower half turns under on a tighter roll, so the face carries on down below the screen (the reference)
     core = np.minimum(core, rbox2(x - 492.0, y - (3 * bot + top) / 4, 120.0, (top - bot) / 4, 38.0))
     # top deck: runs forward over the cowl strip to the foot of the windscreen, rolled along its front edge
-    deck = rbox2(x - (DECK_X0 + DECK_X1) / 2, y - (DECK_TOP - 26.0 - droop), (DECK_X1 - DECK_X0) / 2, 26.0, 22.0)
+    deck = rbox2(x - (DECK_X0 + DECK_X1) / 2, y - (DECK_TOP - 26.0 - DECK_DROOP * droop), (DECK_X1 - DECK_X0) / 2, 26.0, 22.0)
     d2 = smin(core, deck, 10.0)
     # a small upstand along the back of the dash, under the windscreen (the reference)
-    d2 = smin(d2, rbox2(x - (DECK_X1 - 27.0), y - (DECK_TOP + UPSTAND - 28.0 - droop), 25.0, 28.0, 19.0), 12.0)
+    d2 = smin(d2, rbox2(x - (DECK_X1 - 27.0), y - (DECK_TOP + UPSTAND - 28.0 - DECK_DROOP * droop), 25.0, 28.0, 19.0), 12.0)
     R = 36.0
     qa, qb = np.maximum(d2 + R, 0), np.maximum(s - CAGE_IN_Z + R, 0)
     d = np.hypot(qa, qb) - R + np.minimum(np.maximum(d2 + R, s - CAGE_IN_Z + R), 0)
@@ -349,9 +373,14 @@ def field(x, y, z):
     # (the reference), and a padded lower lip runs under it from speaker to speaker.
     u, v, w = scr_local(x, y, z)
     o = pod_outline(u, v)
-    d = d - POD_PROUD * (1.0 - sstep(-5.0, 15.0, o)) * (0.45 + 0.55 * sstep(-150.0, -95.0, v)) * (1.0 - sstep(90.0, 130.0, w))
-    # and the roll never sits less than 18 mm proud of the glass, so the screen is sunk all the way round
-    d = smin(d, np.maximum(smax(o + 8.0, -(w + 18.0), 22.0), w - 150.0), 30.0)
+    # A soft pad, not a block (Sam, 21 Dec: "the monitor surround angles back to dash are too harsh"):
+    # full height round the screen, rolling away into the dash over a long gentle slope.
+    front_only = 1.0 - sstep(90.0, 130.0, w)
+    d = d - POD_PROUD * (1.0 - sstep(-40.0, 22.0, o)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only
+    # and under the screen the padded lobe that sticks out (Sam: "bottom of monitor is missing that
+    # protruding part"): everything between the screen and the red line that curls round below it
+    lobe_in = lobe_depth(z - SCR_OFF, y, (x < 480.0) & (np.abs(z - SCR_OFF) < 280.0) & (y > 780.0) & (y < 1010.0))
+    d = d - LOBE_PROUD * sstep(0.0, 36.0, lobe_in) * sstep(-215.0, -70.0, z - SCR_OFF) * front_only   # round-backed, fading out towards the wheel
     c, n, r_, u_ = spk_frame(1)
     spy = np.where(z < 0, SPK_Y, SPK_Y_PASS)
     px, py, pz = x - c[0], y - spy, s - np.where(z < 0, SPK_Z, SPK_Z_PASS)
@@ -362,7 +391,7 @@ def field(x, y, z):
     d = d - 9.0 * (1.0 - sstep(-16.0, 6.0, band)) * (1.0 - sstep(400.0, 440.0, x)) * sstep(PLATE_R + 10.0, PLATE_R + 40.0, rr) * (1.0 - sstep(-10.0, 70.0, z - SCR_OFF))
 
     # speaker surround: a padded ring round each plate
-    ring = np.hypot(np.maximum(rr - (PLATE_R + 9.0), 0.0), pd - 5.0) - 11.0          # a low round boss the plate sits in
+    ring = np.hypot(np.maximum(rr - (PLATE_R + 3.0), 0.0), pd - 5.0) - 9.0          # a low round boss the plate sits in
     d = smin(d, ring, 8.0)
 
     # steering column: a padded collar
@@ -400,7 +429,7 @@ def field(x, y, z):
     # the leather wraps in over the screen's black frame and stops just short of the picture (Sam, 21 Dec:
     # "make that disappear with the dash ... doesn't have to be a clean cut rectangle"). The screen goes in
     # from behind, its face against the back of this flap.
-    op = screen_opening(u, v)                              # < 0 in the hole round the picture
+    op = np.maximum(screen_opening(u, v), lip + 7.0)       # < 0 in the hole round the picture; always inside the piping
     w_top = -(FLAP_EDGE + 0.55 * np.clip(op, 0.0, 34.0))   # the flap: thin at its torn edge, dishing up to the padded roll (no step, no frame)
     rec = np.maximum(lip + 2.0 + 0.15 * w, w - w_top)      # steep walls, floor = the flap
     d = smax(d, -rec, 3.0)
@@ -411,19 +440,19 @@ def field(x, y, z):
     d = np.maximum(d, -pocket)
     # column hole
     d = smax(d, -np.where(z < 0, rad - 38.0, 1e3), 3.0)
-    mask = mask * (1.0 - sstep(455.0, 475.0, x) * (y < DECK_TOP - 30.0 - droop))      # no grain on the hidden back
+    mask = mask * (1.0 - sstep(455.0, 475.0, x) * (y < DECK_TOP - 30.0 - DECK_DROOP * droop))      # no grain on the hidden back
 
     # ---- red stitching: rows of stitches along the seams, each row in a soft pressed-in line
     front = (x < 470.0) & (y < SHOULDER_Y - 50.0)
     seams = []
     near = (x < 470.0) & (np.abs(d) < 9.0) & (np.abs(z) < 580.0) & (y > 680.0)
-    clear = front & (x < 452.0) & (rr > PLATE_R + 17.0)
-    ring_out = rr > PLATE_R + 17.0
+    clear = front & (x < 452.0) & (rr > PLATE_R + RING_OFF)
+    ring_out = rr > PLATE_R + RING_OFF
     zero = 0.0 * d
     seams.append((line_dist("LINE_RIM", z - SCR_OFF, y, near), zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((y - l_lo, zero, clear & (z < 80.0 + SCR_OFF) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
-    seams.append((rr - (PLATE_R + 17.0), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
+    seams.append((rr - (PLATE_R + RING_OFF), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
     seams.append((s - 540.0 + 14.0 * sstep(-20.0, -100.0, y - spy), zero, (x < 410.0) & ring_out & (y > np.where(z < 0, 712.0, spy - 96.0)) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
     st = np.full_like(d, 60.0)
     press = np.zeros_like(d)
@@ -435,12 +464,14 @@ def field(x, y, z):
     return d, mask, st.astype(np.float32)
 
 
-PLATE_R = 118.0          # the speaker plate (the photo's are bigger than the speaker)
-DECK_X0, DECK_X1, DECK_TOP = 452.0, 606.0, 1140.0      # the deck's front edge, back edge and top
-BOT_D = 692.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
-BOT_P = 786.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
-BOT_C = 732.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
-UPSTAND = 26.0           # how far the upstand at the back stands above the deck
+PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
+RING_OFF = 8.0           # the red ring sits this far outside the plate (the reference's ring is small)
+DECK_X0, DECK_X1, DECK_TOP = 438.0, 606.0, 1138.0      # the deck's front edge, back edge and top
+DECK_DROOP = 0.25        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
+BOT_D = 700.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
+BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
+BOT_C = 768.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
+UPSTAND = 12.0           # how far the upstand at the back stands above the deck
 POD_PROUD = 30.0         # the pod's face stands this far in front of the glass
 ROOT = 9.0               # tooth root that plugs into the joint
 
@@ -462,7 +493,7 @@ def deck_plates(rng):
         zc = -572.0 + (pitch / 2 if i % 2 else 0.0)
         while zc < 575:
             droop = DROOP * sstep(380, 575, abs(zc))
-            S.append((xr + rng.uniform(-3, 3), yr - droop, zc + rng.uniform(-3.5, 3.5)))
+            S.append((xr + rng.uniform(-3, 3), yr - DECK_DROOP * droop, zc + rng.uniform(-3.5, 3.5)))
             zc += pitch
     return np.array(S)
 
@@ -516,7 +547,7 @@ def build_field(vox=1.25, scales=True, log=print):
         v, f, _, _ = measure.marching_cubes(D[::st, ::st, ::st], 0.0, spacing=(vox * st,) * 3)
         v = v + org
         u_, v_, w_ = scr_local(v[:, 0], v[:, 1], v[:, 2])
-        on_deck = (v[:, 1] > DECK_TOP - 12.0 - DROOP * sstep(380, 575, np.abs(v[:, 2]))) & (v[:, 0] > DECK_X0 + 4.0) & ((pod_outline(u_, v_) > 4.0) | (w_ > 60.0))
+        on_deck = (v[:, 1] > DECK_TOP - 12.0 - DECK_DROOP * DROOP * sstep(380, 575, np.abs(v[:, 2]))) & (v[:, 0] > DECK_X0 + 4.0) & ((pod_outline(u_, v_) > 4.0) | (w_ > 60.0))
         v = v[((v[:, 0] < 480.0) | (v[:, 1] > DECK_TOP - 60.0)) & ~on_deck]
         if len(v) > 400000:
             v = v[rng.choice(len(v), 400000, replace=False)]

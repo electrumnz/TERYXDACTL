@@ -41,11 +41,11 @@ M3_INSERT = (4.2, 7.0)
 POD_CUT = 2.0                      # pod cut: this far outside the pod's outline (the stitch row is at 9)
 LIP_CUT_Y = rx.SEAM_Y                 # cut under the teeth (the stitch row is at 1047), drops with the dash's ends
 CUT_L, CUT_R = 290.0, 284.0        # cut beside each speaker (driver's at z = -290, passenger's at +284); the top strip is cut on the same planes
-RING_R = 146.0                     # speaker ring + its boss: the cut under the teeth clears it by RING_CLEAR
+RING_R = rx.PLATE_R + 3.0 + 9.0 + 2.0   # was 146                     # speaker ring + its boss: the cut under the teeth clears it by RING_CLEAR
 RING_CLEAR = 6.0
 POD_DEPTH = rx.SCR[2] + rx.SCR_GAP   # the pod piece ends flush with the back of the screen's case: the clamp plate screws on there
 BACK_X = 600.0                     # open-backed pieces stop here; the speaker boxes keep their back wall
-COWL_KEEP = (444.0, 1131.5)        # the car's cowl strip lives forward of this x and under this y: the deck is a lid over it
+COWL_KEEP = (444.0, 1131.0)        # the car's cowl strip lives forward of this x and under this y: the deck is a lid over it
 ASA = 1.07                         # g/cm3
 
 SPK_CUTOUT_R, SPK_PCD_R = 92.5, 101.0
@@ -75,17 +75,22 @@ def build(vox=1.25, log=print, write=True):
     u, v, w = rx.scr_local(X, Y, Z)
     # the pod piece is the liner of the screen scoop: a tube just inside the scoop's lip (its seam runs round the
     # scoop wall, under the red piping), small enough for the printer
-    c_pod = np.maximum(rx.lip_outline(u, v) + POD_CUT, w - POD_DEPTH).astype(np.float32)   # < 0 in the pod piece
-    behind = np.maximum(rx.lip_outline(u, v) - (POD_CUT + 8.0), POD_DEPTH + 0.3 - w).astype(np.float32)   # < 0 behind the pod: kept empty for the clamp plate
+    c_pod = np.maximum(rx.pod_cut_outline(u, v) + POD_CUT, w - POD_DEPTH).astype(np.float32)   # < 0 in the pod piece
+    behind = np.maximum(rx.pod_cut_outline(u, v) - (POD_CUT + 8.0), POD_DEPTH + 0.3 - w).astype(np.float32)   # < 0 behind the pod: kept empty for the clamp plate
     del u, v, w
     # outboard of each speaker cut (> 0 in the speaker-box pieces); the two sides differ now
     cz = (np.where(Z < 0, -Z - CUT_L, Z - CUT_R) + 0 * X + 0 * Y).astype(np.float32)
     # the cut under the teeth. Between the speaker cuts it is the seam row; outboard of them it hugs the top of
     # each speaker ring (the passenger's speaker sits high, the driver's low), so every piece fits the printer.
-    ring_top = np.where(Z < 0, rx.SPK_Y, rx.SPK_Y_PASS) + np.sqrt(np.maximum(RING_R ** 2 - (S - np.where(Z < 0, rx.SPK_Z, rx.SPK_Z_PASS)) ** 2, 0.0))
-    lip_y = np.where(Z < 0, rx.SPK_Y + RING_R + RING_CLEAR,                # driver's half: one level line just over the speaker ring
-                     np.where(cz > 0, np.maximum(ring_top + RING_CLEAR, LIP_CUT_Y - droop - 30.0), LIP_CUT_Y - droop))
+    # Driver's half: one level line just over the speaker ring. Passenger's half inboard of the speaker: the seam
+    # row. Passenger's corner: the speaker sits high, right under the spikes, so there the cut runs up the foot of
+    # the top band instead (the step hides it) and the spikes stay on the corner piece.
+    lip_y = np.where(Z < 0, rx.SPK_Y + RING_R + RING_CLEAR, LIP_CUT_Y - droop)
     c_lip = ((Y - lip_y) + 0 * X).astype(np.float32)                        # > 0 in the deck pieces
+    band_foot = np.minimum(X - (rx.DECK_X0 - 5.0), Y - (rx.SHOULDER_Y - 42.0 - droop)).astype(np.float32)
+    band_foot = np.maximum(band_foot, Y - (rx.SHOULDER_Y + 13.0 - droop)).astype(np.float32)   # and nothing of the corner piece stands above the spikes' lip
+    c_lip = np.where((Z > 0) & (cz > 0), band_foot, c_lip)
+    del band_foot
     out_pod = c_pod > 0
     in_box = (cz > 0) & (c_lip < 0) & out_pod                               # the two speaker boxes
 
@@ -121,7 +126,7 @@ def build(vox=1.25, log=print, write=True):
         G[sl] = np.maximum(np.minimum(G[sl], np.maximum(D[sl], boss)), -sock)
     # open the back of everything but the speaker boxes; the deck is only a lid over the car's cowl strip
     G = np.where(in_box, G, np.maximum(G, X - BACK_X))
-    cowl = np.maximum(COWL_KEEP[0] - X, Y - (COWL_KEEP[1] - droop)) + 0 * Z
+    cowl = np.maximum(COWL_KEEP[0] - X, Y - (COWL_KEEP[1] - rx.DECK_DROOP * droop)) + 0 * Z
     G = np.where(c_lip > 0, np.maximum(G, -cowl), G)
 
     # ---- holes: speaker cut-out + 6 insert holes, gland in the box's back wall
