@@ -61,6 +61,11 @@ def main():
           f"- Shading fit r = {rep['shape_fit_r']} (low: the photo's light and dark come mostly from the scales, so the shading map is a rough guide only)."]
     if sec:
         L += ["", "## Cuts through the model (mm)", "", "```", json.dumps(sec, indent=1), "```"]
+    cl = os.path.join(out, "clash.json")
+    if os.path.exists(cl):
+        L += ["", "## Car parts inside the dash (clash.py)", "", "| part | points in the 6 mm skin | in the hollow | deepest mm |", "|---|---|---|---|"]
+        for k, v in sorted(json.load(open(cl)).items(), key=lambda kv: -kv[1]["points_in_skin"]):
+            L.append(f"| {k} | {v['points_in_skin']} | {v['points_in_hollow']} | {v['deepest_mm']} |")
     open(os.path.join(out, "report.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L[:12]))
 

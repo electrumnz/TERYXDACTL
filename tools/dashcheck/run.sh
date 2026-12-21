@@ -11,6 +11,7 @@ mkdir -p "$OUT/render"
 NO_VEHICLE=1 python3 "$HERE/render.py" "$REF" "$OUT/render" | grep -E "camera|wrote"
 python3 "$HERE/compare.py" "$REF" "$OUT/render" "$OUT" > "$OUT/compare.log"
 python3 "$HERE/sections.py" "$OUT"
+python3 "$HERE/clash.py" "$OUT" "$OUT/render"
 for f in 0.85 1.15; do      # how much the answers lean on the focal length (4 corners pin it to about +-15%)
   FOCAL_SCALE=$f NO_VEHICLE=1 python3 "$HERE/render.py" "$REF" "$OUT/render_f$f" > /dev/null
   python3 "$HERE/compare.py" "$REF" "$OUT/render_f$f" "$OUT/focal_$f" > /dev/null

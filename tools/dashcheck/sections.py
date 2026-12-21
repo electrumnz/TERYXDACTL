@@ -53,6 +53,9 @@ def main():
     w, h = rx.SCR[0], rx.SCR[1]
     # 1. vertical cut through the screen centre (shows the scoop top, the screen and what is under it)
     paths = cut(m, c, Z)
+    Pm = np.vstack(paths); dm = Pm - c
+    kb = (dm @ V < -h / 2) & (dm @ V > -h / 2 - 90)
+    bulge_mm = float((dm @ M)[kb].max()) if kb.any() else float("nan")
     marks = [(c - V * h / 2, c + V * h / 2, (0, 140, 255), "screen face")]
     draw(paths, -np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), c, "Up-down cut through the middle of the screen (right = cab side, left = towards the windscreen)",
          marks, os.path.join(out, "7_cut_screen_middle.png"), span=(-260, 200, -330, 200))
@@ -86,7 +89,8 @@ def main():
          marks, os.path.join(out, "7_cut_under_screen.png"), span=(-330, 330, -60, 160))
     P = np.vstack(paths); d = P - o
     k = np.abs(d @ Z) < 100
-    res["bulge_under_screen"] = dict(stands_out_from_screen_plane_mm=round(float(np.median((d @ M)[k]))))
+    res["bulge_under_screen"] = dict(stands_out_from_screen_plane_mm=round(bulge_mm),
+                                     _how="furthest the surface comes out past the glass's plane, in the 90 mm under the screen, middle cut")
     import json
     json.dump(res, open(os.path.join(out, "sections.json"), "w"), indent=1)
     print(res)
