@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Whole check, repeatable: python tools/dashcheck/run.sh OUTDIR [--sculpt]
+#   --sculpt   rebuild cad/dash/out/rex_*.ply first (about 2 minutes)
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
+OUT="${1:?OUTDIR}"; shift || true
+[[ "${1:-}" == "--sculpt" ]] && python3 "$ROOT/cad/dash/rex_sculpt.py"
+REF="$HERE/reference.json"
+TAG="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo local)"
+mkdir -p "$OUT/render"
+NO_VEHICLE=1 python3 "$HERE/render.py" "$REF" "$OUT/render" | grep -E "camera|wrote"
+python3 "$HERE/compare.py" "$REF" "$OUT/render" "$OUT" > "$OUT/compare.log"
+python3 "$HERE/sections.py" "$OUT"
+for f in 0.85 1.15; do      # how much the answers lean on the focal length (4 corners pin it to about +-15%)
+  FOCAL_SCALE=$f NO_VEHICLE=1 python3 "$HERE/render.py" "$REF" "$OUT/render_f$f" > /dev/null
+  python3 "$HERE/compare.py" "$REF" "$OUT/render_f$f" "$OUT/focal_$f" > /dev/null
+done
+python3 "$HERE/report.py" "$REF" "$OUT/render" "$OUT" "($TAG)"
+python3 - "$OUT" <<'PY'
+import json, sys, os
+o = sys.argv[1]
+a = json.load(open(os.path.join(o, "report.json")))
+rng = {}
+for f in ("0.85", "1.15"):
+    for m in json.load(open(os.path.join(o, f"focal_{f}", "report.json")))["misses"]:
+        rng.setdefault(m["what"], []).append(abs(m["px"]))
+with open(os.path.join(o, "report.md"), "a") as fh:
+    fh.write("\n## Same misses with the focal length 15% shorter / longer (px)\n\n| what | px | -15% | +15% |\n|---|---|---|---|\n")
+    for m in a["misses"]:
+        r = rng.get(m["what"], ["-", "-"])
+        fh.write(f"| {m['what']} | {abs(m['px'])} | {r[0]} | {r[1] if len(r) > 1 else '-'} |\n")
+PY
+echo "done: $OUT/report.md"
