@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Whole check, repeatable: python tools/dashcheck/run.sh OUTDIR [--sculpt]
-#   --sculpt   rebuild cad/dash/out/rex_*.ply first (about 2 minutes)
+#   --sculpt   rebuild cad/dash/out/rex_*.ply and the printed pieces first (about 10 minutes)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
 OUT="${1:?OUTDIR}"; shift || true
@@ -9,6 +9,8 @@ if [[ "${1:-}" == "--sculpt" ]]; then
   python3 "$ROOT/cad/dash/rex_sculpt.py" --plain > /dev/null
   rm -rf "$OUT/plain_ply"; mkdir -p "$OUT/plain_ply"; cp "$ROOT"/cad/dash/out/rex_*.ply "$OUT/plain_ply/"
   python3 "$ROOT/cad/dash/rex_sculpt.py" > /dev/null
+  # the printed pieces (about 4 minutes), so clash.py tests the car against what is printed, cuts and all
+  python3 "$ROOT/cad/dash/rex_parts.py" > "$OUT/parts.log"
 fi
 REF="$HERE/reference.json"
 TAG="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo local)"

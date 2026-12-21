@@ -72,9 +72,11 @@ def main():
             L.append(f"| {k} | {v['photo_mm']} | {v['model_mm']} | {v['model_minus_photo_mm']:+d} | {v['angle_off_deg']} deg | {v.get('photo_faces','')} | {v.get('model_faces','')} |")
     cl = os.path.join(out, "clash.json")
     if os.path.exists(cl):
-        L += ["", "## Car parts inside the dash (clash.py)", "", "| part | points in the 6 mm skin | in the hollow | deepest mm |", "|---|---|---|---|"]
-        for k, v in sorted(json.load(open(cl)).items(), key=lambda kv: -kv[1]["points_in_skin"]):
-            L.append(f"| {k} | {v['points_in_skin']} | {v['points_in_hollow']} | {v['deepest_mm']} |")
+        L += ["", "## Car parts inside the dash (clash.py)", "", "| part | points in or within 2.5 mm of the printed pieces (which) | in the 4 mm skin of the solid sculpt | in its hollow | deepest mm |", "|---|---|---|---|---|"]
+        for k, v in sorted(json.load(open(cl)).items(), key=lambda kv: (-sum((kv[1].get("points_in_printed_pieces") or {}).values()), -kv[1]["points_in_skin"])):
+            pp = v.get("points_in_printed_pieces")
+            pps = "pieces not built" if pp is None else (f"{sum(pp.values())} ({', '.join(f'{a} {b}' for a, b in pp.items())})" if pp else "0")
+            L.append(f"| {k} | {pps} | {v['points_in_skin']} | {v['points_in_hollow']} | {v['deepest_mm']} |")
     open(os.path.join(out, "report.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L[:12]))
 

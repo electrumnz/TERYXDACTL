@@ -4,7 +4,7 @@ An independent check of the printed T. rex dash (`cad/dash/`) against the one re
 confirmed, `armour_driver.jpg` (driver's-seat view). It does not change the design.
 
 ```
-pip install numpy scipy scikit-image trimesh manifold3d bpy opencv-python-headless pillow
+pip install numpy scipy scikit-image trimesh manifold3d bpy opencv-python-headless pillow rtree
 python cad/dash/rex_sculpt.py                  # if cad/dash/out/ is stale
 tools/dashcheck/run.sh OUTDIR                  # about 2 minutes
 ```
@@ -23,7 +23,7 @@ How it works:
    focal length 15% shorter and longer, to show which misses depend on the camera guess.
 
 6. `depth.py` (needs `run_moge.py` once, fal key) compares depth in front of the glass and the facing
-   angle of the surface per zone against MoGe's 3D estimate of the photo. `clash.py` flags car parts in the dash skin.
+   angle of the surface per zone against MoGe's 3D estimate of the photo. `clash.py` flags car parts in or within 2.5 mm of the printed pieces (cad/dash/out/parts, built by `--sculpt`), and in the 4 mm skin of the solid sculpt.
 
 `reference.json` holds what was traced off the photo by hand (screen corners, dash outline, steering
 wheel to ignore, shape edges, names for each stretch of red line). Red lines and spikes are picked out of
