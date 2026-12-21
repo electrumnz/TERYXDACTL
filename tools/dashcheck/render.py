@@ -24,7 +24,7 @@ import camfit                       # noqa: E402
 import rex_sculpt as rx             # noqa: E402
 from rex_trim import grille         # noqa: E402
 
-PLY = os.path.join(ROOT, "cad", "dash", "out")
+PLY = os.environ.get("PLY_DIR", os.path.join(ROOT, "cad", "dash", "out"))
 
 # class colours (linear = what is written, the renders use the Raw view)
 CLASSES = {
@@ -83,6 +83,8 @@ def build():
     pan = rx.panel_of(V[:, 0], V[:, 1], V[:, 2])
     pal = np.array([CLASSES[p] for p in PANELS], np.float32)
     mesh("body", V, F, pal[pan])
+    if os.environ.get("SHAPE_ONLY"):          # smooth body only: for the shape-edge check
+        return finish(bpy.context.scene)
     for nm, cls in (("rex_stitch", "piping"), ("rex_teeth", "teeth")):
         t = trimesh.load(os.path.join(PLY, nm + ".ply"), process=False)
         mesh(nm, t.vertices, t.faces, np.tile(CLASSES[cls], (len(t.vertices), 1)))
@@ -97,6 +99,10 @@ def build():
     pw, ph = rx.PICTURE
     P = np.array([[-pw / 2, -ph / 2, -0.4], [pw / 2, -ph / 2, -0.4], [pw / 2, ph / 2, -0.4], [-pw / 2, ph / 2, -0.4]])
     mesh("picture", P @ Rs.T + rx.SCR_C, [[0, 1, 2], [0, 2, 3]], np.tile(CLASSES["picture"], (4, 1)))
+    return finish(sc)
+
+
+def finish(sc):
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
     sc.view_settings.view_transform = "Raw"
@@ -175,6 +181,9 @@ def main():
     print("camera: eye", np.round(cam["eye"]), "focal px", round(cam["f_px"]), "fit rms px", round(cam["rms_px"], 2))
     sc = build()
     set_camera(sc, cam)
+    if os.environ.get("SHAPE_ONLY"):
+        render(sc, "normals", os.path.join(out, "normals_plain.png"))
+        return
     render(sc, "classes", os.path.join(out, "classes.png"), depth16=False)
     render(sc, "normals", os.path.join(out, "normals.png"))
     render(sc, "depth", os.path.join(out, "depth.png"))

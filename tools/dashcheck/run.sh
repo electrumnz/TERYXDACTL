@@ -4,11 +4,18 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
 OUT="${1:?OUTDIR}"; shift || true
-[[ "${1:-}" == "--sculpt" ]] && python3 "$ROOT/cad/dash/rex_sculpt.py"
+if [[ "${1:-}" == "--sculpt" ]]; then
+  # smooth copy first (no leather grain) for the shape-edge check, then the real one
+  python3 "$ROOT/cad/dash/rex_sculpt.py" --plain > /dev/null
+  rm -rf "$OUT/plain_ply"; mkdir -p "$OUT/plain_ply"; cp "$ROOT"/cad/dash/out/rex_*.ply "$OUT/plain_ply/"
+  python3 "$ROOT/cad/dash/rex_sculpt.py" > /dev/null
+fi
 REF="$HERE/reference.json"
 TAG="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo local)"
 mkdir -p "$OUT/render"
 NO_VEHICLE=1 python3 "$HERE/render.py" "$REF" "$OUT/render" | grep -E "camera|wrote"
+PLAIN="${PLAIN_PLY:-$OUT/plain_ply}"
+if [[ -f "$PLAIN/rex_body.ply" ]]; then SHAPE_ONLY=1 PLY_DIR="$PLAIN" python3 "$HERE/render.py" "$REF" "$OUT/render" | grep -E "wrote"; fi
 python3 "$HERE/compare.py" "$REF" "$OUT/render" "$OUT" > "$OUT/compare.log"
 python3 "$HERE/sections.py" "$OUT"
 python3 "$HERE/clash.py" "$OUT" "$OUT/render"

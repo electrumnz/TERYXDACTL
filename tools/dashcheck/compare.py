@@ -395,46 +395,79 @@ def main():
     rep["shape_fit_r"] = round(float(r), 3)
     np.save(os.path.join(out, "_shade_resid.npy"), np.where(region, z, np.nan).astype(np.float16))
 
-    # ---- 6: shape lines (hood edges, bulge under the screen): photo traced by eye vs the model's creases
-    nb6 = np.stack([cv2.GaussianBlur(nrm[..., i], (0, 0), 12) for i in range(3)], -1)
+    # ---- 6: shape lines (hood edges, bulge under the screen): photo traced by eye vs the model's folds.
+    # Run on the dash sculpted WITHOUT leather grain (normals_plain.png, render.py SHAPE_ONLY=1 PLY_DIR=...),
+    # so only real folds bend the surface. For every traced point, look along the line's normal (+-70 px) for the
+    # nearest clear bend (a peak at least 40% of the strongest in the window) and report the signed offset to it (+ = outwards/down of the traced edge, see 'say').
+    npath = os.path.join(rd, "normals_plain.png")
+    plain = os.path.exists(npath)
+    n6 = cv2.cvtColor(cv2.imread(npath, cv2.IMREAD_UNCHANGED), cv2.COLOR_BGR2RGB).astype(np.float32) / 65535.0 * 2 - 1 if plain else nrm
+    sig6 = 4 if plain else 12
+    nb6 = np.stack([cv2.GaussianBlur(n6[..., i], (0, 0), sig6) for i in range(3)], -1)
     g6 = sum(np.hypot(cv2.Sobel(nb6[..., i], cv2.CV_32F, 1, 0), cv2.Sobel(nb6[..., i], cv2.CV_32F, 0, 1)) for i in range(3))
-    inside = cv2.erode(model_body.astype(np.uint8), np.ones((25, 25), np.uint8)).astype(bool) & ~cl["picture"]
-    inside &= ~cv2.dilate((cl["picture"] | cl["bezel"]).astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)
-    thr = np.percentile(g6[inside], 80)
-    ridge = (g6 > thr) & inside & (cv2.dilate(g6, np.ones((7, 7), np.uint8)) <= g6 + 1e-6)
-    ridge = cv2.dilate(ridge.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
-    ridge = skeletonize(ridge)
-    d6, lab6 = cv2.distanceTransformWithLabels((~ridge).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
-    zy6, zx6 = np.nonzero(ridge)
-    near6 = np.zeros((lab6.max() + 1, 2)); near6[1:len(zx6) + 1] = np.column_stack([zx6, zy6])
-    img6 = (grey * 0.55).astype(np.uint8)
-    rv = (g6 / np.percentile(g6[inside], 99)).clip(0, 1)
-    img6[inside] = (img6[inside] * 0.6 + (rv[inside, None] * np.array([40, 160, 255]) * 0.6)).clip(0, 255).astype(np.uint8)
+    body6 = cv2.erode(model_body.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)
+    g6[~body6] = 0
+    g6[cv2.dilate((cl["picture"] | cl["bezel"]).astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)] = 0
+    # the screen hollow and its lip (inside the red line round the screen) are not the surround's outer fold:
+    # blank the convex hull of the model's piping round the screen, plus the piping itself
+    py_, px_ = np.nonzero(cl["piping"])
+    bx = np.int32(cfg["bezel_px"]); x0b, y0b = bx.min(0) - 80; x1b, y1b = bx.max(0) + [80, 10]
+    kk = (px_ > x0b) & (px_ < x1b) & (py_ > y0b) & (py_ < y1b)
+    if kk.sum() > 10:
+        hull = cv2.convexHull(np.column_stack([px_[kk], py_[kk]]).astype(np.int32))
+        hm_ = np.zeros((H, W), np.uint8); cv2.fillConvexPoly(hm_, hull, 1)
+        g6[cv2.dilate(hm_, np.ones((13, 13), np.uint8)).astype(bool)] = 0
+    g6[cv2.dilate(cl["piping"].astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool)] = 0
+    img6 = (grey * 0.5).astype(np.uint8)
+    rv = (g6 / (np.percentile(g6[body6], 99) + 1e-9)).clip(0, 1)
+    img6[body6] = (img6[body6] * 0.5 + (rv[body6, None] * np.array([40, 160, 255]) * 0.9)).clip(0, 255).astype(np.uint8)
     shape = {}
+    SEARCH = 70
     for nm, pts in cfg["shape_lines_px"].items():
         if nm.startswith("_"):
             continue
         pts = np.array(pts, float)
         seglen = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
-        tt = np.arange(0, seglen[-1], 2.0)
+        tt = np.arange(0, seglen[-1], 3.0)
         xy = np.column_stack([np.interp(tt, seglen, pts[:, 0]), np.interp(tt, seglen, pts[:, 1])])
-        v = d6[xy[:, 1].astype(int).clip(0, H - 1), xy[:, 0].astype(int).clip(0, W - 1)]
-        for (x, y), dv_ in zip(xy.astype(int), v):
-            cv2.circle(img6, (int(x), int(y)), 3, GREEN if dv_ <= NEAR else YELLOW if dv_ <= FAR else RED, -1)
+        tang = np.gradient(xy, axis=0); tang /= np.linalg.norm(tang, axis=1, keepdims=True) + 1e-9
+        nrm2 = np.column_stack([-tang[:, 1], tang[:, 0]])
+        offs = []
+        for (x, y), nv in zip(xy, nrm2):
+            ss = np.arange(-SEARCH, SEARCH + 1)
+            qx = np.clip((x + ss * nv[0]).astype(int), 0, W - 1); qy = np.clip((y + ss * nv[1]).astype(int), 0, H - 1)
+            prof = g6[qy, qx]
+            if prof.max() <= 0.15 * np.percentile(g6[body6], 99):
+                offs.append(np.nan); continue
+            # nearest clear fold, not the strongest: a far, sharper fold (deck edge, spike lip) must not win
+            pk = np.nonzero((prof[1:-1] >= prof[:-2]) & (prof[1:-1] >= prof[2:]) & (prof[1:-1] >= 0.4 * prof.max()))[0] + 1
+            i = int(pk[np.argmin(np.abs(ss[pk]))]) if len(pk) else int(np.argmax(prof))
+            offs.append(float(ss[i]))
+            cv2.circle(img6, (int(qx[i]), int(qy[i])), 2, (255, 255, 255), -1)
+        offs = np.array(offs)
+        okk = np.isfinite(offs)
+        for (x, y), o_ in zip(xy.astype(int), offs):
+            col = (90, 90, 90) if not np.isfinite(o_) else GREEN if abs(o_) <= NEAR else YELLOW if abs(o_) <= FAR else RED
+            cv2.circle(img6, (int(x), int(y)), 3, col, -1)
+        if okk.sum() < 5:
+            continue
+        med = float(np.median(offs[okk])); mabs = float(np.median(np.abs(offs[okk])))
+        mnv = np.median(nrm2, 0)
+        dirw = ("lower" if mnv[1] * med > 0 else "higher") if abs(mnv[1]) > abs(mnv[0]) else ("right" if mnv[0] * med > 0 else "left")
         mmk = mm_per_px(dep, cam, int(np.median(xy[:, 0])), int(np.median(xy[:, 1])))
-        xi, yi = xy[:, 0].astype(int).clip(0, W - 1), xy[:, 1].astype(int).clip(0, H - 1)
-        vec = near6[lab6[yi, xi]] - np.column_stack([xi, yi])
-        mdx, mdy = np.median(vec[:, 0]), np.median(vec[:, 1])
-        sdir = f"nearest model crease is {abs(mdx):.0f} px {'right' if mdx > 0 else 'left'}, {abs(mdy):.0f} px {'lower' if mdy > 0 else 'higher'}"
-        shape[nm] = dict(direction=sdir, median_px=round(float(np.median(v)), 1), within_10px=round(float((v <= NEAR).mean()) * 100))
-        rep["misses"].append(dict(check="shape lines", what=nm, px=round(float(np.median(v))), mm=round(float(np.median(v) * mmk)),
-                                  say=f"{sdir}; {shape[nm]['within_10px']}% of the photo's edge has a model crease within 10 px"))
-        cv2.putText(img6, f"{np.median(v):.0f}px", (int(xy[len(xy) // 2, 0]) + 6, int(xy[len(xy) // 2, 1]) - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2)
-    cv2.putText(img6, "shape edges traced off the photo (dots: green = model has a crease within 10 px, yellow 10-25, red 25+);",
+        shape[nm] = dict(median_abs_px=round(mabs, 1), median_signed_px=round(med, 1), within_10px=round(float((np.abs(offs[okk]) <= NEAR).mean()) * 100),
+                         found=round(float(okk.mean()) * 100))
+        rep["misses"].append(dict(check="shape lines", what=nm, px=round(mabs), mm=round(mabs * mmk),
+                                  say=f"model's fold sits {abs(med):.0f} px {dirw} (median); {shape[nm]['within_10px']}% within 10 px; fold found on {shape[nm]['found']}% of the edge"))
+        cv2.putText(img6, f"{med:+.0f}px", (int(xy[len(xy) // 2, 0]) + 6, int(xy[len(xy) // 2, 1]) - 6), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2)
+    cv2.putText(img6, "shape edges traced off the photo (dots: green = model fold within 10 px, yellow 10-25, red 25+, grey none found);",
                 (14, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
-    cv2.putText(img6, "orange glow = where the model's surface bends (its creases, scale grain blurred out)", (14, 54), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+    cv2.putText(img6, ("orange = where the model's surface bends, on the dash sculpted WITHOUT grain; white dots = the fold each point locked onto"
+                       if plain else "orange = model creases (WITH grain: rough, rerun render.py SHAPE_ONLY=1 with a --plain sculpt)"),
+                (14, 54), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
     cv2.imwrite(os.path.join(out, "6_shape_lines.jpg"), img6)
     rep["shape_lines"] = shape
+    rep["shape_lines_on_plain_sculpt"] = plain
 
     # rank: biggest miss in mm first
     rep["misses"].sort(key=lambda m: -abs(m["mm"]))
