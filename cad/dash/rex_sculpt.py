@@ -380,13 +380,17 @@ def field(x, y, z):
     # and not a long ramp either (the checker, 22 Dec): full height for about 20 mm outside the piping,
     # then a rounded fold down to the face that ends about 50 mm out, as the reference's roll does.
     front_only = 1.0 - sstep(90.0, 130.0, w)
-    q = lip_outline(u, v) - 16.0 * sstep(40.0, 90.0, v) - 13.0 * sstep(-60.0, -140.0, u)   # the roll is wider above the screen and on the driver's side (the reference)
+    q = lip_outline(u, v) - 16.0 * sstep(40.0, 90.0, v) - 13.0 * sstep(-60.0, -140.0, u) - 15.0 * sstep(60.0, 125.0, u)   # the roll is wider above the screen and on the driver's side (the reference)
     d = d - POD_PROUD * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only
     # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
     # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
     uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
     brow = np.maximum(rbox2(v - 105.0, w - 16.0, 15.0, 34.0, 13.0), np.abs(u - uc) - uh)
+    brow = np.maximum(brow, (0.6 * (v - 95.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
     d = smin(d, brow, 14.0)
+    # the roll under the lobe stands a little further out than the face (the depth check), which
+    # also tips the lobe to face upwards
+    d = d - 7.0 * sstep(-105.0, -150.0, v) * sstep(-250.0, -215.0, v) * (1.0 - sstep(170.0, 230.0, np.abs(u))) * front_only
     # and under the screen the padded lobe that sticks out (Sam: "bottom of monitor is missing that
     # protruding part"): everything between the screen and the red line that curls round below it
     lobe_in = lobe_depth(z - SCR_OFF, y, (x < 480.0) & (np.abs(z - SCR_OFF) < 280.0) & (y > 780.0) & (y < 1010.0))

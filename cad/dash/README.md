@@ -25,12 +25,12 @@ All are in. The look is not signed off yet.
 **Checking against the reference** is done by a separate checker (`tools/dashcheck`, PR #122): it solves
 the photo's camera from the screen's four corners, renders the model from there and measures the misses.
 Its first run (21 Dec) showed the earlier flat heat map had flattered the model. After working through
-its lists: 46% of the photo's red line has the model's within 10 px and 74% within 25 px (was 17% and 42%).
+its lists: 50% of the photo's red line has the model's within 10 px and 74% within 25 px (was 17% and 42%).
 
 **Depth check** (Sam's idea, 21 Dec): the reference was run through a depth model (MoGe on fal) that gives a
 3D point for every pixel. Scaled off the screen picture's width, it says how far each part stands in front
 of the screen glass. Against the model's own depth from the same camera: the screen surround was 23 to 30 mm
-too proud and is now within 1 to 8 mm, the band above the screen within 11 mm, the lobe under the screen
+too proud and is now within 1 to 8 mm, the band above the screen within 8 mm, the lobe under the screen
 within 1 mm. Still out: the top scale band reads about 45 mm further back than the reference's. It is a flat
 lid over the cowl strip; the reference's is a slope facing the cab, which the strip leaves no room for.
 A depth map from one picture gets shape right but not exact millimetres, so these are a guide.
@@ -72,13 +72,13 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 | Piece | File | Size (mm) | Weight (ASA) |
 |---|---|---|---|
 | Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 67 | 381 g |
-| Corner, driver side (speaker box, 14.7 L) | `rex_jaw_L` | 280 x 306 x 295 | 2281 g |
-| Corner, passenger side (speaker box, 13.5 L) | `rex_jaw_R` | 259 x 315 x 296 | 1952 g |
-| Face, driver side | `rex_cheek_L` | 264 x 299 x 290 | 716 g |
-| Face, passenger side | `rex_cheek_R` | 264 x 284 x 284 | 671 g |
-| Top inner, driver side | `rex_deck_in_L` | 226 x 148 x 290 | 492 g |
-| Top inner, passenger side | `rex_deck_in_R` | 221 x 101 x 284 | 393 g |
-| Top outer, driver side | `rex_deck_out_L` | 256 x 148 x 287 | 597 g |
+| Corner, driver side (speaker box, 14.7 L) | `rex_jaw_L` | 279 x 306 x 294 | 2281 g |
+| Corner, passenger side (speaker box, 13.5 L) | `rex_jaw_R` | 259 x 315 x 296 | 1953 g |
+| Face, driver side | `rex_cheek_L` | 271 x 298 x 290 | 725 g |
+| Face, passenger side | `rex_cheek_R` | 271 x 288 x 284 | 686 g |
+| Top inner, driver side | `rex_deck_in_L` | 226 x 148 x 290 | 490 g |
+| Top inner, passenger side | `rex_deck_in_R` | 221 x 101 x 284 | 392 g |
+| Top outer, driver side | `rex_deck_out_L` | 255 x 148 x 287 | 596 g |
 | Top outer, passenger side | `rex_deck_out_R` | 174 x 106 x 292 | 337 g |
 | Screen clamp plate | `rex_screen_clamp` | 282 x 208 x 4 | 113 g |
 | Grille plates | `rex_grille_L`, `rex_grille_R` | 236 across | 163 g each |
@@ -96,7 +96,7 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 - Every skin piece has a `_stitch` file: its red piping, in place, to print as the second colour.
 - Each spike has a 9 mm root that glues into its joint.
 - All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.8 kg at 4 mm.
-- Joints: 4 mm flanges inside each cut with M5 bolt holes (62 in all). Bolts that go into a
+- Joints: 4 mm flanges inside each cut with M5 bolt holes (60 in all). Bolts that go into a
   speaker box need a dab of sealant.
 - Print joints you can see: a hairline across the upper face (lower on the driver's side; at the passenger corner it runs up the foot of the top band), one above and below the screen, and one round the screen surround, about 20 mm outside the red piping. They are tight butt joints, to be filled if wanted.
 
