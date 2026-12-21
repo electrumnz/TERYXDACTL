@@ -305,7 +305,9 @@ def lip_lines(z, bot):
     bottom-edge line. The roll is on the driver's side and under the screen only (the reference)."""
     R = np.array(LINE_RIM[0:6] + LINE_ROLL[::-1], float)
     up = np.interp(z - SCR_OFF, R[:, 0], R[:, 1])
-    lo = bot + 34.0 - 8.0 * sstep(-110.0, -340.0, z) - 12.0 * (1.0 - sstep(60.0, 240.0, np.abs(z - 40.0)))
+    # the line stays where the reference has it: the middle of the bottom edge was raised 14 mm (22 Dec), the line was not
+    lift = 14.0 * np.where(z < 0, 1.0 - sstep(-70.0, -340.0, z), 1.0 - sstep(150.0, 284.0, z))
+    lo = bot - lift + 34.0 - 8.0 * sstep(-110.0, -340.0, z)
     return up, lo
 
 
@@ -385,7 +387,7 @@ def field(x, y, z):
     # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
     # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
     uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
-    brow = np.maximum(rbox2(v - 111.0, w - 16.0, 21.0, 34.0, 13.0), np.abs(u - uc) - uh)
+    brow = np.maximum(rbox2(v - 115.0, w - 16.0, 25.0, 34.0, 13.0), np.abs(u - uc) - uh)
     brow = np.maximum(brow, (0.6 * (v - 95.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
     d = smin(d, brow, 14.0)
     # the roll under the lobe stands a little further out than the face (the depth check), which
@@ -481,11 +483,11 @@ def field(x, y, z):
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
 RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
 DECK_X0, DECK_X1, DECK_TOP = 418.0, 606.0, 1140.0      # the deck's front edge, back edge and top
-DECK_DROOP = 0.25        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
+DECK_DROOP = 0.0        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
 BOT_D = 700.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
 BOT_C = 782.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
-UPSTAND = 12.0           # how far the upstand at the back stands above the deck
+UPSTAND = 8.0           # how far the upstand at the back stands above the deck
 WSCREEN_CLEAR = 631.0    # the bar's front face is at x + 0.627 (y - 1056) = 640; 9 mm of air in front of it
 POD_ROLL = (20.0, 50.0)   # the surround's fold: starts and ends this far outside the recess mouth
 POD_PROUD = 10.0         # the pod's face stands this far in front of the glass
