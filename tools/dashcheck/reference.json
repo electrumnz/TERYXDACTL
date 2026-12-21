@@ -559,5 +559,160 @@
     588
    ]
   ]
+ },
+ "depth_zones_px": {
+  "_how": "pixel boxes/polygons of the photo where the depth check reports a number (checker thread)",
+  "surround, driver side (piping out to the fold)": [
+   [
+    592,
+    300
+   ],
+   [
+    664,
+    300
+   ],
+   [
+    664,
+    470
+   ],
+   [
+    592,
+    470
+   ]
+  ],
+  "surround, band above the screen": [
+   [
+    640,
+    258
+   ],
+   [
+    960,
+    258
+   ],
+   [
+    960,
+    294
+   ],
+   [
+    640,
+    294
+   ]
+  ],
+  "surround, passenger side": [
+   [
+    1008,
+    300
+   ],
+   [
+    1040,
+    300
+   ],
+   [
+    1040,
+    450
+   ],
+   [
+    1008,
+    450
+   ]
+  ],
+  "bulge under the screen": [
+   [
+    700,
+    585
+   ],
+   [
+    980,
+    560
+   ],
+   [
+    1000,
+    620
+   ],
+   [
+    960,
+    640
+   ],
+   [
+    800,
+    652
+   ],
+   [
+    705,
+    640
+   ]
+  ],
+  "screen hollow, top wall (piping to picture)": [
+   [
+    690,
+    300
+   ],
+   [
+    950,
+    300
+   ],
+   [
+    950,
+    330
+   ],
+   [
+    690,
+    330
+   ]
+  ],
+  "face, passenger side (above the ring)": [
+   [
+    1060,
+    320
+   ],
+   [
+    1150,
+    320
+   ],
+   [
+    1150,
+    360
+   ],
+   [
+    1060,
+    360
+   ]
+  ],
+  "face, driver side (right of the wheel)": [
+   [
+    620,
+    520
+   ],
+   [
+    690,
+    520
+   ],
+   [
+    690,
+    600
+   ],
+   [
+    620,
+    600
+   ]
+  ],
+  "lower roll under the bulge": [
+   [
+    600,
+    680
+   ],
+   [
+    900,
+    665
+   ],
+   [
+    900,
+    700
+   ],
+   [
+    600,
+    720
+   ]
+  ]
  }
 }

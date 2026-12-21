@@ -78,8 +78,8 @@ def mm_per_px(dep, cam, x, y):
     H, W = dep.shape
     x = int(np.clip(x, 0, W - 1)); y = int(np.clip(y, 0, H - 1))
     d = dep[max(0, y - 15):y + 16, max(0, x - 15):x + 16]
-    d = d[(d > 50) & (d < 5000)]
-    z = float(np.median(d)) if len(d) else float(np.median(dep[(dep > 50) & (dep < 5000)]))
+    d = d[(d > 400) & (d < 5000)]          # background renders as ~328 mm
+    z = float(np.median(d)) if len(d) else float(np.median(dep[(dep > 400) & (dep < 5000)]))
     return z / cam["f_px"]
 
 

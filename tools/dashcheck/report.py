@@ -61,6 +61,15 @@ def main():
           f"- Shading fit r = {rep['shape_fit_r']} (low: the photo's light and dark come mostly from the scales, so the shading map is a rough guide only)."]
     if sec:
         L += ["", "## Cuts through the model (mm)", "", "```", json.dumps(sec, indent=1), "```"]
+    dj = os.path.join(out, "depth.json")
+    if os.path.exists(dj):
+        dd = json.load(open(dj))
+        L += ["", "## Depth and surface angle vs a 3D estimate of the photo (depth.py, MoGe)", "",
+              f"MoGe's own focal length for the photo: {dd['moge_focal_px']} px (ours {dd['our_focal_px']}). Picture corners fit to {dd['corner_fit_mm']} mm.",
+              "Trust near the screen; far from it the two cameras differ.", "",
+              "| zone | photo mm in front of glass | model | model - photo | angle off | photo faces | model faces |", "|---|---|---|---|---|---|---|"]
+        for k, v in dd["zones"].items():
+            L.append(f"| {k} | {v['photo_mm']} | {v['model_mm']} | {v['model_minus_photo_mm']:+d} | {v['angle_off_deg']} deg | {v.get('photo_faces','')} | {v.get('model_faces','')} |")
     cl = os.path.join(out, "clash.json")
     if os.path.exists(cl):
         L += ["", "## Car parts inside the dash (clash.py)", "", "| part | points in the 6 mm skin | in the hollow | deepest mm |", "|---|---|---|---|"]

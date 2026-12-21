@@ -22,6 +22,9 @@ How it works:
 5. `report.py` writes zoomed side-by-sides and `report.md`. `run.sh` also reruns the compare with the
    focal length 15% shorter and longer, to show which misses depend on the camera guess.
 
+6. `depth.py` (needs `run_moge.py` once, fal key) compares depth in front of the glass and the facing
+   angle of the surface per zone against MoGe's 3D estimate of the photo. `clash.py` flags car parts in the dash skin.
+
 `reference.json` holds what was traced off the photo by hand (screen corners, dash outline, steering
 wheel to ignore, shape edges, names for each stretch of red line). Red lines and spikes are picked out of
 the photo automatically by colour.
