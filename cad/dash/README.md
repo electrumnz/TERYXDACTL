@@ -6,7 +6,7 @@ that Sam confirmed (21 Dec 2026): the black reptile-leather dash seen from the d
 - a fat padded loaf in **black reptile leather**, every scale real shape that prints
 - the leather is in **panels** divided by the seams, one scale pattern per panel: big plates on the upper face, pebbles on the screen hood, small scales low down, rows of belly scales on the lower roll, big scutes on the top and its upstand
 - the **red piping** is traced off the reference: round the screen, out in a curl at the lower right, and from the left of the screen down under the driver's speaker to the end of the dash. The wavy line under the screen starts as a black seam and turns red
-- the screen sits 50 mm towards the passenger, as it does in the reference, in a **soft padded surround** that rolls gently into the dash, with a fat **padded lobe** sticking out under the screen, edged by the red line
+- the screen sits 50 mm towards the passenger, as it does in the reference, in a **low padded surround** (about 10 mm proud, folding down to the face about 50 mm out from the piping, with a padded brow above the screen) and a **padded lobe** under the screen, edged by the red line
 - the face stops 40 mm below the top: the top is a raised **band of big scutes**, and the spikes stand on the lip in front of it
 - the leather **wraps in over the screen's black frame** to a torn edge just outside the picture, so no frame shows (Sam, 21 Dec)
 - 17 red hooked **fangs** of every size in no order along the top edge, each gripped by a jagged black joint
@@ -25,7 +25,16 @@ All are in. The look is not signed off yet.
 **Checking against the reference** is done by a separate checker (`tools/dashcheck`, PR #122): it solves
 the photo's camera from the screen's four corners, renders the model from there and measures the misses.
 Its first run (21 Dec) showed the earlier flat heat map had flattered the model. After working through
-its list: 42% of the photo's red line has the model's within 10 px and 69% within 25 px (was 17% and 42%).
+its lists: 46% of the photo's red line has the model's within 10 px and 74% within 25 px (was 17% and 42%).
+
+**Depth check** (Sam's idea, 21 Dec): the reference was run through a depth model (MoGe on fal) that gives a
+3D point for every pixel. Scaled off the screen picture's width, it says how far each part stands in front
+of the screen glass. Against the model's own depth from the same camera: the screen surround was 23 to 30 mm
+too proud and is now within 1 to 8 mm, the band above the screen within 11 mm, the lobe under the screen
+within 1 mm. Still out: the top scale band reads about 45 mm further back than the reference's. It is a flat
+lid over the cowl strip; the reference's is a slope facing the cab, which the strip leaves no room for.
+A depth map from one picture gets shape right but not exact millimetres, so these are a guide.
+
 What it still reports, and why it stays:
 - the spikes are taller than the photo's small cones (Sam asked for bigger, meaner teeth)
 - the driver's speaker sits lower and further out than the photo's (the steering column is in the way)
@@ -62,18 +71,18 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 
 | Piece | File | Size (mm) | Weight (ASA) |
 |---|---|---|---|
-| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 87 | 611 g |
-| Corner, driver side (speaker box, 14.7 L) | `rex_jaw_L` | 280 x 306 x 294 | 2271 g |
-| Corner, passenger side (speaker box, 13.6 L) | `rex_jaw_R` | 260 x 315 x 295 | 2010 g |
-| Face, driver side | `rex_cheek_L` | 283 x 299 x 290 | 744 g |
-| Face, passenger side | `rex_cheek_R` | 289 x 284 x 284 | 726 g |
-| Top inner, driver side | `rex_deck_in_L` | 260 x 148 x 290 | 515 g |
-| Top inner, passenger side | `rex_deck_in_R` | 256 x 102 x 284 | 412 g |
-| Top outer, driver side | `rex_deck_out_L` | 268 x 148 x 287 | 600 g |
-| Top outer, passenger side | `rex_deck_out_R` | 186 x 106 x 293 | 288 g |
+| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 67 | 381 g |
+| Corner, driver side (speaker box, 14.7 L) | `rex_jaw_L` | 280 x 306 x 295 | 2281 g |
+| Corner, passenger side (speaker box, 13.5 L) | `rex_jaw_R` | 259 x 315 x 296 | 1952 g |
+| Face, driver side | `rex_cheek_L` | 264 x 299 x 290 | 716 g |
+| Face, passenger side | `rex_cheek_R` | 264 x 284 x 284 | 671 g |
+| Top inner, driver side | `rex_deck_in_L` | 226 x 148 x 290 | 492 g |
+| Top inner, passenger side | `rex_deck_in_R` | 221 x 101 x 284 | 393 g |
+| Top outer, driver side | `rex_deck_out_L` | 256 x 148 x 287 | 597 g |
+| Top outer, passenger side | `rex_deck_out_R` | 174 x 106 x 292 | 337 g |
 | Screen clamp plate | `rex_screen_clamp` | 282 x 208 x 4 | 113 g |
 | Grille plates | `rex_grille_L`, `rex_grille_R` | 236 across | 163 g each |
-| Spikes | `teeth/tooth_top_*` | 21 to 76 long | 136 g the lot |
+| Spikes | `teeth/tooth_top_*` | 21 to 77 long | 136 g the lot |
 | Wheel cap | `rex_wheel_cap` | 132 across, 12 thick | 150 g |
 
 - The two corners are also the **sealed speaker boxes**, printed in one: 12 mm baffle, 185 cut-out,
@@ -86,8 +95,8 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
   in the 273 x 192 frame (GUESS, to be measured on the screen).
 - Every skin piece has a `_stitch` file: its red piping, in place, to print as the second colour.
 - Each spike has a 9 mm root that glues into its joint.
-- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 8.2 kg at 4 mm.
-- Joints: 4 mm flanges inside each cut with M5 bolt holes (66 in all). Bolts that go into a
+- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.8 kg at 4 mm.
+- Joints: 4 mm flanges inside each cut with M5 bolt holes (62 in all). Bolts that go into a
   speaker box need a dab of sealant.
 - Print joints you can see: a hairline across the upper face (lower on the driver's side; at the passenger corner it runs up the foot of the top band), one above and below the screen, and one round the screen surround, about 20 mm outside the red piping. They are tight butt joints, to be filled if wanted.
 

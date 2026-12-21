@@ -42,7 +42,7 @@ SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
 SPK_Y, SPK_Z, SPK_X = 866.0, 455.0, 384.0
 SPK_Y_PASS = 950.0
-SPK_Z_PASS = 442.0   # traced from the reference: in and up, the ring almost touches the curl
+SPK_Z_PASS = 434.0   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP, SPK_IN = 6.0, 6.0                             # deg, fires up and in at the seats
 SPK_FRAME_R = 115.0
@@ -130,7 +130,7 @@ def scr_world(u, v, w):
 
 SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
 SHOULDER_Y = 1100.0      # top of the face. The top deck stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
-TOOTH_X = 418.0          # the teeth stand along the top front edge
+TOOTH_X = 402.0          # the teeth stand along the top front edge
 
 
 # ------------------------------------------------------------------ teeth along the top edge
@@ -150,7 +150,7 @@ def tooth_layout():
             L = rng.uniform(58, 78) if r < 0.34 else rng.uniform(36, 54) if r < 0.74 else rng.uniform(18, 28)
             d = unit([-0.20 + rng.uniform(-0.16, 0.14), 1.0, rng.uniform(-0.32, 0.32)])
             droop = 12.0 * sstep(380, 575, s)
-            base = np.array([TOOTH_X + rng.uniform(-4, 4), SHOULDER_Y - 8.5 - droop, side * s])
+            base = np.array([TOOTH_X + rng.uniform(-4, 4), SHOULDER_Y - 17.0 - droop, side * s])
             # driver's side: never taller than 10 mm under the driver's line of sight to the front of the bonnet.
             # passenger's side may stand up to 12 mm over that line (Sam: bigger, more aggressive)
             line = eye[1] + (brow[1] - eye[1]) * (base[0] - eye[0]) / (brow[0] - eye[0])
@@ -256,7 +256,7 @@ _TREES = {}
 # then the line running back under the screen) below
 LOBE_POLY = [(-185, 940), (-140, 930), (118, 930), (140, 975), (185, 966), (228, 952), (242, 930), (236, 904),
              (197, 880), (130, 866), (40, 848), (-40, 834), (-110, 826), (-178, 850)]
-LOBE_PROUD = 30.0
+LOBE_PROUD = 26.0
 
 
 def lobe_depth(zr, y, where):
@@ -364,19 +364,29 @@ def field(x, y, z):
     deck = rbox2(x - (DECK_X0 + DECK_X1) / 2, y - (DECK_TOP - 26.0 - DECK_DROOP * droop), (DECK_X1 - DECK_X0) / 2, 26.0, 22.0)
     d2 = smin(core, deck, 10.0)
     # a small upstand along the back of the dash, under the windscreen (the reference)
-    d2 = smin(d2, rbox2(x - (DECK_X1 - 27.0), y - (DECK_TOP + UPSTAND - 28.0 - DECK_DROOP * droop), 25.0, 28.0, 19.0), 12.0)
+    d2 = smin(d2, rbox2(x - (DECK_X1 - 45.0), y - (DECK_TOP + UPSTAND - 28.0 - DECK_DROOP * droop), 25.0, 28.0, 19.0), 12.0)
     R = 36.0
     qa, qb = np.maximum(d2 + R, 0), np.maximum(s - CAGE_IN_Z + R, 0)
     d = np.hypot(qa, qb) - R + np.minimum(np.maximum(d2 + R, s - CAGE_IN_Z + R), 0)
+
+    # stay in front of the windscreen's lower frame bar (Body_WindscreenLower: from (645, 1056) up and back to (528, 1242))
+    d = np.maximum(d, (x + 0.627 * (y - 1056.0) - WSCREEN_CLEAR) / 1.18)
 
     # screen cover: no separate box. The leather itself swells into a fat padded roll round the screen
     # (the reference), and a padded lower lip runs under it from speaker to speaker.
     u, v, w = scr_local(x, y, z)
     o = pod_outline(u, v)
-    # A soft pad, not a block (Sam, 21 Dec: "the monitor surround angles back to dash are too harsh"):
-    # full height round the screen, rolling away into the dash over a long gentle slope.
+    # A padded roll, not a block (Sam, 21 Dec: "the monitor surround angles back to dash are too harsh"),
+    # and not a long ramp either (the checker, 22 Dec): full height for about 20 mm outside the piping,
+    # then a rounded fold down to the face that ends about 50 mm out, as the reference's roll does.
     front_only = 1.0 - sstep(90.0, 130.0, w)
-    d = d - POD_PROUD * (1.0 - sstep(-40.0, 22.0, o)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only
+    q = lip_outline(u, v) - 16.0 * sstep(40.0, 90.0, v) - 13.0 * sstep(-60.0, -140.0, u)   # the roll is wider above the screen and on the driver's side (the reference)
+    d = d - POD_PROUD * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only
+    # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
+    # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
+    uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
+    brow = np.maximum(rbox2(v - 105.0, w - 16.0, 15.0, 34.0, 13.0), np.abs(u - uc) - uh)
+    d = smin(d, brow, 14.0)
     # and under the screen the padded lobe that sticks out (Sam: "bottom of monitor is missing that
     # protruding part"): everything between the screen and the red line that curls round below it
     lobe_in = lobe_depth(z - SCR_OFF, y, (x < 480.0) & (np.abs(z - SCR_OFF) < 280.0) & (y > 780.0) & (y < 1010.0))
@@ -465,14 +475,16 @@ def field(x, y, z):
 
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
-RING_OFF = 8.0           # the red ring sits this far outside the plate (the reference's ring is small)
-DECK_X0, DECK_X1, DECK_TOP = 438.0, 606.0, 1138.0      # the deck's front edge, back edge and top
+RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
+DECK_X0, DECK_X1, DECK_TOP = 418.0, 606.0, 1138.0      # the deck's front edge, back edge and top
 DECK_DROOP = 0.25        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
 BOT_D = 700.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
 BOT_C = 768.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
 UPSTAND = 12.0           # how far the upstand at the back stands above the deck
-POD_PROUD = 30.0         # the pod's face stands this far in front of the glass
+WSCREEN_CLEAR = 631.0    # the bar's front face is at x + 0.627 (y - 1056) = 640; 9 mm of air in front of it
+POD_ROLL = (20.0, 50.0)   # the surround's fold: starts and ends this far outside the recess mouth
+POD_PROUD = 10.0         # the pod's face stands this far in front of the glass
 ROOT = 9.0               # tooth root that plugs into the joint
 
 
