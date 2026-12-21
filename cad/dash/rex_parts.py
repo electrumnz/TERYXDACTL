@@ -45,7 +45,7 @@ RING_R = rx.PLATE_R + 3.0 + 9.0 + 2.0   # was 146                     # speaker 
 RING_CLEAR = 6.0
 POD_DEPTH = rx.SCR[2] + rx.SCR_GAP   # the pod piece ends flush with the back of the screen's case: the clamp plate screws on there
 BACK_X = 600.0                     # open-backed pieces stop here; the speaker boxes keep their back wall
-COWL_KEEP = (444.0, 1131.0)        # the car's cowl strip lives forward of this x and under this y: the deck is a lid over it
+COWL_KEEP = (444.0, 1133.0)        # the car's cowl strip lives forward of this x and under this y: the deck is a lid over it
 ASA = 1.07                         # g/cm3
 
 SPK_CUTOUT_R, SPK_PCD_R = 92.5, 101.0
