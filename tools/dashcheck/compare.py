@@ -319,6 +319,10 @@ def main():
     m = np.zeros((H, W), np.uint8); m[ye, xe] = 1
     img2[(cv2.dilate(m, th, iterations=1) > 0) & ~(img2 == np.array(RED)).all(-1)] = BLUE
     lines = {}
+    # photo line pixels and the nearest model piping pixel to each, per segment (for lines_mm.py)
+    nxy = near_xy[lab_m[ys, xs]]
+    np.savez_compressed(os.path.join(out, "_line_pairs.npz"), xs=xs, ys=ys, nx=nxy[:, 0], ny=nxy[:, 1], d=dv,
+                        seg=np.array([str(q) for q in segname[ys, xs]]))
     for nm in [k for k in seg if not k.startswith("_")]:
         k = segname[ys, xs] == nm
         ke = segname[ye, xe] == nm
