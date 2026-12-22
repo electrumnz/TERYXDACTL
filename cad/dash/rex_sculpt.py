@@ -566,7 +566,7 @@ def deck_plates(rng):
     """Big rounded-square hide plates in rows across the top deck (the photo's rows of belly scales):
     one row down the rolled front edge, then rows back to the windscreen, laid like bricks."""
     S = []
-    rows = [(DECK_X0 - 6.0, DECK_TOP - 27.0, 46.0)]      # ONE row of big domed scutes right along the band (the reference)
+    rows = [(DECK_X0 - 6.0, DECK_TOP - 14.0, 30.0), (DECK_X0 - 6.0, DECK_TOP - 41.0, 30.0)]      # two tight rows of pebble-like domed scutes along the band, laid like bricks (checker, 8ff3346: one row of 46 mm ones read twice the reference's width)
     for i, (xr, yr, pitch) in enumerate(rows):
         zc = -572.0 + (pitch / 2 if i % 2 else 0.0)
         while zc < 575:
@@ -660,21 +660,21 @@ def build_field(vox=1.25, scales=True, log=print):
         seeds = poisson_seeds(v, size, rng)
         plates = deck_plates(rng)
         S = np.vstack([v[seeds], plates] + rows)
-        Ssize = np.concatenate([size[seeds], np.full(len(plates), 58.0)] + rsize)
+        Ssize = np.concatenate([size[seeds], np.full(len(plates), 38.0)] + rsize)
         log(f"{len(S)} leather scales {time.time() - t0:.0f}s")
         tree = cKDTree(S)
         band = np.argwhere((np.abs(D) < 5.0) & (M > 0.01))
         P = band * vox + org
         dist, idx = tree.query(P, k=3, workers=-1)
         sz = Ssize[idx[:, 0]]
-        big = sz > 50.0                                             # the top band's scutes
+        big = sz > 35.0                                             # the top band's scutes
         e2 = (dist[:, 1] - dist[:, 0]) * 0.5                        # ~ distance to the nearest crack
         e3 = (dist[:, 2] - dist[:, 0]) * 0.5                        # ... and to the next one round the corner
         kr = 0.10 * sz                                              # round each scale's corners (soft min of the two)
         hh = np.clip(0.5 + 0.5 * (e3 - e2) / kr, 0.0, 1.0)
         edge = e3 + (e2 - e3) * hh - kr * hh * (1.0 - hh)
         gw = 0.45 + 0.010 * sz                                       # crack half-width: a thin dark line
-        depth = np.where(big, 4.8, np.minimum(0.6 + 0.045 * sz, 1.9))    # how proud a scale stands
+        depth = np.where(big, 3.8, np.minimum(0.6 + 0.045 * sz, 1.9))    # how proud a scale stands
         # a rounded shoulder out of a thin crack, then a nearly flat, slightly puffed top: soft hide, not cut
         # stone (steep faces) and not hammered metal (one slow slope right across each scale)
         t = np.clip((edge - 0.5 * gw) / np.where(big, 0.34 * sz, 0.24 * sz), 0.0, 1.0)
