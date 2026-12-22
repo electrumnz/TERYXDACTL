@@ -78,15 +78,15 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 
 | Piece | File | Size (mm) | Weight (ASA) |
 |---|---|---|---|
-| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 74 | 480 g |
-| Corner, driver side (speaker box, 17.9 L) | `rex_jaw_L` | 300 x 305 x 294 | 2484 g |
-| Corner, passenger side (speaker box, 12.1 L) | `rex_jaw_R` | 260 x 290 x 296 | 1804 g |
-| Face, driver side | `rex_cheek_L` | 271 x 297 x 290 | 746 g |
-| Face, passenger side | `rex_cheek_R` | 270 x 276 x 284 | 677 g |
-| Top band inner, driver side | `rex_deck_in_L` | 110 x 134 x 290 | 299 g |
-| Top band inner, passenger side | `rex_deck_in_R` | 88 x 87 x 284 | 192 g |
-| Top band outer, driver side | `rex_deck_out_L` | 116 x 115 x 286 | 400 g |
-| Top band outer, passenger side | `rex_deck_out_R` | 31 x 97 x 293 | 168 g |
+| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 74 | 482 g |
+| Corner, driver side (speaker box, 17.9 L) | `rex_jaw_L` | 300 x 305 x 294 | 2469 g |
+| Corner, passenger side (speaker box, 12.1 L) | `rex_jaw_R` | 260 x 291 x 297 | 1803 g |
+| Face, driver side | `rex_cheek_L` | 271 x 297 x 290 | 739 g |
+| Face, passenger side | `rex_cheek_R` | 271 x 276 x 284 | 683 g |
+| Top band inner, driver side | `rex_deck_in_L` | 112 x 136 x 290 | 342 g |
+| Top band inner, passenger side | `rex_deck_in_R` | 97 x 89 x 284 | 209 g |
+| Top band outer, driver side | `rex_deck_out_L` | 116 x 131 x 287 | 470 g |
+| Top band outer, passenger side | `rex_deck_out_R` | 32 x 113 x 293 | 237 g |
 | Screen clamp plate | `rex_screen_clamp` | 282 x 208 x 4 | 113 g |
 | Grille plates | `rex_grille_L`, `rex_grille_R` | 236 across | 163 g each |
 | Spikes | `teeth/tooth_top_*` | 21 to 77 long | 136 g the lot |
@@ -102,7 +102,7 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
   in the 273 x 192 frame (GUESS, to be measured on the screen).
 - Every skin piece has a `_stitch` file: its red piping, in place, to print as the second colour.
 - Each spike has a 9 mm root that glues into its joint.
-- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.2 kg at 4 mm. The driver's corner is 300 mm deep, right on the printer's 300 mm limit: check it in Bambu Studio before anything else.
+- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.4 kg at 4 mm. The driver's corner is 300 mm deep, right on the printer's 300 mm limit: check it in Bambu Studio before anything else.
 - Joints: 4 mm flanges inside each cut with M5 bolt holes (61 in all). Bolts that go into a
   speaker box need a dab of sealant.
 - Print joints you can see: a hairline across the upper face (lower on the driver's side; at the passenger corner it runs up the foot of the top band), one above and below the screen, and one round the screen surround, about 20 mm outside the red piping. They are tight butt joints, to be filled if wanted.
@@ -124,7 +124,7 @@ The STL files are closed solids with the right volume. The big ones have some pi
 - the frame and its bolt points: **nothing holds the dash to the car yet**
 - the steering column: drawn where the stock one is. The Aqua EPS column and its motor may sit
   differently, and the driver's speaker box has a tunnel for the column through it
-- the cowl strip under the windscreen: the dash stops at its front edge (x 445) and never stands higher than y 1121, so the strip (top y 1129 as the body model draws it) shows above the top band. The top back corner of the screen's case comes within a few mm of the strip's front: check on the car
+- the cowl strip under the windscreen: the dash stops at its front edge (x 445) and never stands higher than y 1139. The strip (top y 1129 as the body model draws it) shows as a thin red line above the band from a normal eye height; from the reference picture's low camera the band hides it. The top back corner of the screen's case comes within a few mm of the strip's front: check on the car
 - the driver's side stands 40 mm further out towards the knees (knee room not measured)
 - where the lit picture sits in the screen's frame, and M5 hole sizes
 - legs: no knee check yet

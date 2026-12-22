@@ -135,7 +135,7 @@ HOOD_HUMP = 26.0         # the face top rises this much behind the screen: the s
 
 def hump(z):
     """How much higher the face top is at z: full behind the screen, gone 80 mm either side of the surround."""
-    return HOOD_HUMP * (1.0 - sstep(175.0, 255.0, np.abs(z - 50.0)))
+    return HOOD_HUMP * (1.0 - sstep(150.0, 215.0, np.abs(z - 50.0)))
 
 
 SHOULDER_Y = 1076.0      # top of the face. The top band stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
@@ -371,7 +371,7 @@ def field(x, y, z):
     # the driver's side swells towards the driver in one long soft curve (the reference; Sam: "the curvature of
     # the whole thing is quite soft"): full depth from the speaker outwards, easing away to nothing by the screen
     # surround, and easing off again towards the top edge so the spikes' lip stays put
-    bg = BULGE_D * sstep(-175.0, -400.0, z - SCR_OFF) * (1.0 - sstep(1010.0, 1095.0, y))
+    bg = BULGE_D * sstep(-235.0, -420.0, z - SCR_OFF) * (1.0 - sstep(1010.0, 1095.0, y))
     core = rbox2(x - (492.0 - bg / 2), y - (bot + top) / 2, 120.0 + bg / 2, (top - bot) / 2, 75.0)       # a fat rounded loaf, not a box
     # the lower half turns under on a tighter roll, so the face carries on down below the screen (the reference)
     core = np.minimum(core, rbox2(x - (492.0 - bg / 2), y - (3 * bot + top) / 4, 120.0 + bg / 2, (top - bot) / 4, 38.0))
@@ -407,6 +407,7 @@ def field(x, y, z):
     brow = np.maximum(rbox2(v - 110.0, w - 14.0, 21.0, 32.0, 16.0), np.abs(u - uc) - uh)
     brow = np.maximum(brow, (0.6 * (v - 95.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
     d = smin(d, brow, 20.0)
+    d = -smin(-d, -(y - (DECK_TOP + UPSTAND + 1.0)), 16.0)      # the brow never tops the band either
     # the roll under the lobe stands a little further out than the face (the depth check), which
     # also tips the lobe to face upwards
     d = d - 7.0 * sstep(-105.0, -150.0, v) * sstep(-250.0, -215.0, v) * (1.0 - sstep(170.0, 230.0, np.abs(u))) * front_only
@@ -499,14 +500,14 @@ def field(x, y, z):
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
 RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
-DECK_X0, DECK_X1, DECK_TOP = 418.0, 445.0, 1114.0      # the deck's front edge, back edge and top
+DECK_X0, DECK_X1, DECK_TOP = 418.0, 445.0, 1132.0      # the deck's front edge, back edge and top
 DECK_DROOP = 0.0        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
 BOT_D = 700.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
 BOT_C = 782.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
 UPSTAND = 6.0           # how far the upstand at the back stands above the deck
 WSCREEN_CLEAR = 631.0    # the bar's front face is at x + 0.627 (y - 1056) = 640; 9 mm of air in front of it
-POD_ROLL = (20.0, 50.0)   # the surround's fold: starts and ends this far outside the recess mouth
+POD_ROLL = (22.0, 42.0)   # the surround's fold: starts and ends this far outside the recess mouth
 POD_PROUD = 17.0         # the pod's face stands this far in front of the glass
 ROOT = 9.0               # tooth root that plugs into the joint
 
@@ -523,7 +524,7 @@ def deck_plates(rng):
     """Big rounded-square hide plates in rows across the top deck (the photo's rows of belly scales):
     one row down the rolled front edge, then rows back to the windscreen, laid like bricks."""
     S = []
-    rows = [(DECK_X0 - 6.0, DECK_TOP - 16.0, 50.0)]      # ONE row of big domed scutes right along the band (the reference)
+    rows = [(DECK_X0 - 6.0, DECK_TOP - 27.0, 46.0)]      # ONE row of big domed scutes right along the band (the reference)
     for i, (xr, yr, pitch) in enumerate(rows):
         zc = -572.0 + (pitch / 2 if i % 2 else 0.0)
         while zc < 575:
@@ -623,15 +624,15 @@ def build_field(vox=1.25, scales=True, log=print):
         kr = 0.10 * sz                                              # round each scale's corners (soft min of the two)
         hh = np.clip(0.5 + 0.5 * (e3 - e2) / kr, 0.0, 1.0)
         edge = e3 + (e2 - e3) * hh - kr * hh * (1.0 - hh)
-        gw = 0.6 + 0.012 * sz                                       # crack half-width: a thin dark line
-        depth = np.where(big, 4.0, np.minimum(0.55 + 0.04 * sz, 1.6))    # how proud a scale stands
+        gw = 0.45 + 0.010 * sz                                       # crack half-width: a thin dark line
+        depth = np.where(big, 6.0, np.minimum(0.6 + 0.045 * sz, 1.9))    # how proud a scale stands
         # a rounded shoulder out of a thin crack, then a nearly flat, slightly puffed top: soft hide, not cut
         # stone (steep faces) and not hammered metal (one slow slope right across each scale)
         t = np.clip((edge - 0.5 * gw) / np.where(big, 0.34 * sz, 0.24 * sz), 0.0, 1.0)
         up = np.sqrt(1.0 - (1.0 - t) ** 2)
         dome = np.clip(1.0 - (dist[:, 0] / (0.62 * sz)) ** 2, 0.0, 1.0) ** 0.7
         wr = 0.05 * np.sin(P[:, 2] * 1.9 + 2.0 * np.sin(P[:, 1] * 0.35) + idx[:, 0] * 1.7) * up
-        h = depth * up * np.where(big, 0.45 + 0.55 * dome, 0.62 + 0.38 * dome) + wr
+        h = depth * up * np.where(big, 0.4 + 0.6 * dome, 0.5 + 0.5 * dome) + wr
         bi = tuple(band.T)
         D[bi] -= (h * M[bi]).astype(np.float32)
         log(f"grain cut {time.time() - t0:.0f}s")
