@@ -674,14 +674,14 @@ def build_field(vox=1.25, scales=True, log=print):
         hh = np.clip(0.5 + 0.5 * (e3 - e2) / kr, 0.0, 1.0)
         edge = e3 + (e2 - e3) * hh - kr * hh * (1.0 - hh)
         gw = 0.45 + 0.010 * sz                                       # crack half-width: a thin dark line
-        depth = np.where(big, 6.0, np.minimum(0.6 + 0.045 * sz, 1.9))    # how proud a scale stands
+        depth = np.where(big, 4.8, np.minimum(0.6 + 0.045 * sz, 1.9))    # how proud a scale stands
         # a rounded shoulder out of a thin crack, then a nearly flat, slightly puffed top: soft hide, not cut
         # stone (steep faces) and not hammered metal (one slow slope right across each scale)
         t = np.clip((edge - 0.5 * gw) / np.where(big, 0.34 * sz, 0.24 * sz), 0.0, 1.0)
         up = np.sqrt(1.0 - (1.0 - t) ** 2)
         dome = np.clip(1.0 - (dist[:, 0] / (0.62 * sz)) ** 2, 0.0, 1.0) ** 0.7
         wr = 0.05 * np.sin(P[:, 2] * 1.9 + 2.0 * np.sin(P[:, 1] * 0.35) + idx[:, 0] * 1.7) * up
-        h = depth * up * np.where(big, 0.4 + 0.6 * dome, 0.5 + 0.5 * dome) + wr
+        h = depth * up * np.where(big, 0.2 + 0.8 * dome ** 1.5, 0.5 + 0.5 * dome) + wr     # big scutes: full round pillows. Only 5 mm of field is reworked, so a 6 mm scute came out with a clipped flat top
         bi = tuple(band.T)
         D[bi] -= (h * M[bi]).astype(np.float32)
         log(f"grain cut {time.time() - t0:.0f}s")

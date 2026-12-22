@@ -123,10 +123,10 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 | Corner, passenger side (speaker box, 12.0 L) | `rex_jaw_R` | 278 x 291 x 297 | 2026 g |
 | Face, driver side | `rex_cheek_L` | 265 x 298 x 256 | 695 g |
 | Face, passenger side | `rex_cheek_R` | 268 x 267 x 284 | 653 g |
-| Top band inner, driver side | `rex_deck_in_L` | 201 x 119 x 256 | 383 g |
-| Top band inner, passenger side | `rex_deck_in_R` | 191 x 119 x 284 | 388 g |
-| Top band outer, driver side | `rex_deck_out_L` | 204 x 124 x 317 | 521 g |
-| Top band outer, passenger side | `rex_deck_out_R` | 141 x 147 x 292 | 359 g |
+| Top band inner, driver side | `rex_deck_in_L` | 201 x 119 x 256 | 382 g |
+| Top band inner, passenger side | `rex_deck_in_R` | 191 x 119 x 284 | 387 g |
+| Top band outer, driver side | `rex_deck_out_L` | 204 x 124 x 317 | 514 g |
+| Top band outer, passenger side | `rex_deck_out_R` | 141 x 147 x 292 | 354 g |
 | Screen clamp plate | `rex_screen_clamp` | 282 x 208 x 4 | 113 g |
 | Grille plates | `rex_grille_L`, `rex_grille_R` | 236 across | 163 g each |
 | Spikes | `teeth/tooth_top_*` | 21 to 77 long | 136 g the lot |
