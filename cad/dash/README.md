@@ -7,7 +7,8 @@ that Sam confirmed (21 Dec 2026): the black reptile-leather dash seen from the d
 - the leather is in **panels** divided by the seams, one scale pattern per panel: big plates on the upper face, pebbles on the screen hood, small scales low down, rows of belly scales on the lower roll, big scutes on the top and its upstand
 - the **red piping** is traced off the reference: round the screen, out in a curl at the lower right, and from the left of the screen down under the driver's speaker to the end of the dash. The wavy line under the screen starts as a black seam and turns red
 - the screen sits 50 mm towards the passenger, as it does in the reference, in a **low padded surround** (about 10 mm proud, folding down to the face about 50 mm out from the piping, with a padded brow above the screen) and a **padded lobe** under the screen, edged by the red line
-- the face stops 40 mm below the top: the top is a raised **band of big scutes**, and the spikes stand on the lip in front of it
+- the face stops 40 mm below the top: the top is a raised **band of big scutes** that ends at the front of the car's red cowl strip, so the red shows in a band above it (22 Dec; before that the top was a lid over the strip). The spikes stand on the lip in front of the band
+- the leather is matte, each scale a rounded pillow with a thin dark crack round it; the driver's side swells 40 mm further out than the passenger's in one soft curve (Sam's pick, 22 Dec)
 - the leather **wraps in over the screen's black frame** to a torn edge just outside the picture, so no frame shows (Sam, 21 Dec)
 - 17 red hooked **fangs** of every size in no order along the top edge, each gripped by a jagged black joint
 - a round plate with three ragged **claw rips** over each Kenwood 8, red cloth behind
@@ -25,15 +26,18 @@ All are in. The look is not signed off yet.
 **Checking against the reference** is done by a separate checker (`tools/dashcheck`, PR #122): it solves
 the photo's camera from the screen's four corners, renders the model from there and measures the misses.
 Its first run (21 Dec) showed the earlier flat heat map had flattered the model. After working through
-its lists: 52% of the photo's red line has the model's within 10 px and 74% within 25 px (was 17% and 42%).
+its lists: 52% of the photo's red line had the model's within 10 px and 74% within 25 px (was 17% and 42%).
+
+Sam (22 Dec): "still way off ... big differences", "the curvature of the whole thing is quite soft". Chasing line
+scores had hidden that the overall look was wrong. Reworked by eye, side by side: matte hide, rounded scales,
+thin dark piping, the 40 mm swell on the driver's side, and the top cut back to show the car's red strip.
+My copy of the checker gives 50% / 69% on the red lines for this shape; the checker's own run is the one that counts.
 
 **Depth check** (Sam's idea, 21 Dec): the reference was run through a depth model (MoGe on fal) that gives a
 3D point for every pixel. Scaled off the screen picture's width, it says how far each part stands in front
 of the screen glass. Against the model's own depth from the same camera: the screen surround was 23 to 30 mm
 too proud and is now within 1 to 8 mm, the band above the screen within 8 mm, the lobe under the screen
-within 1 mm. Still out: the top scale band reads about 45 mm further back than the reference's. It is a flat
-lid over the cowl strip; the reference's is a slope facing the cab, which the strip leaves no room for.
-A depth map from one picture gets shape right but not exact millimetres, so these are a guide.
+within 1 mm. The top band used to read about 45 mm further back than the reference's; since 22 Dec it stops at the front of the cowl strip. Not re-measured with the depth map yet.
 
 What it still reports, and why it stays:
 - the spikes are taller than the photo's small cones (Sam asked for bigger, meaner teeth)
@@ -71,15 +75,15 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 
 | Piece | File | Size (mm) | Weight (ASA) |
 |---|---|---|---|
-| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 67 | 385 g |
-| Corner, driver side (speaker box, 14.7 L) | `rex_jaw_L` | 279 x 305 x 295 | 2280 g |
-| Corner, passenger side (speaker box, 13.5 L) | `rex_jaw_R` | 259 x 315 x 296 | 1952 g |
-| Face, driver side | `rex_cheek_L` | 271 x 298 x 290 | 717 g |
-| Face, passenger side | `rex_cheek_R` | 271 x 277 x 284 | 663 g |
-| Top inner, driver side | `rex_deck_in_L` | 224 x 146 x 290 | 487 g |
-| Top inner, passenger side | `rex_deck_in_R` | 220 x 100 x 284 | 389 g |
-| Top outer, driver side | `rex_deck_out_L` | 253 x 146 x 287 | 594 g |
-| Top outer, passenger side | `rex_deck_out_R` | 171 x 104 x 292 | 334 g |
+| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 61 | 308 g |
+| Corner, driver side (speaker box, 17.9 L) | `rex_jaw_L` | 300 x 305 x 295 | 2491 g |
+| Corner, passenger side (speaker box, 12.1 L) | `rex_jaw_R` | 260 x 290 x 297 | 1807 g |
+| Face, driver side | `rex_cheek_L` | 271 x 297 x 290 | 735 g |
+| Face, passenger side | `rex_cheek_R` | 261 x 276 x 284 | 651 g |
+| Top band inner, driver side | `rex_deck_in_L` | 106 x 125 x 290 | 286 g |
+| Top band inner, passenger side | `rex_deck_in_R` | 67 x 78 x 284 | 175 g |
+| Top band outer, driver side | `rex_deck_out_L` | 116 x 116 x 286 | 401 g |
+| Top band outer, passenger side | `rex_deck_out_R` | 31 x 98 x 294 | 168 g |
 | Screen clamp plate | `rex_screen_clamp` | 282 x 208 x 4 | 113 g |
 | Grille plates | `rex_grille_L`, `rex_grille_R` | 236 across | 163 g each |
 | Spikes | `teeth/tooth_top_*` | 21 to 77 long | 136 g the lot |
@@ -89,13 +93,13 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
   6 x M4 insert holes on the 202 circle, M12 gland hole in the back.
 - **Getting the screen out:** the screen surround is its own piece. The screen goes into the back of it,
   face against the leather flap, and the clamp plate (8 x M3 into inserts in the surround's top and bottom
-  rails) holds it there. Four M5 bolts, two above and two below, hold the surround in the dash; they are
+  rails) holds it there. Four M5 bolts, two below the screen and one high up each side of it, hold the surround in the dash; they are
   reached from behind or under the dash. Undo them and the surround and screen come out into the cab.
   The dash is empty behind the surround. The opening assumes the picture is 217 x 136 mm and centred
   in the 273 x 192 frame (GUESS, to be measured on the screen).
 - Every skin piece has a `_stitch` file: its red piping, in place, to print as the second colour.
 - Each spike has a 9 mm root that glues into its joint.
-- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.8 kg at 4 mm.
+- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.0 kg at 4 mm. The driver's corner is 300 mm deep, right on the printer's 300 mm limit: check it in Bambu Studio before anything else.
 - Joints: 4 mm flanges inside each cut with M5 bolt holes (61 in all). Bolts that go into a
   speaker box need a dab of sealant.
 - Print joints you can see: a hairline across the upper face (lower on the driver's side; at the passenger corner it runs up the foot of the top band), one above and below the screen, and one round the screen surround, about 20 mm outside the red piping. They are tight butt joints, to be filled if wanted.
@@ -117,7 +121,8 @@ The STL files are closed solids with the right volume. The big ones have some pi
 - the frame and its bolt points: **nothing holds the dash to the car yet**
 - the steering column: drawn where the stock one is. The Aqua EPS column and its motor may sit
   differently, and the driver's speaker box has a tunnel for the column through it
-- the cowl strip under the windscreen: the top band is a lid over the strip as the body model draws it (top y 1130, front x 447) with 3 mm of air, with the band's front wall in front of it. The strip itself is only roughly drawn in the body model
+- the cowl strip under the windscreen: the dash stops at its front edge (x 445) and never stands higher than y 1121, so the strip (top y 1129 as the body model draws it) shows above the top band. The top back corner of the screen's case comes within a few mm of the strip's front: check on the car
+- the driver's side stands 40 mm further out towards the knees (knee room not measured)
 - where the lit picture sits in the screen's frame, and M5 hole sizes
 - legs: no knee check yet
 - the driver's eye point used for the spike check

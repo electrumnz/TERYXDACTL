@@ -98,7 +98,7 @@ def build(vox=1.25, log=print, write=True):
     G = np.where(c_pod < 0, np.minimum(G, np.maximum(D, E - POD_WALL)), G)  # the screen surround is near solid: it carries the screen
     # speaker baffle: thick ring behind the mounting face
     c, n, r, uu = rx.spk_frame(1)
-    px, py, pz = X - c[0], Y - np.where(Z < 0, rx.SPK_Y, rx.SPK_Y_PASS), S - np.where(Z < 0, rx.SPK_Z, rx.SPK_Z_PASS)
+    px, py, pz = X - np.where(Z < 0, c[0] - rx.BULGE_D, c[0]), Y - np.where(Z < 0, rx.SPK_Y, rx.SPK_Y_PASS), S - np.where(Z < 0, rx.SPK_Z, rx.SPK_Z_PASS)
     pd = px * n[0] + py * n[1] + pz * n[2]
     rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
     G = np.minimum(G, np.maximum(np.maximum(D, -pd - BAFFLE), rr - 131.0))
@@ -144,7 +144,7 @@ def build(vox=1.25, log=print, write=True):
     cutd = cz
     cutc = Z + 0 * X + 0 * Y
     mid = (np.abs(E - (WALL + FLANGE_W * 0.52)) < 0.8 * vox) & (D < 0) & (X < BACK_X - 8)
-    joints = [("pod", c_pod, mid), ("lip", c_lip, mid & (c_pod > 10)),
+    joints = [("pod", c_pod, (D < 0) & (E > 4.0) & (X < BACK_X - 8)), ("lip", c_lip, mid & (c_pod > 10)),
               ("z", cutz, mid & (c_lip < -10) & (c_pod > 10)), ("deck", cutd, mid & (c_lip > 10) & (c_pod > 10)),
               ("centre", cutc, mid & (c_pod > 10))]
     bolts = []
@@ -156,9 +156,17 @@ def build(vox=1.25, log=print, write=True):
         pts = idx * vox + org
         if name == "pod":
             pu, pv, _ = rx.scr_local(pts[:, 0], pts[:, 1], pts[:, 2])
+            # The surround's wall is thin all round (the screen's case is just inside it), so its bolts go where
+            # the wall is thickest, not on the flange line. The bottom pair sit on the bottom edge. Since 22 Dec the
+            # top edge is in the thin top band in front of the car's cowl strip, so the top pair go high up the sides.
+            eat = E[idx[:, 0], idx[:, 1], idx[:, 2]]
             for u0, sv in POD_BOLTS:
-                g = np.where((pv * sv > 60.0) & (np.abs(pu) < 125.0))[0]
-                k = g[np.argmin(np.abs(pu[g] - u0))]
+                if sv < 0:
+                    g = np.where((pv < -60.0) & (np.abs(pu) < 125.0))[0]
+                    k = g[np.argmax(eat[g] - 0.15 * np.abs(pu[g] - u0))]
+                else:
+                    g = np.where((pv > 20.0) & (pv < 70.0) & (pu * np.sign(u0) > 125.0))[0]
+                    k = g[np.argmax(eat[g] - 0.05 * np.abs(pv[g] - 50.0))]
                 i, j, m = idx[k]
                 nrm = rx.unit([C[i + 1, j, m] - C[i - 1, j, m], C[i, j + 1, m] - C[i, j - 1, m], C[i, j, m + 1] - C[i, j, m - 1]])
                 bolts.append((name, pts[k], nrm))

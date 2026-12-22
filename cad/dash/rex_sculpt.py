@@ -41,6 +41,7 @@ SCR_C = np.array([380.0, 1006.0, SCR_OFF])                 # centre of the glass
 SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
 SPK_Y, SPK_Z, SPK_X = 866.0, 455.0, 384.0
+BULGE_D = 40.0       # the driver's side of the face swells this far towards the driver (the reference's depth; Sam, 22 Dec: the full 40 mm). The speaker moves out with it
 SPK_Y_PASS = 950.0
 SPK_Z_PASS = 434.0   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
@@ -71,7 +72,7 @@ def spk_frame(side):
     n = unit([-np.cos(a) * np.cos(b), np.sin(a), -side * np.cos(a) * np.sin(b)])
     r = unit(np.cross([0, 1, 0], -n)) * 1.0
     u = np.cross(-n, r)
-    c = np.array([SPK_X, SPK_Y if side < 0 else SPK_Y_PASS, -SPK_Z if side < 0 else SPK_Z_PASS])
+    c = np.array([SPK_X - (BULGE_D if side < 0 else 0.0), SPK_Y if side < 0 else SPK_Y_PASS, -SPK_Z if side < 0 else SPK_Z_PASS])
     return c, n, r, u
 
 
@@ -129,7 +130,7 @@ def scr_world(u, v, w):
 
 
 SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
-SHOULDER_Y = 1100.0      # top of the face. The top deck stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
+SHOULDER_Y = 1076.0      # top of the face. The top band stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
 TOOTH_X = 402.0          # the teeth stand along the top front edge
 
 
@@ -324,7 +325,7 @@ def in_poly(z, y, poly):
 
 
 # Leather panels: the seams divide the hide and every panel has its own texture (Sam, 21 Dec).
-PANEL_SIZE = {"face": 38.0, "hood": 20.0, "chin": 13.0, "under": 10.0}       # scale size, mm; the roll is laid in rows
+PANEL_SIZE = {"face": 30.0, "hood": 18.0, "chin": 13.0, "under": 10.0}       # scale size, mm; the roll is laid in rows
 CHIN_POLY = LINE_RIM[6:12] + LINE_RIM[18:26] + LINE_ROLL[1:]
 
 
@@ -348,7 +349,7 @@ def dash(t, half, pitch=13.0, on=8.5):
     return np.abs(half) - STITCH_R + 0 * t        # the photo has smooth red piping, not dashes
 
 
-STITCH_R = 1.6
+STITCH_R = 1.15
 
 
 def field(x, y, z):
@@ -359,20 +360,28 @@ def field(x, y, z):
     # body: a padded loaf. Face block with a soft shoulder, the top deck rolled along behind it.
     bot = dash_bottom(z)
     top = SHOULDER_Y - droop
-    core = rbox2(x - 492.0, y - (bot + top) / 2, 120.0, (top - bot) / 2, 75.0)       # a fat rounded loaf, not a box
+    # the driver's side swells towards the driver in one long soft curve (the reference; Sam: "the curvature of
+    # the whole thing is quite soft"): full depth from the speaker outwards, easing away to nothing by the screen
+    # surround, and easing off again towards the top edge so the spikes' lip stays put
+    bg = BULGE_D * sstep(-175.0, -400.0, z - SCR_OFF) * (1.0 - sstep(1010.0, 1095.0, y))
+    core = rbox2(x - (492.0 - bg / 2), y - (bot + top) / 2, 120.0 + bg / 2, (top - bot) / 2, 75.0)       # a fat rounded loaf, not a box
     # the lower half turns under on a tighter roll, so the face carries on down below the screen (the reference)
-    core = np.minimum(core, rbox2(x - 492.0, y - (3 * bot + top) / 4, 120.0, (top - bot) / 4, 38.0))
-    # top deck: runs forward over the cowl strip to the foot of the windscreen, rolled along its front edge
+    core = np.minimum(core, rbox2(x - (492.0 - bg / 2), y - (3 * bot + top) / 4, 120.0 + bg / 2, (top - bot) / 4, 38.0))
+    # top band: a fat roll along the top edge that stops at the FRONT of the car's red cowl strip, so the
+    # red shows in a band above the scutes (the reference). Until 22 Dec this was a lid over the strip.
     deck = rbox2(x - (DECK_X0 + DECK_X1) / 2, y - (DECK_TOP - 26.0 - DECK_DROOP * droop), (DECK_X1 - DECK_X0) / 2, 26.0, 22.0)
     d2 = smin(core, deck, 10.0)
     # a small upstand along the back of the dash, under the windscreen (the reference)
-    d2 = smin(d2, rbox2(x - (DECK_X1 - 45.0), y - (DECK_TOP + UPSTAND - 28.0 - DECK_DROOP * droop), 25.0, 28.0, 19.0), 12.0)
+    d2 = smin(d2, rbox2(x - (DECK_X1 - 13.0), y - (DECK_TOP + UPSTAND - 28.0 - DECK_DROOP * droop), 12.0, 28.0, 11.0), 10.0)
     R = 36.0
     qa, qb = np.maximum(d2 + R, 0), np.maximum(s - CAGE_IN_Z + R, 0)
     d = np.hypot(qa, qb) - R + np.minimum(np.maximum(d2 + R, s - CAGE_IN_Z + R), 0)
 
     # stay in front of the windscreen's lower frame bar (Body_WindscreenLower: from (645, 1056) up and back to (528, 1242))
     d = np.maximum(d, (x + 0.627 * (y - 1056.0) - WSCREEN_CLEAR) / 1.18)
+    # nothing stands higher than the top band (the screen's brow melts into it), so the car's red cowl strip
+    # behind always shows over the top
+    d = -smin(-d, -(y - (DECK_TOP + UPSTAND + 1.0)), 16.0)
 
     # screen cover: no separate box. The leather itself swells into a fat padded roll round the screen
     # (the reference), and a padded lower lip runs under it from speaker to speaker.
@@ -387,19 +396,19 @@ def field(x, y, z):
     # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
     # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
     uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
-    brow = np.maximum(rbox2(v - 115.0, w - 16.0, 25.0, 34.0, 13.0), np.abs(u - uc) - uh)
+    brow = np.maximum(rbox2(v - 103.0, w - 8.0, 16.0, 26.0, 15.5), np.abs(u - uc) - uh)
     brow = np.maximum(brow, (0.6 * (v - 95.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
-    d = smin(d, brow, 14.0)
+    d = smin(d, brow, 20.0)
     # the roll under the lobe stands a little further out than the face (the depth check), which
     # also tips the lobe to face upwards
     d = d - 7.0 * sstep(-105.0, -150.0, v) * sstep(-250.0, -215.0, v) * (1.0 - sstep(170.0, 230.0, np.abs(u))) * front_only
     # and under the screen the padded lobe that sticks out (Sam: "bottom of monitor is missing that
     # protruding part"): everything between the screen and the red line that curls round below it
     lobe_in = lobe_depth(z - SCR_OFF, y, (x < 480.0) & (np.abs(z - SCR_OFF) < 280.0) & (y > 780.0) & (y < 1010.0))
-    d = d - LOBE_PROUD * sstep(0.0, 36.0, lobe_in) * sstep(-215.0, -70.0, z - SCR_OFF) * front_only   # round-backed, fading out towards the wheel
+    d = d - LOBE_PROUD * sstep(0.0, 60.0, lobe_in) * sstep(-215.0, -70.0, z - SCR_OFF) * front_only   # round-backed, fading out towards the wheel
     c, n, r_, u_ = spk_frame(1)
     spy = np.where(z < 0, SPK_Y, SPK_Y_PASS)
-    px, py, pz = x - c[0], y - spy, s - np.where(z < 0, SPK_Z, SPK_Z_PASS)
+    px, py, pz = x - np.where(z < 0, c[0] - BULGE_D, c[0]), y - spy, s - np.where(z < 0, SPK_Z, SPK_Z_PASS)
     pd = px * n[0] + py * n[1] + pz * n[2]                      # > 0 in front of the mounting face
     rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
     l_up, l_lo = lip_lines(z, bot)
@@ -482,12 +491,12 @@ def field(x, y, z):
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
 RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
-DECK_X0, DECK_X1, DECK_TOP = 418.0, 606.0, 1140.0      # the deck's front edge, back edge and top
+DECK_X0, DECK_X1, DECK_TOP = 418.0, 445.0, 1114.0      # the deck's front edge, back edge and top
 DECK_DROOP = 0.0        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
 BOT_D = 700.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
 BOT_C = 782.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
-UPSTAND = 8.0           # how far the upstand at the back stands above the deck
+UPSTAND = 6.0           # how far the upstand at the back stands above the deck
 WSCREEN_CLEAR = 631.0    # the bar's front face is at x + 0.627 (y - 1056) = 640; 9 mm of air in front of it
 POD_ROLL = (20.0, 50.0)   # the surround's fold: starts and ends this far outside the recess mouth
 POD_PROUD = 10.0         # the pod's face stands this far in front of the glass
@@ -506,7 +515,7 @@ def deck_plates(rng):
     """Big rounded-square hide plates in rows across the top deck (the photo's rows of belly scales):
     one row down the rolled front edge, then rows back to the windscreen, laid like bricks."""
     S = []
-    rows = [(DECK_X0 + 22.0, DECK_TOP, 50.0), (DECK_X0 + 70.0, DECK_TOP, 58.0), (DECK_X1 - 30.0, DECK_TOP + UPSTAND, 78.0)]
+    rows = [(DECK_X0 + 2.0, DECK_TOP - 18.0, 56.0), (DECK_X1 - 12.0, DECK_TOP + UPSTAND, 62.0)]
     for i, (xr, yr, pitch) in enumerate(rows):
         zc = -572.0 + (pitch / 2 if i % 2 else 0.0)
         while zc < 575:
@@ -598,14 +607,21 @@ def build_field(vox=1.25, scales=True, log=print):
         tree = cKDTree(S)
         band = np.argwhere((np.abs(D) < 5.0) & (M > 0.01))
         P = band * vox + org
-        dist, idx = tree.query(P, k=2, workers=-1)
+        dist, idx = tree.query(P, k=3, workers=-1)
         sz = Ssize[idx[:, 0]]
-        edge = (dist[:, 1] - dist[:, 0]) * 0.5                       # ~ distance to the crack between two scales
-        gw = 0.7 + 0.02 * sz                                        # crack half-width
-        depth = np.minimum(0.6 + 0.065 * sz, 2.3)                                     # how proud a scale stands
-        up = 1.0 - np.exp(-np.maximum(edge - 0.25 * gw, 0.0) / (0.16 * sz))        # a soft pillow rising out of a narrow crack
-        dome = np.clip(1.0 - (dist[:, 0] / (0.62 * sz)) ** 2, 0.0, 1.0) ** 0.7        # each scale a puffy pillow
-        # fine wrinkles across each scale, so it reads as hide and not as cobbles
+        big = sz > 50.0                                             # the top band's scutes
+        e2 = (dist[:, 1] - dist[:, 0]) * 0.5                        # ~ distance to the nearest crack
+        e3 = (dist[:, 2] - dist[:, 0]) * 0.5                        # ... and to the next one round the corner
+        kr = 0.10 * sz                                              # round each scale's corners (soft min of the two)
+        hh = np.clip(0.5 + 0.5 * (e3 - e2) / kr, 0.0, 1.0)
+        edge = e3 + (e2 - e3) * hh - kr * hh * (1.0 - hh)
+        gw = 0.6 + 0.012 * sz                                       # crack half-width: a thin dark line
+        depth = np.where(big, 4.0, np.minimum(0.55 + 0.04 * sz, 1.6))    # how proud a scale stands
+        # a rounded shoulder out of a thin crack, then a nearly flat, slightly puffed top: soft hide, not cut
+        # stone (steep faces) and not hammered metal (one slow slope right across each scale)
+        t = np.clip((edge - 0.5 * gw) / np.where(big, 0.20 * sz, 0.17 * sz), 0.0, 1.0)
+        up = np.sqrt(1.0 - (1.0 - t) ** 2)
+        dome = np.clip(1.0 - (dist[:, 0] / (0.62 * sz)) ** 2, 0.0, 1.0) ** 0.7
         wr = 0.05 * np.sin(P[:, 2] * 1.9 + 2.0 * np.sin(P[:, 1] * 0.35) + idx[:, 0] * 1.7) * up
         h = depth * up * (0.78 + 0.22 * dome) + wr
         bi = tuple(band.T)
