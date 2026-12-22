@@ -131,7 +131,7 @@ def scr_world(u, v, w):
 
 
 SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
-FRAME_SKY = 1105.0       # nothing in front of the scute band stands higher than this near the screen
+FRAME_SKY = 1110.0       # nothing in front of the scute band stands higher than this near the screen
 HOOD_HUMP = 14.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
 
 
@@ -268,8 +268,8 @@ _TREES = {}
 LOBE_POLY = [(-185, 940), (-140, 930), (118, 930), (140, 975), (185, 966), (228, 952), (242, 930), (236, 904),
              (197, 880), (130, 866), (40, 848), (-40, 834), (-110, 826), (-178, 850)]
 LOBE_PROUD = 26.0
-LOBE_V = [-260.0, -215.0, -195.0, -175.0, -155.0, -135.0, -105.0, -75.0, -60.0]      # mm along the glass, below the screen centre
-LOBE_H = [-60.0, -30.0, -14.0, 2.0, 13.0, 17.0, 13.0, 6.0, 2.0]                    # mm in front of the glass plane there
+LOBE_V = [-260.0, -200.0, -180.0, -160.0, -140.0, -120.0, -95.0, -72.0, -60.0]      # mm along the glass, below the screen centre
+LOBE_H = [-60.0, -30.0, -14.0, 0.0, 8.0, 12.0, 9.0, 5.0, 2.0]                    # mm in front of the glass plane there
 
 
 def lobe_depth(zr, y, where):
@@ -427,13 +427,26 @@ def field(x, y, z):
     # Now ONE soft pad, set out from the glass plane as the reference's depth map reads: a few mm proud at the
     # screen's bottom edge, 17 mm at about 65 mm under it, back to the glass plane 40 mm further down, then on
     # down into the face with a rounded fillet. No flat top, no dip and no undercut.
-    hp = np.interp(v, LOBE_V, LOBE_H)
-    side_u = sstep(-215.0, -70.0, u) * (1.0 - sstep(120.0, 190.0, u))
-    pad = np.maximum(-(w + hp * side_u - 60.0 * (1.0 - side_u)), w - 55.0)
-    pad = np.maximum(np.maximum(pad, v + 66.0), np.maximum(np.maximum(-(v + 235.0), bot + 10.0 - y), np.maximum(-(u + 215.0), u - 190.0)))     # only under the screen
-    d = smin(d, pad, 14.0)
+    hp = np.interp(v - 22.0 * sstep(-20.0, 170.0, u), LOBE_V, LOBE_H)      # finishes higher towards the curl: it follows the S of the piping (checker, 9e4203c)
+    # Sam, 22 Dec, two more marks: "why this harsh step out? not feathered like render?" (driver's side of the
+    # screen pad) and "why this harsh step back" (passenger end of the pad under the screen). Same cause both
+    # times: the face round the pad sat 20 to 30 mm too far back, so the pad read as a block stuck on. In the
+    # reference the face beside the frame is as proud as the frame. So ONE blanket, set out from the glass plane:
+    # the driver's-side face comes up to about 20 mm right beside the frame, the face from the pad to the
+    # passenger ring to about 9 mm, and the pad under the screen is a lens with a long pointed left tip that
+    # runs on into the curl. Everything fades out, nothing ends in a wall.
+    def _bl(val, m):
+        return val * m - 60.0 * (1.0 - m)
+    PL = _bl(20.0, sstep(-105.0, -165.0, u) * (1.0 - sstep(-260.0, -380.0, u)) * sstep(-175.0, -120.0, v) * (1.0 - sstep(40.0, 85.0, v)))
+    PR = _bl(9.0, sstep(110.0, 170.0, u) * (1.0 - sstep(225.0, 345.0, u)) * sstep(-185.0, -150.0, v) * (1.0 - sstep(-30.0, 20.0, v)))
+    PC = _bl(hp, sstep(-260.0, -20.0, u) * (1.0 - sstep(190.0, 250.0, u)))
+    PP = smax(smax(PL, PR, 10.0), PC, 10.0)
+    PP = _bl(PP, sstep(-4.0, 14.0, lip_outline(u, v)))                    # never over the screen's scoop
+    pad = np.maximum(np.maximum(-(w + PP), w - 80.0), np.maximum(np.maximum(y - (top - 6.0), -(v + 235.0)), bot + 10.0 - y))
+    pad = np.where(PP > -50.0, pad, 1e3)          # no ghost sheet where the blanket is switched off (the soft union would puff the whole dash up a few mm)
+    d = smin(d, pad, 16.0)
     # the ear beside the curl keeps a lower, round-backed swell
-    d = d - 14.0 * sstep(0.0, 36.0, lobe_in) * sstep(110.0, 170.0, z - SCR_OFF) * front_only
+    d = d - 9.0 * sstep(0.0, 50.0, lobe_in) * sstep(110.0, 170.0, z - SCR_OFF) * front_only
     c, n, r_, u_ = spk_frame(1)
     spy = np.where(z < 0, SPK_Y, SPK_Y_PASS)
     px, py, pz = x - np.where(z < 0, c[0] - BULGE_D, c[0]), y - spy, s - np.where(z < 0, SPK_Z, SPK_Z_PASS)
@@ -522,8 +535,8 @@ def field(x, y, z):
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
 RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
-CAP_TOP = 1164.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
-DECK_X0, DECK_X1, DECK_TOP = 430.0, 462.0, 1122.0      # the deck's front edge, back edge and top
+CAP_TOP = 1171.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
+DECK_X0, DECK_X1, DECK_TOP = 430.0, 462.0, 1134.0      # the deck's front edge, back edge and top
 DECK_DROOP = 0.0        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
 BOT_D = 741.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
