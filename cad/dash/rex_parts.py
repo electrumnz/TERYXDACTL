@@ -101,7 +101,8 @@ def build(vox=1.25, log=print, write=True):
     # speaker baffle: thick ring behind the mounting face
     c, n, r, uu = rx.spk_frame(1)
     px, py, pz = X - np.where(Z < 0, c[0] - rx.BULGE_D, c[0]), Y - np.where(Z < 0, rx.SPK_Y, rx.SPK_Y_PASS), S - np.where(Z < 0, rx.SPK_Z, rx.SPK_Z_PASS)
-    pd = px * n[0] + py * n[1] + pz * n[2]
+    nd = rx.spk_frame(-1)[1]                                                # the driver's plate has its own tilt
+    pd = px * np.where(Z < 0, nd[0], n[0]) + py * np.where(Z < 0, nd[1], n[1]) + pz * np.where(Z < 0, -nd[2], n[2])
     rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
     G = np.minimum(G, np.maximum(np.maximum(D, -pd - BAFFLE), rr - 131.0))
     # box walls on its two cut faces (a full wall there, not a flange)

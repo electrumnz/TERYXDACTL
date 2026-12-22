@@ -45,6 +45,7 @@ BULGE_D = 40.0       # the driver's side of the face swells this far towards the
 SPK_Y_PASS = 950.0
 SPK_Z_PASS = 434.0   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
+SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
 SPK_UP, SPK_IN = 6.0, 6.0                             # deg, fires up and in at the seats
 SPK_FRAME_R = 115.0
 
@@ -68,7 +69,7 @@ COL_D = unit(COL_B - COL_A)
 
 def spk_frame(side):
     """centre, normal (at the seats), right, up of a speaker's mounting face. side -1 driver, +1 passenger."""
-    a, b = np.radians(SPK_UP), np.radians(SPK_IN)
+    a, b = np.radians(SPK_UP_D if side < 0 else SPK_UP), np.radians(SPK_IN)
     n = unit([-np.cos(a) * np.cos(b), np.sin(a), -side * np.cos(a) * np.sin(b)])
     r = unit(np.cross([0, 1, 0], -n)) * 1.0
     u = np.cross(-n, r)
@@ -130,6 +131,7 @@ def scr_world(u, v, w):
 
 
 SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
+FRAME_SKY = 1105.0       # nothing in front of the scute band stands higher than this near the screen
 HOOD_HUMP = 14.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
 
 
@@ -266,6 +268,8 @@ _TREES = {}
 LOBE_POLY = [(-185, 940), (-140, 930), (118, 930), (140, 975), (185, 966), (228, 952), (242, 930), (236, 904),
              (197, 880), (130, 866), (40, 848), (-40, 834), (-110, 826), (-178, 850)]
 LOBE_PROUD = 26.0
+LOBE_V = [-260.0, -215.0, -195.0, -175.0, -155.0, -135.0, -105.0, -75.0, -60.0]      # mm along the glass, below the screen centre
+LOBE_H = [-60.0, -30.0, -14.0, 2.0, 13.0, 17.0, 13.0, 6.0, 2.0]                    # mm in front of the glass plane there
 
 
 def lobe_depth(zr, y, where):
@@ -383,7 +387,7 @@ def field(x, y, z):
     d2 = smin(d2, rbox2(x - (DECK_X1 - 13.0), y - (DECK_TOP + UPSTAND - 28.0 - DECK_DROOP * droop), 12.0, 28.0, 11.0), 10.0)
     # the red cap: a smooth painted-looking band behind the scutes, over the car's cowl strip (22 Dec, Sam: match the
     # render first; the car's own strip is too low to show over a scute band this tall)
-    d2 = smin(d2, rbox2(x - (DECK_X1 + 52.0), y - (CAP_TOP - 30.0), 50.0, 30.0, 14.0), 3.0)
+    d2 = smin(d2, rbox2(x - (DECK_X1 + 52.0), y - (CAP_TOP - 30.0), 50.0, 30.0, 26.0), 3.0)
     R = 36.0
     qa, qb = np.maximum(d2 + R, 0), np.maximum(s - CAGE_IN_Z + R, 0)
     d = np.hypot(qa, qb) - R + np.minimum(np.maximum(d2 + R, s - CAGE_IN_Z + R), 0)
@@ -403,25 +407,38 @@ def field(x, y, z):
     # then a rounded fold down to the face that ends about 50 mm out, as the reference's roll does.
     front_only = 1.0 - sstep(90.0, 130.0, w)
     q = lip_outline(u, v) - 16.0 * sstep(40.0, 90.0, v) - 13.0 * sstep(-60.0, -140.0, u) - 6.0 * sstep(60.0, 125.0, u)   # the roll is wider above the screen and on the driver's side (the reference)
-    d = d - POD_PROUD * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only
+    d = d - POD_PROUD * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only * (1.0 - sstep(DECK_X0 - 12.0, DECK_X0 + 2.0, x))    # the pad stops at the scute band: it used to swell the band and the red cap behind the screen into a slab
     # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
     # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
     uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
-    brow = -smin(-rbox2(v - 101.0, w - 6.0, 14.0, 17.0, 13.0), -(np.abs(u - uc) - uh), 16.0)     # a clear rounded rim, with a dip behind it before the scute band (the reference)
-    brow = np.maximum(brow, (0.6 * (v - 95.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
+    brow = -smin(-rbox2(v - 91.0, w - 6.0, 14.0, 17.0, 13.0), -(np.abs(u - uc) - uh), 16.0)     # a clear rounded rim, with a dip behind it before the scute band (the reference)
+    brow = np.maximum(brow, (0.6 * (v - 85.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
     d = smin(d, brow, 18.0)
     d = -smin(-d, -(y - (DECK_TOP + UPSTAND + 1.0 + 80.0 * (x > DECK_X1 - 3.0))), 16.0)      # the brow never tops the band either
+    # the frame's skyline stays under the scute band, so the row shows between the red and the frame (checker, 0a9e3d3)
+    d = -smin(-d, -(y - (FRAME_SKY + 60.0 * sstep(200.0, 250.0, np.abs(z - SCR_OFF)) + 200.0 * (x > DECK_X0 - 2.0))), 10.0)
     # the roll under the lobe stands a little further out than the face (the depth check), which
     # also tips the lobe to face upwards
     d = d - 7.0 * sstep(-105.0, -150.0, v) * sstep(-250.0, -215.0, v) * (1.0 - sstep(170.0, 230.0, np.abs(u))) * front_only
     # and under the screen the padded lobe that sticks out (Sam: "bottom of monitor is missing that
     # protruding part"): everything between the screen and the red line that curls round below it
     lobe_in = lobe_depth(z - SCR_OFF, y, (x < 480.0) & (np.abs(z - SCR_OFF) < 280.0) & (y > 780.0) & (y < 1010.0))
-    d = d - LOBE_PROUD * sstep(0.0, 36.0, lobe_in) * sstep(-215.0, -70.0, z - SCR_OFF) * front_only   # round-backed, fading out towards the wheel
+    # Sam, 22 Dec, circling it: "This lip / shelf thing is wrong". It was a flat-topped ledge with a gap under it.
+    # Now ONE soft pad, set out from the glass plane as the reference's depth map reads: a few mm proud at the
+    # screen's bottom edge, 17 mm at about 65 mm under it, back to the glass plane 40 mm further down, then on
+    # down into the face with a rounded fillet. No flat top, no dip and no undercut.
+    hp = np.interp(v, LOBE_V, LOBE_H)
+    side_u = sstep(-215.0, -70.0, u) * (1.0 - sstep(120.0, 190.0, u))
+    pad = np.maximum(-(w + hp * side_u - 60.0 * (1.0 - side_u)), w - 55.0)
+    pad = np.maximum(np.maximum(pad, v + 66.0), np.maximum(np.maximum(-(v + 235.0), bot + 10.0 - y), np.maximum(-(u + 215.0), u - 190.0)))     # only under the screen
+    d = smin(d, pad, 14.0)
+    # the ear beside the curl keeps a lower, round-backed swell
+    d = d - 14.0 * sstep(0.0, 36.0, lobe_in) * sstep(110.0, 170.0, z - SCR_OFF) * front_only
     c, n, r_, u_ = spk_frame(1)
     spy = np.where(z < 0, SPK_Y, SPK_Y_PASS)
     px, py, pz = x - np.where(z < 0, c[0] - BULGE_D, c[0]), y - spy, s - np.where(z < 0, SPK_Z, SPK_Z_PASS)
-    pd = px * n[0] + py * n[1] + pz * n[2]                      # > 0 in front of the mounting face
+    nd = spk_frame(-1)[1]                                       # the driver's plate has its own tilt (mirrored into this side's frame)
+    pd = px * np.where(z < 0, nd[0], n[0]) + py * np.where(z < 0, nd[1], n[1]) + pz * np.where(z < 0, -nd[2], n[2])    # > 0 in front of the mounting face
     rr = np.sqrt(np.maximum(px * px + py * py + pz * pz - pd * pd, 0))
     l_up, l_lo = lip_lines(z, bot)
     band = np.abs(y - (l_up + l_lo) / 2) - (l_up - l_lo) / 2
@@ -505,8 +522,8 @@ def field(x, y, z):
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
 RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
-CAP_TOP = 1174.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
-DECK_X0, DECK_X1, DECK_TOP = 430.0, 462.0, 1116.0      # the deck's front edge, back edge and top
+CAP_TOP = 1164.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
+DECK_X0, DECK_X1, DECK_TOP = 430.0, 462.0, 1122.0      # the deck's front edge, back edge and top
 DECK_DROOP = 0.0        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
 BOT_D = 741.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
@@ -589,7 +606,7 @@ def build_field(vox=1.25, scales=True, log=print):
         v, f, _, _ = measure.marching_cubes(D[::st, ::st, ::st], 0.0, spacing=(vox * st,) * 3)
         v = v + org
         u_, v_, w_ = scr_local(v[:, 0], v[:, 1], v[:, 2])
-        on_deck = (v[:, 1] > np.minimum(DECK_TOP - 12.0, SHOULDER_Y + hump(v[:, 2]) + 6.0) - DROOP * sstep(380, 575, np.abs(v[:, 2]))) & (v[:, 0] > DECK_X0 - 16.0) & ((pod_outline(u_, v_) > 4.0) | (w_ > 60.0))
+        on_deck = (v[:, 1] > np.minimum(DECK_TOP - 12.0, SHOULDER_Y + hump(v[:, 2]) + 6.0) - DROOP * sstep(380, 575, np.abs(v[:, 2]))) & (v[:, 0] > DECK_X0 - 16.0) & ((pod_outline(u_, v_) > 4.0) | (w_ > 34.0))
         v = v[((v[:, 0] < 480.0) | (v[:, 1] > DECK_TOP - 60.0)) & ~on_deck]
         if len(v) > 400000:
             v = v[rng.choice(len(v), 400000, replace=False)]
