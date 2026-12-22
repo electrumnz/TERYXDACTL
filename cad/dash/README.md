@@ -38,11 +38,13 @@ scutes along the band. My copy of the checker gave 50% / 69% on the red lines fo
 
 Sam (22 Dec, later): "Just get it exactly like the render before we worry about things like steering column and
 drivers knees". So, for now, on purpose:
-- the driver's speaker sits where the reference has it (y 930, z -413). That is ON the stock steering column: the
-  magnet clashes by about 27 mm. The two column checks in `rex_parts.py` report the gap but are parked.
+- the driver's speaker sits where the reference has it (y 912, z -396, set so the part of its plate you can see past the wheel lines up
+  with the reference's). That is ON the stock steering column: the magnet clashes by about 16 mm. The two column checks in `rex_parts.py` report the gap but are parked.
 - the driver's bottom edge is where the reference has it (y 741); knee room is still not measured.
-- the scute band is taller (top y 1146) and stands over the front of the car's cowl strip, and a smooth **red cap**
-  (top y 1178, printed in the red colour) runs behind it over the strip: the reference's wide red band. The car's
+- the scute band (top y 1116) stands in front of the car's cowl strip, and a smooth **red cap** (top y 1174,
+  printed in the red colour) rises behind it over the strip: the reference's wide red band, about 30 mm of red
+  showing above the scutes from the reference's eye height. (At b185a51 the band's top was 1146, which put the
+  scutes where the reference has its red: the checker caught it.) The car's
   own strip is too low to show over a band this tall. Not checked against the windscreen wiper or the real cowl.
 - the screen frame has a rounded rim along its top with a dip behind it.
 
@@ -88,15 +90,15 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 
 | Piece | File | Size (mm) | Weight (ASA) |
 |---|---|---|---|
-| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 72 | 442 g |
-| Corner, driver side (speaker box, 20.3 L) | `rex_jaw_L` | 300 x 323 x 305 | 2521 g |
-| Corner, passenger side (speaker box, 12.2 L) | `rex_jaw_R` | 260 x 291 x 296 | 1855 g |
-| Face, driver side | `rex_cheek_L` | 271 x 302 x 272 | 745 g |
-| Face, passenger side | `rex_cheek_R` | 271 x 266 x 284 | 670 g |
-| Top band inner, driver side | `rex_deck_in_L` | 200 x 126 x 272 | 417 g |
-| Top band inner, passenger side | `rex_deck_in_R` | 199 x 126 x 284 | 411 g |
-| Top band outer, driver side | `rex_deck_out_L` | 189 x 113 x 301 | 421 g |
-| Top band outer, passenger side | `rex_deck_out_R` | 136 x 154 x 292 | 386 g |
+| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 72 | 449 g |
+| Corner, driver side (speaker box, 20.4 L) | `rex_jaw_L` | 300 x 305 x 321 | 2512 g |
+| Corner, passenger side (speaker box, 12.2 L) | `rex_jaw_R` | 260 x 291 x 296 | 1856 g |
+| Face, driver side | `rex_cheek_L` | 271 x 298 x 256 | 699 g |
+| Face, passenger side | `rex_cheek_R` | 270 x 266 x 284 | 670 g |
+| Top band inner, driver side | `rex_deck_in_L` | 201 x 122 x 256 | 350 g |
+| Top band inner, passenger side | `rex_deck_in_R` | 200 x 122 x 284 | 372 g |
+| Top band outer, driver side | `rex_deck_out_L` | 204 x 127 x 317 | 476 g |
+| Top band outer, passenger side | `rex_deck_out_R` | 137 x 150 x 292 | 323 g |
 | Screen clamp plate | `rex_screen_clamp` | 282 x 208 x 4 | 113 g |
 | Grille plates | `rex_grille_L`, `rex_grille_R` | 236 across | 163 g each |
 | Spikes | `teeth/tooth_top_*` | 21 to 77 long | 136 g the lot |
@@ -112,7 +114,7 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
   in the 273 x 192 frame (GUESS, to be measured on the screen).
 - Every skin piece has a `_stitch` file: its red piping, in place, to print as the second colour.
 - Each spike has a 9 mm root that glues into its joint.
-- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.9 kg at 4 mm. The driver's corner is 300 mm deep, right on the printer's 300 mm limit: check it in Bambu Studio before anything else.
+- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.7 kg at 4 mm. The driver's corner is 300 mm deep, right on the printer's 300 mm limit: check it in Bambu Studio before anything else.
 - Joints: 4 mm flanges inside each cut with M5 bolt holes (61 in all). Bolts that go into a
   speaker box need a dab of sealant.
 - Print joints you can see: a hairline across the upper face (lower on the driver's side; at the passenger corner it runs up the foot of the top band), one above and below the screen, and one round the screen surround, about 20 mm outside the red piping. They are tight butt joints, to be filled if wanted.

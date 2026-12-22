@@ -40,7 +40,7 @@ SCR_OFF = 50.0                                        # the screen sits this far
 SCR_C = np.array([380.0, 1006.0, SCR_OFF])                 # centre of the glass
 SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
-SPK_Y, SPK_Z, SPK_X = 930.0, 413.0, 384.0
+SPK_Y, SPK_Z, SPK_X = 912.0, 396.0, 384.0
 BULGE_D = 40.0       # the driver's side of the face swells this far towards the driver (the reference's depth; Sam, 22 Dec: the full 40 mm). The speaker moves out with it
 SPK_Y_PASS = 950.0
 SPK_Z_PASS = 434.0   # traced from the reference: in and up, the ring almost touches the curl
@@ -316,7 +316,7 @@ def lip_lines(z, bot):
     up = np.interp(z - SCR_OFF, R[:, 0], R[:, 1])
     # the line stays where the reference has it: the middle of the bottom edge was raised 14 mm (22 Dec), the line was not
     lift = 14.0 * np.where(z < 0, 1.0 - sstep(-70.0, -340.0, z), 1.0 - sstep(150.0, 284.0, z))
-    lo = bot - lift + 34.0 - 8.0 * sstep(-110.0, -340.0, z)
+    lo = bot - lift + 30.0 - 8.0 * sstep(-110.0, -340.0, z)
     return up, lo
 
 
@@ -383,7 +383,7 @@ def field(x, y, z):
     d2 = smin(d2, rbox2(x - (DECK_X1 - 13.0), y - (DECK_TOP + UPSTAND - 28.0 - DECK_DROOP * droop), 12.0, 28.0, 11.0), 10.0)
     # the red cap: a smooth painted-looking band behind the scutes, over the car's cowl strip (22 Dec, Sam: match the
     # render first; the car's own strip is too low to show over a scute band this tall)
-    d2 = smin(d2, rbox2(x - (DECK_X1 + 48.0), y - (CAP_TOP - 30.0), 50.0, 30.0, 14.0), 5.0)
+    d2 = smin(d2, rbox2(x - (DECK_X1 + 52.0), y - (CAP_TOP - 30.0), 50.0, 30.0, 14.0), 3.0)
     R = 36.0
     qa, qb = np.maximum(d2 + R, 0), np.maximum(s - CAGE_IN_Z + R, 0)
     d = np.hypot(qa, qb) - R + np.minimum(np.maximum(d2 + R, s - CAGE_IN_Z + R), 0)
@@ -505,8 +505,8 @@ def field(x, y, z):
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
 RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
-CAP_TOP = 1178.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
-DECK_X0, DECK_X1, DECK_TOP = 430.0, 462.0, 1146.0      # the deck's front edge, back edge and top
+CAP_TOP = 1174.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
+DECK_X0, DECK_X1, DECK_TOP = 430.0, 462.0, 1116.0      # the deck's front edge, back edge and top
 DECK_DROOP = 0.0        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
 BOT_D = 741.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference

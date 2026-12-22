@@ -40,7 +40,7 @@ CLAMP_SCREWS = [(u, sv) for sv in (1, -1) for u in (-110.0, -40.0, 40.0, 110.0)]
 M3_INSERT = (4.2, 7.0)
 POD_CUT = 2.0                      # pod cut: this far outside the pod's outline (the stitch row is at 9)
 LIP_CUT_Y = rx.SEAM_Y                 # cut under the teeth (the stitch row is at 1047), drops with the dash's ends
-CUT_L, CUT_R = 272.0, 284.0        # cut beside each speaker (driver's at z = -290, passenger's at +284); the top strip is cut on the same planes
+CUT_L, CUT_R = 256.0, 284.0        # cut beside each speaker (driver's at z = -290, passenger's at +284); the top strip is cut on the same planes
 RING_R = rx.PLATE_R + 3.0 + 9.0 + 2.0   # was 146                     # speaker ring + its boss: the cut under the teeth clears it by RING_CLEAR
 RING_CLEAR = 6.0
 POD_DEPTH = rx.SCR[2] + rx.SCR_GAP   # the pod piece ends flush with the back of the screen's case: the clamp plate screws on there
