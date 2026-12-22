@@ -80,6 +80,7 @@ def main():
         L += ["", f"## Hard steps the photo doesn't have (steps.py, over {sj['step_mm']:.0f} mm across {sj['gap_px']} px; 14_steps.jpg)", "",
               "| # | step mm | where (photo px box) | model proud mm | photo proud mm |", "|---|---|---|---|---|"]
         for k, c in enumerate(sj["clusters"][:12], 1):
+            k = f"parked: {c['parked']}" if "parked" in c else k
             L.append(f"| {k} | {c['biggest_step_mm']:.0f} | {c['box_px']} | {c['model_proud_mm']} | {c['photo_proud_mm']} |")
     cl = os.path.join(out, "clash.json")
     if os.path.exists(cl):

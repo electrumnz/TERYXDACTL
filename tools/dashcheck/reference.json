@@ -714,5 +714,14 @@
     720
    ]
   ]
+ },
+ "parked_steps_px": {
+  "_note": "steps.py marks these boxes as parked (grey label), not ranked",
+  "steering column tunnel mouth (column parked on Sam's say, 22 Dec)": [
+   0,
+   390,
+   130,
+   495
+  ]
  }
 }

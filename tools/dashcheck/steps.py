@@ -110,8 +110,18 @@ def main():
         cl.append(dict(box_px=[int(x), int(y), int(x + w), int(y + h)], centre_px=[int(xs.mean()), int(ys.mean())], px=int(m.sum()),
                        biggest_step_mm=round(pk, 1), model_proud_mm=round(float(np.nanmedian(hm[m])), 1),
                        photo_proud_mm=round(float(np.nanmedian(hp[m])), 1)))
-    cl.sort(key=lambda c: -c["biggest_step_mm"] * np.sqrt(c["px"]))
-    for k, c in enumerate(cl[:12], 1):
+    parked = {k: v for k, v in cfg.get("parked_steps_px", {}).items() if not k.startswith("_")}
+    for c in cl:
+        x0, y0, x1, y1 = c["box_px"]
+        for nm, (a, b, a2, b2) in parked.items():
+            ov = max(0, min(x1, a2) - max(x0, a)) * max(0, min(y1, b2) - max(y0, b))
+            if ov > 0.5 * (x1 - x0) * (y1 - y0):
+                c["parked"] = nm
+    for nm, (a, b, a2, b2) in parked.items():
+        cv2.rectangle(img, (a, b), (a2, b2), (170, 170, 170), 1)
+        cv2.putText(img, "parked", (a + 4, b2 + 18), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1)
+    cl.sort(key=lambda c: (("parked" in c), -c["biggest_step_mm"] * np.sqrt(c["px"])))
+    for k, c in enumerate([c for c in cl if "parked" not in c][:12], 1):
         x0, y0, x1, y1 = c["box_px"]
         cv2.rectangle(img, (x0 - 4, y0 - 4), (x1 + 4, y1 + 4), (0, 255, 255), 1)
         cv2.putText(img, f"{k}: {c['biggest_step_mm']:.0f} mm", (x0, y0 - 8), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2)
