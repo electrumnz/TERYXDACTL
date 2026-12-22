@@ -130,6 +130,14 @@ def scr_world(u, v, w):
 
 
 SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
+HOOD_HUMP = 26.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
+
+
+def hump(z):
+    """How much higher the face top is at z: full behind the screen, gone 80 mm either side of the surround."""
+    return HOOD_HUMP * (1.0 - sstep(175.0, 255.0, np.abs(z - 50.0)))
+
+
 SHOULDER_Y = 1076.0      # top of the face. The top band stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
 TOOTH_X = 402.0          # the teeth stand along the top front edge
 
@@ -151,7 +159,7 @@ def tooth_layout():
             L = rng.uniform(58, 78) if r < 0.34 else rng.uniform(36, 54) if r < 0.74 else rng.uniform(18, 28)
             d = unit([-0.20 + rng.uniform(-0.16, 0.14), 1.0, rng.uniform(-0.32, 0.32)])
             droop = 12.0 * sstep(380, 575, s)
-            base = np.array([TOOTH_X + rng.uniform(-4, 4), SHOULDER_Y - 17.0 - droop, side * s])
+            base = np.array([TOOTH_X + rng.uniform(-4, 4), SHOULDER_Y + float(hump(side * s)) - 17.0 - droop, side * s])
             # driver's side: never taller than 10 mm under the driver's line of sight to the front of the bonnet.
             # passenger's side may stand up to 12 mm over that line (Sam: bigger, more aggressive)
             line = eye[1] + (brow[1] - eye[1]) * (base[0] - eye[0]) / (brow[0] - eye[0])
@@ -325,7 +333,7 @@ def in_poly(z, y, poly):
 
 
 # Leather panels: the seams divide the hide and every panel has its own texture (Sam, 21 Dec).
-PANEL_SIZE = {"face": 30.0, "hood": 18.0, "chin": 13.0, "under": 10.0}       # scale size, mm; the roll is laid in rows
+PANEL_SIZE = {"face": 28.0, "hood": 12.0, "chin": 13.0, "under": 10.0}       # scale size, mm; the roll is laid in rows
 CHIN_POLY = LINE_RIM[6:12] + LINE_RIM[18:26] + LINE_ROLL[1:]
 
 
@@ -359,7 +367,7 @@ def field(x, y, z):
 
     # body: a padded loaf. Face block with a soft shoulder, the top deck rolled along behind it.
     bot = dash_bottom(z)
-    top = SHOULDER_Y - droop
+    top = SHOULDER_Y + hump(z) - droop
     # the driver's side swells towards the driver in one long soft curve (the reference; Sam: "the curvature of
     # the whole thing is quite soft"): full depth from the speaker outwards, easing away to nothing by the screen
     # surround, and easing off again towards the top edge so the spikes' lip stays put
@@ -396,7 +404,7 @@ def field(x, y, z):
     # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
     # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
     uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
-    brow = np.maximum(rbox2(v - 103.0, w - 8.0, 16.0, 26.0, 15.5), np.abs(u - uc) - uh)
+    brow = np.maximum(rbox2(v - 110.0, w - 14.0, 21.0, 32.0, 16.0), np.abs(u - uc) - uh)
     brow = np.maximum(brow, (0.6 * (v - 95.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
     d = smin(d, brow, 20.0)
     # the roll under the lobe stands a little further out than the face (the depth check), which
@@ -405,7 +413,7 @@ def field(x, y, z):
     # and under the screen the padded lobe that sticks out (Sam: "bottom of monitor is missing that
     # protruding part"): everything between the screen and the red line that curls round below it
     lobe_in = lobe_depth(z - SCR_OFF, y, (x < 480.0) & (np.abs(z - SCR_OFF) < 280.0) & (y > 780.0) & (y < 1010.0))
-    d = d - LOBE_PROUD * sstep(0.0, 60.0, lobe_in) * sstep(-215.0, -70.0, z - SCR_OFF) * front_only   # round-backed, fading out towards the wheel
+    d = d - LOBE_PROUD * sstep(0.0, 36.0, lobe_in) * sstep(-215.0, -70.0, z - SCR_OFF) * front_only   # round-backed, fading out towards the wheel
     c, n, r_, u_ = spk_frame(1)
     spy = np.where(z < 0, SPK_Y, SPK_Y_PASS)
     px, py, pz = x - np.where(z < 0, c[0] - BULGE_D, c[0]), y - spy, s - np.where(z < 0, SPK_Z, SPK_Z_PASS)
@@ -499,7 +507,7 @@ BOT_C = 782.0            # bottom of the dash in the middle (GUESS at knee room;
 UPSTAND = 6.0           # how far the upstand at the back stands above the deck
 WSCREEN_CLEAR = 631.0    # the bar's front face is at x + 0.627 (y - 1056) = 640; 9 mm of air in front of it
 POD_ROLL = (20.0, 50.0)   # the surround's fold: starts and ends this far outside the recess mouth
-POD_PROUD = 10.0         # the pod's face stands this far in front of the glass
+POD_PROUD = 17.0         # the pod's face stands this far in front of the glass
 ROOT = 9.0               # tooth root that plugs into the joint
 
 
@@ -515,7 +523,7 @@ def deck_plates(rng):
     """Big rounded-square hide plates in rows across the top deck (the photo's rows of belly scales):
     one row down the rolled front edge, then rows back to the windscreen, laid like bricks."""
     S = []
-    rows = [(DECK_X0 + 2.0, DECK_TOP - 18.0, 56.0), (DECK_X1 - 12.0, DECK_TOP + UPSTAND, 62.0)]
+    rows = [(DECK_X0 - 6.0, DECK_TOP - 16.0, 50.0)]      # ONE row of big domed scutes right along the band (the reference)
     for i, (xr, yr, pitch) in enumerate(rows):
         zc = -572.0 + (pitch / 2 if i % 2 else 0.0)
         while zc < 575:
@@ -574,12 +582,12 @@ def build_field(vox=1.25, scales=True, log=print):
         v, f, _, _ = measure.marching_cubes(D[::st, ::st, ::st], 0.0, spacing=(vox * st,) * 3)
         v = v + org
         u_, v_, w_ = scr_local(v[:, 0], v[:, 1], v[:, 2])
-        on_deck = (v[:, 1] > DECK_TOP - 12.0 - DECK_DROOP * DROOP * sstep(380, 575, np.abs(v[:, 2]))) & (v[:, 0] > DECK_X0 + 4.0) & ((pod_outline(u_, v_) > 4.0) | (w_ > 60.0))
+        on_deck = (v[:, 1] > np.minimum(DECK_TOP - 12.0, SHOULDER_Y + hump(v[:, 2]) + 6.0) - DROOP * sstep(380, 575, np.abs(v[:, 2]))) & (v[:, 0] > DECK_X0 - 16.0) & ((pod_outline(u_, v_) > 4.0) | (w_ > 60.0))
         v = v[((v[:, 0] < 480.0) | (v[:, 1] > DECK_TOP - 60.0)) & ~on_deck]
         if len(v) > 400000:
             v = v[rng.choice(len(v), 400000, replace=False)]
         stv = field(v[:, 0], v[:, 1], v[:, 2])[2]
-        topv = SHOULDER_Y - DROOP * sstep(380, 575, np.abs(v[:, 2])) - v[:, 1]             # how far below the top edge
+        topv = SHOULDER_Y + hump(v[:, 2]) - DROOP * sstep(380, 575, np.abs(v[:, 2])) - v[:, 1]             # how far below the top edge
         face = v[:, 0] < 452.0
         # ordered rows of belly scales: two rows along every red piping line, two along the top edge under the teeth
         rows, rsize = [], []
@@ -602,7 +610,7 @@ def build_field(vox=1.25, scales=True, log=print):
         seeds = poisson_seeds(v, size, rng)
         plates = deck_plates(rng)
         S = np.vstack([v[seeds], plates] + rows)
-        Ssize = np.concatenate([size[seeds], np.full(len(plates), 66.0)] + rsize)
+        Ssize = np.concatenate([size[seeds], np.full(len(plates), 58.0)] + rsize)
         log(f"{len(S)} leather scales {time.time() - t0:.0f}s")
         tree = cKDTree(S)
         band = np.argwhere((np.abs(D) < 5.0) & (M > 0.01))
@@ -619,11 +627,11 @@ def build_field(vox=1.25, scales=True, log=print):
         depth = np.where(big, 4.0, np.minimum(0.55 + 0.04 * sz, 1.6))    # how proud a scale stands
         # a rounded shoulder out of a thin crack, then a nearly flat, slightly puffed top: soft hide, not cut
         # stone (steep faces) and not hammered metal (one slow slope right across each scale)
-        t = np.clip((edge - 0.5 * gw) / np.where(big, 0.20 * sz, 0.17 * sz), 0.0, 1.0)
+        t = np.clip((edge - 0.5 * gw) / np.where(big, 0.34 * sz, 0.24 * sz), 0.0, 1.0)
         up = np.sqrt(1.0 - (1.0 - t) ** 2)
         dome = np.clip(1.0 - (dist[:, 0] / (0.62 * sz)) ** 2, 0.0, 1.0) ** 0.7
         wr = 0.05 * np.sin(P[:, 2] * 1.9 + 2.0 * np.sin(P[:, 1] * 0.35) + idx[:, 0] * 1.7) * up
-        h = depth * up * (0.78 + 0.22 * dome) + wr
+        h = depth * up * np.where(big, 0.45 + 0.55 * dome, 0.62 + 0.38 * dome) + wr
         bi = tuple(band.T)
         D[bi] -= (h * M[bi]).astype(np.float32)
         log(f"grain cut {time.time() - t0:.0f}s")

@@ -31,7 +31,10 @@ its lists: 52% of the photo's red line had the model's within 10 px and 74% with
 Sam (22 Dec): "still way off ... big differences", "the curvature of the whole thing is quite soft". Chasing line
 scores had hidden that the overall look was wrong. Reworked by eye, side by side: matte hide, rounded scales,
 thin dark piping, the 40 mm swell on the driver's side, and the top cut back to show the car's red strip.
-My copy of the checker gives 50% / 69% on the red lines for this shape; the checker's own run is the one that counts.
+The checker then found that lowering the top had taken the body from behind the top of the screen surround (bezel
+showing, a ledge left floating, frame nearly flush). Fixed the same day: the face top rises 26 mm behind the
+screen (`HOOD_HUMP`), the frame stands 17 mm in front of the glass, finer scales on the frame, one row of domed
+scutes along the band. My copy of the checker gave 50% / 69% on the red lines for this shape; the checker's own run is the one that counts.
 
 **Depth check** (Sam's idea, 21 Dec): the reference was run through a depth model (MoGe on fal) that gives a
 3D point for every pixel. Scaled off the screen picture's width, it says how far each part stands in front
@@ -75,15 +78,15 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 
 | Piece | File | Size (mm) | Weight (ASA) |
 |---|---|---|---|
-| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 61 | 308 g |
-| Corner, driver side (speaker box, 17.9 L) | `rex_jaw_L` | 300 x 305 x 295 | 2491 g |
-| Corner, passenger side (speaker box, 12.1 L) | `rex_jaw_R` | 260 x 290 x 297 | 1807 g |
-| Face, driver side | `rex_cheek_L` | 271 x 297 x 290 | 735 g |
-| Face, passenger side | `rex_cheek_R` | 261 x 276 x 284 | 651 g |
-| Top band inner, driver side | `rex_deck_in_L` | 106 x 125 x 290 | 286 g |
-| Top band inner, passenger side | `rex_deck_in_R` | 67 x 78 x 284 | 175 g |
-| Top band outer, driver side | `rex_deck_out_L` | 116 x 116 x 286 | 401 g |
-| Top band outer, passenger side | `rex_deck_out_R` | 31 x 98 x 294 | 168 g |
+| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 74 | 480 g |
+| Corner, driver side (speaker box, 17.9 L) | `rex_jaw_L` | 300 x 305 x 294 | 2484 g |
+| Corner, passenger side (speaker box, 12.1 L) | `rex_jaw_R` | 260 x 290 x 296 | 1804 g |
+| Face, driver side | `rex_cheek_L` | 271 x 297 x 290 | 746 g |
+| Face, passenger side | `rex_cheek_R` | 270 x 276 x 284 | 677 g |
+| Top band inner, driver side | `rex_deck_in_L` | 110 x 134 x 290 | 299 g |
+| Top band inner, passenger side | `rex_deck_in_R` | 88 x 87 x 284 | 192 g |
+| Top band outer, driver side | `rex_deck_out_L` | 116 x 115 x 286 | 400 g |
+| Top band outer, passenger side | `rex_deck_out_R` | 31 x 97 x 293 | 168 g |
 | Screen clamp plate | `rex_screen_clamp` | 282 x 208 x 4 | 113 g |
 | Grille plates | `rex_grille_L`, `rex_grille_R` | 236 across | 163 g each |
 | Spikes | `teeth/tooth_top_*` | 21 to 77 long | 136 g the lot |
@@ -99,7 +102,7 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
   in the 273 x 192 frame (GUESS, to be measured on the screen).
 - Every skin piece has a `_stitch` file: its red piping, in place, to print as the second colour.
 - Each spike has a 9 mm root that glues into its joint.
-- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.0 kg at 4 mm. The driver's corner is 300 mm deep, right on the printer's 300 mm limit: check it in Bambu Studio before anything else.
+- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.2 kg at 4 mm. The driver's corner is 300 mm deep, right on the printer's 300 mm limit: check it in Bambu Studio before anything else.
 - Joints: 4 mm flanges inside each cut with M5 bolt holes (61 in all). Bolts that go into a
   speaker box need a dab of sealant.
 - Print joints you can see: a hairline across the upper face (lower on the driver's side; at the passenger corner it runs up the foot of the top band), one above and below the screen, and one round the screen surround, about 20 mm outside the red piping. They are tight butt joints, to be filled if wanted.
