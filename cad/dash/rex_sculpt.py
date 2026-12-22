@@ -43,7 +43,7 @@ SCR_TILT = 14.0                                        # deg, glass faces up
 SPK_Y, SPK_Z, SPK_X = 912.0, 396.0, 384.0
 BULGE_D = 40.0       # the driver's side of the face swells this far towards the driver (the reference's depth; Sam, 22 Dec: the full 40 mm). The speaker moves out with it
 SPK_Y_PASS = 950.0
-SPK_Z_PASS = 434.0   # traced from the reference: in and up, the ring almost touches the curl
+SPK_Z_PASS = 426.0   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
 SPK_UP, SPK_IN = 6.0, 6.0                             # deg, fires up and in at the seats
@@ -137,7 +137,8 @@ HOOD_HUMP = 14.0         # the face top rises this much behind the screen: the s
 
 def hump(z):
     """How much higher the face top is at z: full behind the screen, gone 80 mm either side of the surround."""
-    return HOOD_HUMP * (1.0 - sstep(150.0, 215.0, np.abs(z - 50.0)))
+    a = np.asarray(z, float) - 50.0
+    return HOOD_HUMP * (1.0 - np.where(a > 0, sstep(215.0, 300.0, a), sstep(150.0, 215.0, -a)))
 
 
 SHOULDER_Y = 1076.0      # top of the face. The top band stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
@@ -232,7 +233,7 @@ def screen_opening(u, v):
     return rbox2(u, v, PICTURE[0] / 2 + 1.5, PICTURE[1] / 2 + 1.5, 7.0) - np.maximum(rag, 0.0)
 
 
-LIP_U, LIP_V = (-133.0, 120.0), (-80.0, 92.0)     # the recess mouth hugs the picture (checker, 21 Dec: the old one was 16-38 mm too big)
+LIP_U, LIP_V = (-126.0, 120.0), (-80.0, 92.0)     # the recess mouth hugs the picture (checker, 21 Dec: the old one was 16-38 mm too big)
 
 
 def lip_outline(u, v):
@@ -255,18 +256,18 @@ def pod_cut_outline(u, v):
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
-            (-275, 905), (-208, 945), (-156, 975), (-133, 1010), (-133, 1072), (-126, 1089), (-108, 1095),
-            (95, 1095), (113, 1089), (120, 1072), (120, 1012), (134, 985), (185, 966), (228, 952), (242, 930),
-            (236, 904), (197, 880), (130, 866), (40, 848), (-40, 834), (-110, 826)]
+            (-275, 905), (-208, 945), (-156, 975), (-126, 1010), (-126, 1072), (-119, 1089), (-108, 1095),
+            (95, 1095), (113, 1089), (120, 1072), (120, 1012), (124, 988), (175, 970), (218, 956), (232, 934),
+            (226, 908), (187, 884), (130, 871), (40, 853), (-40, 839), (-110, 831)]
 # top of the lower roll: black seam (no red) as far as the middle of the screen, then red, waving left
 # until it runs into LINE_RIM beside the driver's speaker
-LINE_ROLL = [(130, 866), (90, 872), (46, 874), (-28, 876), (-67, 886), (-100, 893), (-150, 890), (-200, 876), (-260, 848),
+LINE_ROLL = [(130, 871), (90, 877), (46, 879), (-28, 881), (-67, 889), (-100, 893), (-150, 890), (-200, 876), (-260, 848),
              (-300, 818), (-335, 790)]
 _TREES = {}
 # the padded lobe under the screen: bounded by the screen's bottom edge above and the red line (curl,
 # then the line running back under the screen) below
-LOBE_POLY = [(-185, 940), (-140, 930), (118, 930), (140, 975), (185, 966), (228, 952), (242, 930), (236, 904),
-             (197, 880), (130, 866), (40, 848), (-40, 834), (-110, 826), (-178, 850)]
+LOBE_POLY = [(-185, 940), (-140, 930), (118, 930), (130, 978), (175, 970), (218, 956), (232, 934), (226, 908),
+             (187, 884), (130, 871), (40, 853), (-40, 839), (-110, 831), (-178, 850)]
 LOBE_PROUD = 26.0
 LOBE_V = [-260.0, -192.0, -172.0, -152.0, -134.0, -116.0, -93.0, -72.0, -60.0]      # mm along the glass, below the screen centre
 LOBE_H = [-60.0, -30.0, -14.0, 0.0, 8.0, 12.0, 9.0, 5.0, 2.0]                    # mm in front of the glass plane there
@@ -320,7 +321,7 @@ def lip_lines(z, bot):
     up = np.interp(z - SCR_OFF, R[:, 0], R[:, 1])
     # the line stays where the reference has it: the middle of the bottom edge was raised 14 mm (22 Dec), the line was not
     lift = 14.0 * np.where(z < 0, 1.0 - sstep(-70.0, -340.0, z), 1.0 - sstep(150.0, 284.0, z))
-    lo = bot - lift + 30.0 - 8.0 * sstep(-110.0, -340.0, z)
+    lo = bot - lift + 34.7 - 8.0 * sstep(-110.0, -340.0, z)
     return up, lo
 
 
@@ -613,6 +614,13 @@ def build_field(vox=1.25, scales=True, log=print):
     for k in range(0, len(zs), step):
         X, Y, Z = np.meshgrid(xs, ys, zs[k:k + step], indexing="ij")
         D[:, :, k:k + step], M[:, :, k:k + step], ST[:, :, k:k + step] = field(X, Y, Z)
+    # The piping lines are set out in the (z, y) view, so where the face turns side-on (the wall beside the screen
+    # frame) a line smeared into a wide red ribbon. Thin it there so the piping stays one width on the surface.
+    for k in range(0, len(zs), step):
+        c = np.clip(np.abs(np.gradient(D[:, :, k:k + step], vox, axis=0)), 0.3, 1.0)
+        s_ = ST[:, :, k:k + step]
+        pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0)                       # leaves the red cap (-5) alone
+        ST[:, :, k:k + step] = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
     log(f"field {D.shape} {time.time() - t0:.0f}s")
     org = np.array([x0, y0, z0])
     if scales:
