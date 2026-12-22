@@ -46,7 +46,7 @@ SPK_Y_PASS = 950.0
 SPK_Z_PASS = 434.0   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
-SPK_UP, SPK_IN = 6.0, 6.0                             # deg, fires up and in at the seats
+SPK_UP, SPK_IN = 13.0, 6.0                            # deg, fires up and in at the seats
 SPK_FRAME_R = 115.0
 
 BEZEL_T = 6.0                                          # GUESS: thickness of the screen's front flange
@@ -233,7 +233,7 @@ def screen_opening(u, v):
     return rbox2(u, v, PICTURE[0] / 2 + 1.5, PICTURE[1] / 2 + 1.5, 7.0) - np.maximum(rag, 0.0)
 
 
-LIP_U, LIP_V = (-129.5, 120.0), (-80.0, 92.0)     # the recess mouth hugs the picture (checker, 21 Dec: the old one was 16-38 mm too big)
+LIP_U, LIP_V = (-131.5, 120.0), (-80.0, 92.0)     # the recess mouth hugs the picture (checker, 21 Dec: the old one was 16-38 mm too big)
 
 
 def lip_outline(u, v):
@@ -256,8 +256,8 @@ def pod_cut_outline(u, v):
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
-            (-275, 905), (-208, 945), (-156, 975), (-129.5, 1010), (-129.5, 1072), (-122.5, 1089), (-108, 1095),
-            (95, 1095), (110, 1089), (117, 1072), (117, 1012), (120, 991), (168, 974), (211, 960), (225, 938),
+            (-275, 905), (-208, 945), (-156, 975), (-131.5, 1010), (-131.5, 1072), (-124.5, 1089), (-108, 1095),
+            (95, 1095), (113, 1089), (120, 1072), (120, 1012), (120, 991), (168, 974), (211, 960), (225, 938),
             (219, 912), (180, 888), (130, 871), (40, 853), (-40, 839), (-110, 831)]
 # top of the lower roll: black seam (no red) as far as the middle of the screen, then red, waving left
 # until it runs into LINE_RIM beside the driver's speaker
@@ -321,7 +321,7 @@ def lip_lines(z, bot):
     up = np.interp(z - SCR_OFF, R[:, 0], R[:, 1])
     # the line stays where the reference has it: the middle of the bottom edge was raised 14 mm (22 Dec), the line was not
     lift = 14.0 * np.where(z < 0, 1.0 - sstep(-70.0, -340.0, z), 1.0 - sstep(150.0, 284.0, z))
-    lo = bot - lift + 37.3 - 8.0 * sstep(-110.0, -340.0, z)
+    lo = bot - lift + 34.7 - 8.0 * sstep(-110.0, -340.0, z)
     return up, lo
 
 
@@ -412,7 +412,7 @@ def field(x, y, z):
     # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
     # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
     uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
-    brow = -smin(-rbox2(v - 91.0, w - 6.0, 14.0, 17.0, 13.0), -(np.abs(u - uc) - uh), 16.0)     # a clear rounded rim, with a dip behind it before the scute band (the reference)
+    brow = -smin(-rbox2(v - 91.0, w - 6.0, 14.0, 17.0, 13.0), -np.maximum(u - uc - (uh + 28.0), uc - uh - u), 16.0)     # a clear rounded rim, with a dip behind it before the scute band (the reference)
     brow = np.maximum(brow, (0.6 * (v - 85.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
     d = smin(d, brow, 18.0)
     d = -smin(-d, -(y - (DECK_TOP + UPSTAND + 1.0 + 80.0 * (x > DECK_X1 - 3.0))), 16.0)      # the brow never tops the band either
