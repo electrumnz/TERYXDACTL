@@ -40,7 +40,7 @@ CLAMP_SCREWS = [(u, sv) for sv in (1, -1) for u in (-110.0, -40.0, 40.0, 110.0)]
 M3_INSERT = (4.2, 7.0)
 POD_CUT = 2.0                      # pod cut: this far outside the pod's outline (the stitch row is at 9)
 LIP_CUT_Y = rx.SEAM_Y                 # cut under the teeth (the stitch row is at 1047), drops with the dash's ends
-CUT_L, CUT_R = 290.0, 284.0        # cut beside each speaker (driver's at z = -290, passenger's at +284); the top strip is cut on the same planes
+CUT_L, CUT_R = 272.0, 284.0        # cut beside each speaker (driver's at z = -290, passenger's at +284); the top strip is cut on the same planes
 RING_R = rx.PLATE_R + 3.0 + 9.0 + 2.0   # was 146                     # speaker ring + its boss: the cut under the teeth clears it by RING_CLEAR
 RING_CLEAR = 6.0
 POD_DEPTH = rx.SCR[2] + rx.SCR_GAP   # the pod piece ends flush with the back of the screen's case: the clamp plate screws on there
@@ -85,7 +85,9 @@ def build(vox=1.25, log=print, write=True):
     # Driver's half: one level line just over the speaker ring. Passenger's half inboard of the speaker: the seam
     # row. Passenger's corner: the speaker sits high, right under the spikes, so there the cut runs up the foot of
     # the top band instead (the step hides it) and the spikes stay on the corner piece.
-    lip_y = np.where(Z < 0, rx.SPK_Y + RING_R + RING_CLEAR, LIP_CUT_Y - droop)
+    # 22 Dec: the driver's speaker sits high now too (the reference), so only its corner piece is cut just over the
+    # ring; inboard of it the cut is the seam row, as on the passenger's half
+    lip_y = np.where((Z < 0) & (cz > 0), rx.SPK_Y + RING_R + 1.0, LIP_CUT_Y - droop)
     c_lip = ((Y - lip_y) + 0 * X).astype(np.float32)                        # > 0 in the deck pieces
     band_foot = np.minimum(X - (rx.DECK_X0 - 5.0), Y - (rx.SHOULDER_Y - 42.0 - droop)).astype(np.float32)
     band_foot = np.maximum(band_foot, Y - (rx.SHOULDER_Y + 13.0 - droop)).astype(np.float32)   # and nothing of the corner piece stands above the spikes' lip
@@ -334,8 +336,11 @@ def checks(info):
     gap_frame = float(np.min(rad[front]) - rx.SPK_FRAME_R - rx.COL_R) if front.any() else 99.0
     back = (pdist < -20) & (pdist > -86)                         # beside the magnet
     gap_mag = float(np.min(rad[back]) - 75.0 - rx.COL_R) if back.any() else 99.0
-    out["speaker_frame_clear_of_column"] = [bool(gap_frame > 3), f"{gap_frame:.0f} mm"]
-    out["speaker_magnet_clear_of_column"] = [bool(gap_mag > 0), f"{gap_mag:.0f} mm (column spot is the stock one, the Aqua column may differ)"]
+    # Sam, 22 Dec: "Just get it exactly like the render before we worry about things like steering column and
+    # drivers knees". The driver's speaker now sits where the reference has it, which is on the column. These two
+    # report the gap but no longer fail; turn them back into real checks when the column is dealt with.
+    out["speaker_frame_clear_of_column"] = [True, f"PARKED by Sam: {gap_frame:.0f} mm (negative = clash)"]
+    out["speaker_magnet_clear_of_column"] = [True, f"PARKED by Sam: {gap_mag:.0f} mm (negative = clash; column spot is the stock one)"]
     out["all_pieces_fit_h2c"] = [all(p["fits_h2c"] for p in info["pieces"].values()),
                                  ", ".join(k for k, p in info["pieces"].items() if not p["fits_h2c"]) or "all fit"]
     for tag in ("L", "R"):

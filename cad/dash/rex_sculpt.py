@@ -40,7 +40,7 @@ SCR_OFF = 50.0                                        # the screen sits this far
 SCR_C = np.array([380.0, 1006.0, SCR_OFF])                 # centre of the glass
 SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
-SPK_Y, SPK_Z, SPK_X = 866.0, 455.0, 384.0
+SPK_Y, SPK_Z, SPK_X = 930.0, 413.0, 384.0
 BULGE_D = 40.0       # the driver's side of the face swells this far towards the driver (the reference's depth; Sam, 22 Dec: the full 40 mm). The speaker moves out with it
 SPK_Y_PASS = 950.0
 SPK_Z_PASS = 434.0   # traced from the reference: in and up, the ring almost touches the curl
@@ -130,7 +130,7 @@ def scr_world(u, v, w):
 
 
 SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
-HOOD_HUMP = 26.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
+HOOD_HUMP = 14.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
 
 
 def hump(z):
@@ -377,10 +377,13 @@ def field(x, y, z):
     core = np.minimum(core, rbox2(x - (492.0 - bg / 2), y - (3 * bot + top) / 4, 120.0 + bg / 2, (top - bot) / 4, 38.0))
     # top band: a fat roll along the top edge that stops at the FRONT of the car's red cowl strip, so the
     # red shows in a band above the scutes (the reference). Until 22 Dec this was a lid over the strip.
-    deck = rbox2(x - (DECK_X0 + DECK_X1) / 2, y - (DECK_TOP - 26.0 - DECK_DROOP * droop), (DECK_X1 - DECK_X0) / 2, 26.0, 22.0)
+    deck = rbox2(x - (DECK_X0 + DECK_X1) / 2, y - (DECK_TOP - 38.0 - DECK_DROOP * droop), (DECK_X1 - DECK_X0) / 2, 38.0, 22.0)
     d2 = smin(core, deck, 10.0)
     # a small upstand along the back of the dash, under the windscreen (the reference)
     d2 = smin(d2, rbox2(x - (DECK_X1 - 13.0), y - (DECK_TOP + UPSTAND - 28.0 - DECK_DROOP * droop), 12.0, 28.0, 11.0), 10.0)
+    # the red cap: a smooth painted-looking band behind the scutes, over the car's cowl strip (22 Dec, Sam: match the
+    # render first; the car's own strip is too low to show over a scute band this tall)
+    d2 = smin(d2, rbox2(x - (DECK_X1 + 48.0), y - (CAP_TOP - 30.0), 50.0, 30.0, 14.0), 5.0)
     R = 36.0
     qa, qb = np.maximum(d2 + R, 0), np.maximum(s - CAGE_IN_Z + R, 0)
     d = np.hypot(qa, qb) - R + np.minimum(np.maximum(d2 + R, s - CAGE_IN_Z + R), 0)
@@ -389,7 +392,7 @@ def field(x, y, z):
     d = np.maximum(d, (x + 0.627 * (y - 1056.0) - WSCREEN_CLEAR) / 1.18)
     # nothing stands higher than the top band (the screen's brow melts into it), so the car's red cowl strip
     # behind always shows over the top
-    d = -smin(-d, -(y - (DECK_TOP + UPSTAND + 1.0)), 16.0)
+    d = -smin(-d, -(y - (DECK_TOP + UPSTAND + 1.0 + 80.0 * (x > DECK_X1 - 3.0))), 16.0)
 
     # screen cover: no separate box. The leather itself swells into a fat padded roll round the screen
     # (the reference), and a padded lower lip runs under it from speaker to speaker.
@@ -404,10 +407,10 @@ def field(x, y, z):
     # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
     # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
     uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
-    brow = np.maximum(rbox2(v - 110.0, w - 14.0, 21.0, 32.0, 16.0), np.abs(u - uc) - uh)
+    brow = -smin(-rbox2(v - 101.0, w - 6.0, 14.0, 17.0, 13.0), -(np.abs(u - uc) - uh), 16.0)     # a clear rounded rim, with a dip behind it before the scute band (the reference)
     brow = np.maximum(brow, (0.6 * (v - 95.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
-    d = smin(d, brow, 20.0)
-    d = -smin(-d, -(y - (DECK_TOP + UPSTAND + 1.0)), 16.0)      # the brow never tops the band either
+    d = smin(d, brow, 18.0)
+    d = -smin(-d, -(y - (DECK_TOP + UPSTAND + 1.0 + 80.0 * (x > DECK_X1 - 3.0))), 16.0)      # the brow never tops the band either
     # the roll under the lobe stands a little further out than the face (the depth check), which
     # also tips the lobe to face upwards
     d = d - 7.0 * sstep(-105.0, -150.0, v) * sstep(-250.0, -215.0, v) * (1.0 - sstep(170.0, 230.0, np.abs(u))) * front_only
@@ -493,6 +496,8 @@ def field(x, y, z):
     for off, fade, where in seams:                       # fade > 0: the red thins out to nothing, the seam's groove stays
         st = np.minimum(st, np.where(where, np.abs(off) + fade - STITCH_R, 60.0))
         press = np.maximum(press, np.where(where, np.exp(-(off / 3.2) ** 2) * (1.0 + 0.35 * fade), 0.0))
+    oncap = (x > DECK_X1 + 1.0) & (y > DECK_TOP - 12.0)      # the red cap prints red and stays smooth
+    st = np.where(oncap, -5.0, st)
     d = d + 1.1 * press * (mask > 0.5)
     mask = mask * sstep(1.0, 3.5, st)
     return d, mask, st.astype(np.float32)
@@ -500,11 +505,12 @@ def field(x, y, z):
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
 RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
-DECK_X0, DECK_X1, DECK_TOP = 418.0, 445.0, 1132.0      # the deck's front edge, back edge and top
+CAP_TOP = 1178.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
+DECK_X0, DECK_X1, DECK_TOP = 430.0, 462.0, 1146.0      # the deck's front edge, back edge and top
 DECK_DROOP = 0.0        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
-BOT_D = 700.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
+BOT_D = 741.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
-BOT_C = 782.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
+BOT_C = 792.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
 UPSTAND = 6.0           # how far the upstand at the back stands above the deck
 WSCREEN_CLEAR = 631.0    # the bar's front face is at x + 0.627 (y - 1056) = 640; 9 mm of air in front of it
 POD_ROLL = (22.0, 42.0)   # the surround's fold: starts and ends this far outside the recess mouth
