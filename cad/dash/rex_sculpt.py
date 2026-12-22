@@ -440,11 +440,11 @@ def field(x, y, z):
     PL = _bl(20.0, sstep(-105.0, -165.0, u) * (1.0 - sstep(-260.0, -380.0, u)) * sstep(-150.0, -40.0, v) * (1.0 - sstep(40.0, 85.0, v)))      # gone by the screen's bottom edge: it left a flat tab below the pad (checker, e493e15)
     # passenger side: the frame is lower there and the face beside it comes up to meet it, all the way up (the
     # mirror of Sam's first mark; checker's step scan, 3aa8450)
-    PR = _bl(9.0 + 5.0 * sstep(-80.0, -20.0, v), sstep(40.0, 120.0, u) * (1.0 - sstep(290.0, 360.0, u)) * sstep(-205.0, -150.0, v) * (1.0 - sstep(40.0, 85.0, v)))
+    PR = _bl(9.0 + 5.0 * sstep(-80.0, -20.0, v), sstep(40.0, 120.0, u) * (1.0 - sstep(290.0, 360.0, u)) * sstep(-205.0, -150.0, v) * (1.0 - sstep(62.0, 104.0, v)))
     PC = _bl(hp, sstep(-260.0, -20.0, u) * (1.0 - sstep(190.0, 250.0, u)))
     PP = smax(smax(PL, PR, 10.0), PC, 10.0)
     PP = _bl(PP, sstep(-4.0, 14.0, lip_outline(u, v)))                    # never over the screen's scoop
-    pad = np.maximum(np.maximum(-(w + PP), w - 80.0), np.maximum(np.maximum(y - (top - 6.0), -(v + 235.0)), bot + 10.0 - y))
+    pad = np.maximum(np.maximum(-(w + PP), w - 80.0), np.maximum(np.maximum(y - (top - 3.0), -(v + 235.0)), bot + 10.0 - y))
     pad = np.where(PP > -50.0, pad, 1e3)          # no ghost sheet where the blanket is switched off (the soft union would puff the whole dash up a few mm)
     d = smin(d, pad, 16.0)
     # the ear beside the curl keeps a lower, round-backed swell
