@@ -268,7 +268,7 @@ _TREES = {}
 LOBE_POLY = [(-185, 940), (-140, 930), (118, 930), (140, 975), (185, 966), (228, 952), (242, 930), (236, 904),
              (197, 880), (130, 866), (40, 848), (-40, 834), (-110, 826), (-178, 850)]
 LOBE_PROUD = 26.0
-LOBE_V = [-260.0, -200.0, -180.0, -160.0, -140.0, -120.0, -95.0, -72.0, -60.0]      # mm along the glass, below the screen centre
+LOBE_V = [-260.0, -192.0, -172.0, -152.0, -134.0, -116.0, -93.0, -72.0, -60.0]      # mm along the glass, below the screen centre
 LOBE_H = [-60.0, -30.0, -14.0, 0.0, 8.0, 12.0, 9.0, 5.0, 2.0]                    # mm in front of the glass plane there
 
 
@@ -437,8 +437,8 @@ def field(x, y, z):
     # runs on into the curl. Everything fades out, nothing ends in a wall.
     def _bl(val, m):
         return val * m - 60.0 * (1.0 - m)
-    PL = _bl(20.0, sstep(-105.0, -165.0, u) * (1.0 - sstep(-260.0, -380.0, u)) * sstep(-175.0, -120.0, v) * (1.0 - sstep(40.0, 85.0, v)))
-    PR = _bl(9.0, sstep(110.0, 170.0, u) * (1.0 - sstep(225.0, 345.0, u)) * sstep(-185.0, -150.0, v) * (1.0 - sstep(-30.0, 20.0, v)))
+    PL = _bl(20.0, sstep(-105.0, -165.0, u) * (1.0 - sstep(-260.0, -380.0, u)) * sstep(-150.0, -40.0, v) * (1.0 - sstep(40.0, 85.0, v)))      # gone by the screen's bottom edge: it left a flat tab below the pad (checker, e493e15)
+    PR = _bl(9.0, sstep(110.0, 170.0, u) * (1.0 - sstep(225.0, 345.0, u)) * sstep(-232.0, -160.0, v) * (1.0 - sstep(-30.0, 20.0, v)))
     PC = _bl(hp, sstep(-260.0, -20.0, u) * (1.0 - sstep(190.0, 250.0, u)))
     PP = smax(smax(PL, PR, 10.0), PC, 10.0)
     PP = _bl(PP, sstep(-4.0, 14.0, lip_outline(u, v)))                    # never over the screen's scoop
@@ -536,7 +536,7 @@ def field(x, y, z):
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
 RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
 CAP_TOP = 1171.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
-DECK_X0, DECK_X1, DECK_TOP = 430.0, 462.0, 1134.0      # the deck's front edge, back edge and top
+DECK_X0, DECK_X1, DECK_TOP = 430.0, 462.0, 1140.0      # the deck's front edge, back edge and top
 DECK_DROOP = 0.0        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
 BOT_D = 741.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
