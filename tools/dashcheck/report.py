@@ -74,6 +74,13 @@ def main():
               "| zone | photo mm in front of glass | model | model - photo | angle off | photo faces | model faces |", "|---|---|---|---|---|---|---|"]
         for k, v in dd["zones"].items():
             L.append(f"| {k} | {v['photo_mm']} | {v['model_mm']} | {v['model_minus_photo_mm']:+d} | {v['angle_off_deg']} deg | {v.get('photo_faces','')} | {v.get('model_faces','')} |")
+    stp = os.path.join(out, "steps.json")
+    if os.path.exists(stp):
+        sj = json.load(open(stp))
+        L += ["", f"## Hard steps the photo doesn't have (steps.py, over {sj['step_mm']:.0f} mm across {sj['gap_px']} px; 14_steps.jpg)", "",
+              "| # | step mm | where (photo px box) | model proud mm | photo proud mm |", "|---|---|---|---|---|"]
+        for k, c in enumerate(sj["clusters"][:12], 1):
+            L.append(f"| {k} | {c['biggest_step_mm']:.0f} | {c['box_px']} | {c['model_proud_mm']} | {c['photo_proud_mm']} |")
     cl = os.path.join(out, "clash.json")
     if os.path.exists(cl):
         L += ["", "## Car parts inside the dash (clash.py)", "", "| part | points in or within 2.5 mm of the printed pieces (which) | in the 4 mm skin of the solid sculpt | in its hollow | deepest mm |", "|---|---|---|---|---|"]
