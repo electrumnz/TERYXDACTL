@@ -59,7 +59,7 @@ drivers knees". So, for now, on purpose:
   3 to 10 mm (a second round took the driver's side of the rim back halfway and the curl a little further; moving
   the passenger speaker did not help its ring line, so it is back at `SPK_Z_PASS` 434; the checker's ring fit then showed only the plate's tilt was off, and
   that a higher `SPK_UP` made it worse, so it is -4 like the driver's, which matched; the plate then moved 8 mm towards
-  the screen, `SPK_Z_PASS` 426, `SPK_Y_PASS` 952.5); a raise of the frame's passenger edge was tried and undone (the
+  the screen, `SPK_Z_PASS` 421.5, `SPK_Y_PASS` 952.5; the band just outside the passenger rim line is 8 mm lower from 1 to 13 mm outside the piping; the brow's end follows the checker's cut of the reference: full height to 145 mm across, rolled back by 182); a raise of the frame's passenger edge was tried and undone (the
   checker's probe had read the piping, not the crest); the brow runs 28 mm further on the
   passenger side, 10 mm more proud, rolling back over its last 35 mm, and the roll is 16 mm wider in the
   frame's top-right corner so that corner is square, not rounded off early; `hump()` keeps the face top up
@@ -118,15 +118,15 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 
 | Piece | File | Size (mm) | Weight (ASA) |
 |---|---|---|---|
-| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 72 | 423 g |
+| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 71 | 421 g |
 | Corner, driver side (speaker box, 20.1 L) | `rex_jaw_L` | 297 x 305 x 321 | 2541 g |
-| Corner, passenger side (speaker box, 12.0 L) | `rex_jaw_R` | 279 x 291 x 296 | 2022 g |
+| Corner, passenger side (speaker box, 12.0 L) | `rex_jaw_R` | 278 x 291 x 297 | 2024 g |
 | Face, driver side | `rex_cheek_L` | 265 x 298 x 256 | 695 g |
-| Face, passenger side | `rex_cheek_R` | 268 x 266 x 284 | 653 g |
+| Face, passenger side | `rex_cheek_R` | 268 x 266 x 284 | 654 g |
 | Top band inner, driver side | `rex_deck_in_L` | 201 x 119 x 256 | 384 g |
-| Top band inner, passenger side | `rex_deck_in_R` | 194 x 119 x 284 | 387 g |
-| Top band outer, driver side | `rex_deck_out_L` | 204 x 124 x 317 | 522 g |
-| Top band outer, passenger side | `rex_deck_out_R` | 137 x 147 x 292 | 359 g |
+| Top band inner, passenger side | `rex_deck_in_R` | 194 x 119 x 284 | 388 g |
+| Top band outer, driver side | `rex_deck_out_L` | 204 x 124 x 317 | 521 g |
+| Top band outer, passenger side | `rex_deck_out_R` | 137 x 147 x 293 | 359 g |
 | Screen clamp plate | `rex_screen_clamp` | 282 x 208 x 4 | 113 g |
 | Grille plates | `rex_grille_L`, `rex_grille_R` | 236 across | 163 g each |
 | Spikes | `teeth/tooth_top_*` | 21 to 77 long | 136 g the lot |
