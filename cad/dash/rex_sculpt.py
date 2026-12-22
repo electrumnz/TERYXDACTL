@@ -407,7 +407,7 @@ def field(x, y, z):
     # then a rounded fold down to the face that ends about 50 mm out, as the reference's roll does.
     front_only = 1.0 - sstep(90.0, 130.0, w)
     q = lip_outline(u, v) - 16.0 * sstep(40.0, 90.0, v) - 13.0 * sstep(-60.0, -140.0, u) - 6.0 * sstep(60.0, 125.0, u)   # the roll is wider above the screen and on the driver's side (the reference)
-    d = d - POD_PROUD * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only * (1.0 - sstep(DECK_X0 - 12.0, DECK_X0 + 2.0, x))    # the pad stops at the scute band: it used to swell the band and the red cap behind the screen into a slab
+    d = d - POD_PROUD * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only * (1.0 - sstep(DECK_X0 - 12.0, DECK_X0 + 2.0, x)) * (1.0 - 0.5 * sstep(40.0, 130.0, u))    # the pad stops at the scute band: it used to swell the band and the red cap behind the screen into a slab
     # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
     # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
     uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
@@ -427,7 +427,7 @@ def field(x, y, z):
     # Now ONE soft pad, set out from the glass plane as the reference's depth map reads: a few mm proud at the
     # screen's bottom edge, 17 mm at about 65 mm under it, back to the glass plane 40 mm further down, then on
     # down into the face with a rounded fillet. No flat top, no dip and no undercut.
-    hp = np.interp(v - 22.0 * sstep(-20.0, 170.0, u), LOBE_V, LOBE_H)      # finishes higher towards the curl: it follows the S of the piping (checker, 9e4203c)
+    hp = np.interp(v - 8.0 * sstep(-20.0, 170.0, u), LOBE_V, LOBE_H)      # finishes higher towards the curl: it follows the S of the piping (checker, 9e4203c)
     # Sam, 22 Dec, two more marks: "why this harsh step out? not feathered like render?" (driver's side of the
     # screen pad) and "why this harsh step back" (passenger end of the pad under the screen). Same cause both
     # times: the face round the pad sat 20 to 30 mm too far back, so the pad read as a block stuck on. In the
@@ -438,7 +438,9 @@ def field(x, y, z):
     def _bl(val, m):
         return val * m - 60.0 * (1.0 - m)
     PL = _bl(20.0, sstep(-105.0, -165.0, u) * (1.0 - sstep(-260.0, -380.0, u)) * sstep(-150.0, -40.0, v) * (1.0 - sstep(40.0, 85.0, v)))      # gone by the screen's bottom edge: it left a flat tab below the pad (checker, e493e15)
-    PR = _bl(9.0, sstep(110.0, 170.0, u) * (1.0 - sstep(225.0, 345.0, u)) * sstep(-232.0, -160.0, v) * (1.0 - sstep(-30.0, 20.0, v)))
+    # passenger side: the frame is lower there and the face beside it comes up to meet it, all the way up (the
+    # mirror of Sam's first mark; checker's step scan, 3aa8450)
+    PR = _bl(9.0 + 5.0 * sstep(-80.0, -20.0, v), sstep(40.0, 120.0, u) * (1.0 - sstep(225.0, 345.0, u)) * sstep(-232.0, -160.0, v) * (1.0 - sstep(40.0, 85.0, v)))
     PC = _bl(hp, sstep(-260.0, -20.0, u) * (1.0 - sstep(190.0, 250.0, u)))
     PP = smax(smax(PL, PR, 10.0), PC, 10.0)
     PP = _bl(PP, sstep(-4.0, 14.0, lip_outline(u, v)))                    # never over the screen's scoop
