@@ -63,7 +63,9 @@ drivers knees". So, for now, on purpose:
   outside the piping). A dip cut beside the corner from the checker's depth numbers was tried first and made the
   edge read sharper, so it is not in. The checker then found the corner's top 15 mm low (thin beside the
   reference's fat roll), so the fade-back now starts at u 136 (34 mm over 136 to 182), the brow runs 14 mm further
-  to the passenger side with a 20 mm blend, and the roll down the passenger edge is 11 mm fuller.
+  to the passenger side with a 20 mm blend. (An 11 mm fuller roll down the passenger edge was tried and read 9 to
+  13 mm too proud lower down, so it is back at 6.) The corner's top run stands 12 mm further out again from u 70 to
+  120 (dropped by mistake in 4890a64), falling 46 mm over u 142 to 188.
 - red lines (checker's `lines_mm.py`, 22 Dec): the fuller surface had carried the lines forward, so the curl, the
   line under the screen, the roll's bottom line and the driver's side of the screen rim were moved by the measured
   3 to 10 mm (a second round took the driver's side of the rim back halfway and the curl a little further; moving
@@ -128,14 +130,14 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 
 | Piece | File | Size (mm) | Weight (ASA) |
 |---|---|---|---|
-| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 72 | 431 g |
+| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 72 | 434 g |
 | Corner, driver side (speaker box, 20.1 L) | `rex_jaw_L` | 297 x 305 x 323 | 2541 g |
-| Corner, passenger side (speaker box, 12.0 L) | `rex_jaw_R` | 278 x 292 x 297 | 2025 g |
-| Face, driver side | `rex_cheek_L` | 265 x 298 x 256 | 694 g |
-| Face, passenger side | `rex_cheek_R` | 268 x 267 x 284 | 656 g |
-| Top band inner, driver side | `rex_deck_in_L` | 201 x 119 x 256 | 383 g |
-| Top band inner, passenger side | `rex_deck_in_R` | 199 x 119 x 284 | 386 g |
-| Top band outer, driver side | `rex_deck_out_L` | 204 x 124 x 317 | 517 g |
+| Corner, passenger side (speaker box, 12.0 L) | `rex_jaw_R` | 279 x 291 x 297 | 2027 g |
+| Face, driver side | `rex_cheek_L` | 265 x 298 x 256 | 695 g |
+| Face, passenger side | `rex_cheek_R` | 268 x 266 x 284 | 657 g |
+| Top band inner, driver side | `rex_deck_in_L` | 201 x 119 x 256 | 382 g |
+| Top band inner, passenger side | `rex_deck_in_R` | 199 x 119 x 284 | 389 g |
+| Top band outer, driver side | `rex_deck_out_L` | 204 x 124 x 317 | 516 g |
 | Top band outer, passenger side | `rex_deck_out_R` | 142 x 147 x 293 | 356 g |
 | Screen clamp plate | `rex_screen_clamp` | 282 x 208 x 4 | 113 g |
 | Grille plates | `rex_grille_L`, `rex_grille_R` | 236 across | 163 g each |
