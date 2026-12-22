@@ -26,7 +26,7 @@ STOCK = {"Body_Dash", "Body_DashCubby", "Body_GaugePod", "Body_GaugeScreen", "Bo
 
 VIEWS = {
     "cab": ((-560, 1400, 0), (420, 985, 0), 20),
-    "driver": ((-330, 1250, -360), (400, 1000, 40), 22),
+    "driver": ((-320, 1310, -350), (410, 1005, 40), 22),
     "passenger34": ((-230, 1230, 520), (420, 985, -150), 22),
     "face": ((-140, 1150, 60), (400, 1050, 20), 24),            # close on the screen, brow and eyes
     "corner": ((-70, 1120, 200), (400, 960, 400), 26),          # passenger mouth corner: teeth + speaker
@@ -98,7 +98,7 @@ def reset(clay):
     sc.render.resolution_x, sc.render.resolution_y = 1600, 1000
     sc.view_settings.view_transform = "AgX"
     sc.view_settings.look = "AgX - Medium High Contrast"
-    sc.view_settings.exposure = -1.6 if clay else -1.3
+    sc.view_settings.exposure = -2.5 if clay else -1.3
     sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 90
     w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
     nt = w.node_tree
@@ -107,28 +107,28 @@ def reset(clay):
         sky.sky_type = "NISHITA"
     except Exception:
         pass
-    sky.sun_elevation = math.radians(38); sky.sun_rotation = math.radians(215)
+    sky.sun_elevation = math.radians(38); sky.sun_rotation = math.radians(float(os.environ.get("REX_SUN", 125)))
     nt.links.new(sky.outputs["Color"], nt.nodes["Background"].inputs["Color"])
-    nt.nodes["Background"].inputs["Strength"].default_value = 0.22
+    nt.nodes["Background"].inputs["Strength"].default_value = 0.3
 
     def area(name, loc, rot, energy, size, col=(1, 1, 1)):
         l = bpy.data.lights.new(name, "AREA"); l.energy = energy; l.size = size; l.color = col
         o = bpy.data.objects.new(name, l); sc.collection.objects.link(o)
         o.location = loc; o.rotation_euler = [math.radians(a) for a in rot]
     # soft key from over the driver's shoulder and a low rim from the passenger side: black armour needs highlights
-    area("key", (-0.75, 0.55, 1.75), (0, -62, -28), 150, 1.1)
-    area("rim", (-0.1, -0.95, 1.25), (0, -78, 70), 120, 0.7, (1.0, 0.93, 0.85))
-    area("under", (-0.2, 0.0, 0.75), (0, -120, 0), 30, 0.9)
+    area("key", (-0.75, 0.55, 1.75), (0, -62, -28), 85, 1.0)
+    area("rim", (-0.1, -0.95, 1.25), (0, -78, 70), 18, 0.9, (1.0, 0.93, 0.85))
+    area("under", (-0.2, 0.0, 0.75), (0, -120, 0), 8, 0.9)
     # ground
     g = mesh_obj("ground", np.array([[-9e3, 0, -9e3], [9e3, 0, -9e3], [9e3, 0, 9e3], [-9e3, 0, 9e3]], float),
-                 np.array([[0, 2, 1], [0, 3, 2]]), mat("ground", (0.20, 0.17, 0.13), 0.9), False)
+                 np.array([[0, 2, 1], [0, 3, 2]]), mat("ground", (0.10, 0.13, 0.04), 0.9), False)
     return sc
 
 
 def load_vehicle():
     bpy.ops.import_scene.gltf(filepath=GLB)
     for ob in list(bpy.data.objects):
-        if ob.type == "MESH" and ob.name.split(".")[0] in STOCK:
+        if ob.type == "MESH" and (ob.name.split(".")[0] in STOCK or ob.name.startswith("Body_WindscreenGlass")):
             bpy.data.objects.remove(ob)
 
 
@@ -147,13 +147,13 @@ def build(clay):
         mats["red"] = mat("clay_red", (0.6, 0.12, 0.1), 0.5); mats["cloth"] = mats["red"]; mats["thread"] = mats["red"]
         load_vehicle()
     else:
-        mats = dict(black=mat("leather_black", (0.010, 0.010, 0.011), 0.36, coat=0.15),
-                    thread=mat("thread_red", (0.62, 0.02, 0.015), 0.55),
-                    red=mat("asa_red", (0.55, 0.012, 0.01), 0.36, coat=0.3),
+        mats = dict(black=mat("leather_black", (0.012, 0.012, 0.013), 0.5),
+                    thread=mat("thread_red", (0.36, 0.012, 0.01), 0.42),
+                    red=mat("asa_red", (0.36, 0.008, 0.008), 0.3, coat=0.3),
                     eye=mat("eye_red", (0.75, 0.03, 0.01), 0.15, emit=((1.0, 0.08, 0.02), 0.6), coat=1.0),
                     black_gloss=mat("gloss", (0.004, 0.004, 0.004), 0.1),
                     plate=mat("plate", (0.012, 0.012, 0.013), 0.5),
-                    cloth=mat("cloth", (0.5, 0.01, 0.01), 0.9))
+                    cloth=mat("cloth", (0.28, 0.008, 0.008), 0.9))
         load_vehicle()
     V, F = read_ply(os.path.join(OUT, "rex_body.ply"))
     mesh_obj("rex_body", V, F, mats["black"])
@@ -168,6 +168,9 @@ def build(clay):
         plate, cloth, R, c = grille(side)
         mf_obj("grille", plate, mats["plate"], R, c)
         mf_obj("cloth", cloth, mats["cloth"], R, c)
+    from rex_wheel import cap
+    body, Rc, cc = cap()
+    mf_obj("wheel_cap", body, mats["plate"], Rc, cc)
     # screen
     w, h, dp = rx.SCR
     scr = mf.Manifold.cube([w, h, dp], center=True).translate([0, 0, dp / 2])
