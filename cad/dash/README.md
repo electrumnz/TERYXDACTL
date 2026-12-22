@@ -60,7 +60,9 @@ drivers knees". So, for now, on purpose:
   face up to about 20 mm right beside the frame and the face from the pad to the passenger ring to about 9 mm,
   with long fades at every end. The driver's-side swell is gone by the screen's bottom edge (at e493e15 it
   carried on below the pad as a flat tab: the checker caught it). On the passenger side the frame itself is half as proud
-  and the face beside it comes up to about 14 mm, all the way up (the checker's step scan, 3aa8450). The blanket is switched fully off outside its area: a soft union with a sheet
+  and the face beside it comes up to about 14 mm, all the way up (the checker's step scan, 3aa8450). The frame keeps
+  its full height at the piping and at its top corner: lowering it there opened a gap in the flap over the
+  screen's own frame (checker, 1e861be). The blanket is switched fully off outside its area: a soft union with a sheet
   that is merely 'far away' puffs the whole dash up a few mm (seen as the bounds growing to z -592).
 
 **Depth check** (Sam's idea, 21 Dec): the reference was run through a depth model (MoGe on fal) that gives a
@@ -105,15 +107,15 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
 
 | Piece | File | Size (mm) | Weight (ASA) |
 |---|---|---|---|
-| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 72 | 392 g |
-| Corner, driver side (speaker box, 20.1 L) | `rex_jaw_L` | 297 x 305 x 321 | 2541 g |
-| Corner, passenger side (speaker box, 12.2 L) | `rex_jaw_R` | 279 x 291 x 297 | 1896 g |
+| Screen surround (pulls out with the screen in it) | `rex_pod` | 278 x 204 x 71 | 412 g |
+| Corner, driver side (speaker box, 20.1 L) | `rex_jaw_L` | 297 x 305 x 321 | 2540 g |
+| Corner, passenger side (speaker box, 12.2 L) | `rex_jaw_R` | 279 x 291 x 296 | 1937 g |
 | Face, driver side | `rex_cheek_L` | 265 x 298 x 256 | 695 g |
-| Face, passenger side | `rex_cheek_R` | 270 x 266 x 284 | 666 g |
-| Top band inner, driver side | `rex_deck_in_L` | 202 x 119 x 256 | 383 g |
-| Top band inner, passenger side | `rex_deck_in_R` | 194 x 119 x 284 | 380 g |
+| Face, passenger side | `rex_cheek_R` | 267 x 267 x 284 | 661 g |
+| Top band inner, driver side | `rex_deck_in_L` | 201 x 119 x 256 | 384 g |
+| Top band inner, passenger side | `rex_deck_in_R` | 194 x 119 x 284 | 384 g |
 | Top band outer, driver side | `rex_deck_out_L` | 204 x 124 x 317 | 521 g |
-| Top band outer, passenger side | `rex_deck_out_R` | 137 x 147 x 293 | 363 g |
+| Top band outer, passenger side | `rex_deck_out_R` | 137 x 147 x 292 | 363 g |
 | Screen clamp plate | `rex_screen_clamp` | 282 x 208 x 4 | 113 g |
 | Grille plates | `rex_grille_L`, `rex_grille_R` | 236 across | 163 g each |
 | Spikes | `teeth/tooth_top_*` | 21 to 77 long | 136 g the lot |
@@ -129,7 +131,7 @@ python cad/dash/rex_parts.py --check   # quick coarse run of the checks (CI runs
   in the 273 x 192 frame (GUESS, to be measured on the screen).
 - Every skin piece has a `_stitch` file: its red piping, in place, to print as the second colour.
 - Each spike has a 9 mm root that glues into its joint.
-- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.8 kg at 4 mm. The driver's corner is 300 mm deep, right on the printer's 300 mm limit: check it in Bambu Studio before anything else.
+- All pieces fit the Bambu H2C (300 x 320 x 325). The skin is about 7.9 kg at 4 mm. The driver's corner is 300 mm deep, right on the printer's 300 mm limit: check it in Bambu Studio before anything else.
 - Joints: 4 mm flanges inside each cut with M5 bolt holes (61 in all). Bolts that go into a
   speaker box need a dab of sealant.
 - Print joints you can see: a hairline across the upper face (lower on the driver's side; at the passenger corner it runs up the foot of the top band), one above and below the screen, and one round the screen surround, about 20 mm outside the red piping. They are tight butt joints, to be filled if wanted.
