@@ -42,8 +42,8 @@ SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
 SPK_Y, SPK_Z, SPK_X = 912.0, 396.0, 384.0
 BULGE_D = 40.0       # the driver's side of the face swells this far towards the driver (the reference's depth; Sam, 22 Dec: the full 40 mm). The speaker moves out with it
-SPK_Y_PASS = 950.0
-SPK_Z_PASS = 434.0   # traced from the reference: in and up, the ring almost touches the curl
+SPK_Y_PASS = 952.5
+SPK_Z_PASS = 426.0   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
 SPK_UP, SPK_IN = -4.0, 6.0                            # deg, fires up and in at the seats
@@ -409,13 +409,10 @@ def field(x, y, z):
     front_only = 1.0 - sstep(90.0, 130.0, w)
     q = lip_outline(u, v) - 16.0 * sstep(40.0, 90.0, v) - 13.0 * sstep(-60.0, -140.0, u) - 6.0 * sstep(60.0, 125.0, u) - 16.0 * sstep(70.0, 120.0, u) * sstep(45.0, 90.0, v)   # the roll is wider above the screen and on the driver's side (the reference)
     d = d - POD_PROUD * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only * (1.0 - sstep(DECK_X0 - 12.0, DECK_X0 + 2.0, x)) * (1.0 - 0.5 * sstep(40.0, 130.0, u) * sstep(-5.0, 25.0, lip_outline(u, v)) * (1.0 - sstep(30.0, 80.0, v)))     # lower on the passenger side, but full height at the piping (the flap over the screen's frame hangs off it) and at the top corner    # the pad stops at the scute band: it used to swell the band and the red cap behind the screen into a slab
-    # the passenger edge of the frame stands higher towards the top (checker's probe on d90b51e: the reference's lip is
-    # 12 to 20 mm in front of the glass there, ours was 6): raise that edge, and the flap over the bezel with it
-    d = d - np.interp(v, [-16.0, 5.0, 26.0, 47.0, 67.0, 95.0], [0.0, 6.0, 8.0, 10.0, 14.0, 14.0]) * sstep(50.0, 105.0, u) * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * front_only * (1.0 - sstep(DECK_X0 - 12.0, DECK_X0 + 2.0, x))
     # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
     # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
     uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
-    brow = -smin(-rbox2(v - 91.0, w - 6.0 + 10.0 * sstep(70.0, 120.0, u) - 36.0 * sstep(138.0, 176.0, u), 14.0, 17.0, 13.0), -np.maximum(u - uc - (uh + 28.0), uc - uh - u), 16.0)     # a clear rounded rim, with a dip behind it before the scute band (the reference)
+    brow = -smin(-rbox2(v - 91.0, w - 6.0 + 10.0 * sstep(70.0, 120.0, u) - 36.0 * sstep(128.0, 172.0, u), 14.0, 17.0, 13.0), -np.maximum(u - uc - (uh + 28.0), uc - uh - u), 16.0)     # a clear rounded rim, with a dip behind it before the scute band (the reference)
     brow = np.maximum(brow, (0.6 * (v - 85.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
     d = smin(d, brow, 18.0)
     d = -smin(-d, -(y - (DECK_TOP + UPSTAND + 1.0 + 80.0 * (x > DECK_X1 - 3.0))), 16.0)      # the brow never tops the band either
