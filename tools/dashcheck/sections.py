@@ -43,6 +43,12 @@ def draw(paths, ax_u, ax_v, origin, title, marks, out, span=(-260, 260, -200, 20
     cv2.imwrite(out, img)
 
 
+def rnd(x):
+    """Round to whole mm; None (not found on this shape) instead of crashing on NaN."""
+    x = float(x)
+    return None if not np.isfinite(x) else round(x)
+
+
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
@@ -75,12 +81,14 @@ def main():
         bins = np.arange(a[0, 0], a[-1, 0], 2.0)
         top = np.array([a[(a[:, 0] >= b) & (a[:, 0] < b + 2), 1].max() if ((a[:, 0] >= b) & (a[:, 0] < b + 2)).any() else np.nan for b in bins])
         ok = ~np.isnan(top); bins, top = bins[ok], top[ok]
+        if len(top) < 16:
+            continue
         i_pk = int(np.argmax(top)); outer = top[i_pk:]
         face = float(np.median(top[-15:]))
         drop = float(top[i_pk] - face)
         slope = np.degrees(np.arctan(np.max(-np.diff(outer) / 2.0))) if len(outer) > 2 else float("nan")
         run = float(bins[i_pk + int(np.argmax(outer < face + 3))] - bins[i_pk]) if (outer < face + 3).any() else float("nan")
-        res[side] = dict(hood_height_above_face_mm=round(drop), steepest_outer_wall_deg=round(float(slope)), outer_wall_run_mm=round(run))
+        res[side] = dict(hood_height_above_face_mm=rnd(drop), steepest_outer_wall_deg=rnd(slope), outer_wall_run_mm=rnd(run))
     # 3. side-to-side cut 40 mm under the screen's bottom edge (the bulge under the screen)
     o = c - V * (h / 2 + 40)
     paths = cut(m, o, V)
@@ -89,7 +97,7 @@ def main():
          marks, os.path.join(out, "7_cut_under_screen.png"), span=(-330, 330, -60, 160))
     P = np.vstack(paths); d = P - o
     k = np.abs(d @ Z) < 100
-    res["bulge_under_screen"] = dict(stands_out_from_screen_plane_mm=round(bulge_mm),
+    res["bulge_under_screen"] = dict(stands_out_from_screen_plane_mm=rnd(bulge_mm),
                                      _how="furthest the surface comes out past the glass's plane, in the 90 mm under the screen, middle cut")
     import json
     json.dump(res, open(os.path.join(out, "sections.json"), "w"), indent=1)

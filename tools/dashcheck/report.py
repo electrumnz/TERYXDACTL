@@ -44,6 +44,10 @@ def main():
         row2 = np.hstack(rest[:2])
         sheet = np.vstack([row1, row2]) if len(rest) == 2 else np.vstack([np.hstack([tiles[0], tiles[1], tiles[2]]), np.hstack([rest[1], rest[2], np.zeros_like(tiles[0])])])
         cv2.imwrite(os.path.join(out, f"8_zoom_{nm}.jpg"), sheet, [cv2.IMWRITE_JPEG_QUALITY, 88])
+    # whole view for an overall-look read: photo over the plain grey model from the same camera
+    cv2.imwrite(os.path.join(out, "11_look_whole.jpg"),
+                np.vstack([label(ref.copy(), "photo"), label(clay.copy(), "model, same camera, plain grey (no leather colour or gloss)")]),
+                [cv2.IMWRITE_JPEG_QUALITY, 85])
     rep = json.load(open(os.path.join(out, "report.json")))
     sec = json.load(open(os.path.join(out, "sections.json"))) if os.path.exists(os.path.join(out, "sections.json")) else {}
     L = [f"# Dash vs the armour photo: checker report {tag}".rstrip(), "",
