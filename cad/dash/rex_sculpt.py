@@ -539,7 +539,7 @@ def field(x, y, z):
         # face's top edge up to the red cap, fused in softly.
         band = np.maximum((412.0 + 0.42 * (y - 1090.0)) - x, x - (DECK_X1 + 40.0))
         band = np.maximum(band, np.maximum(1070.0 - y, y - (CAP_TOP - 14.0)))
-        band = smax(band, np.abs(z) - 556.0, 16.0) - 8.0          # rounded edges
+        band = smax(band, np.abs(z) - np.where(z > 0, 567.0, 556.0), 16.0) - 8.0          # rounded edges
         d = smin(d, band, 18.0)
     # passenger end: a full pillow round the speaker, level with the ring, so the plate sits in the face as in
     # the reference (24 Dec: the plate stood out on a drum with the face well behind it)
