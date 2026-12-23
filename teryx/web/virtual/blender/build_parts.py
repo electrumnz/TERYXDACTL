@@ -729,6 +729,7 @@ for b in BEAMS.values():                                                     # w
 plate_beam = {b["plate"]: b for b in BEAMS.values()}
 
 plate_info = {}
+holes_of = {}
 for key, pl in MT["plates"].items():
     holes = {k: v for k, v in MU["mount_holes"][key].items() if k != "face"}
     face = MU["mount_holes"][key]["face"]
@@ -753,6 +754,7 @@ for key, pl in MT["plates"].items():
         mount_log.append(f"plate {key} hole {k}: {edge * 1000:.0f} mm of plate outside it" + ("" if edge >= 0.010 else "  ** TOO CLOSE TO THE EDGE **"))
         hv.append(UM @ Vector((top, v[1], v[2])))
     pi["holes"] = hv
+    holes_of[key] = [k for k in holes]
     plate_info[key] = pi
     mount_log.append(f"plate {key}: {(pi['box'][3] - pi['box'][2]) * 1000:.0f} wide x {(pi['box'][1] - pi['box'][0]) * 1000:.0f} tall x {th * 1000:.0f} mm")
 
@@ -875,11 +877,13 @@ if FP:
 LEN = 2 * (IN_Z - END_GAP)
 lap_ends = []                                                                # x of the bolt head ends that stand proud of the mount, fore and aft
 GUS = MT.get("gusset")
+CLEAT_X = {-1: [], 1: []}                                                    # where the L brackets' sideways rail bolts ended up
 RAILTOP_X = {-1: [], 1: []}                                                  # bolts down into a rail top that the L brackets' sideways bolts must miss
 for pi_ in plate_info.values():
     lug_ = (pi_.get("pl") or {}).get("lug") or {}
     if lug_.get("bracket") == "gusset" and GUS:
-        RAILTOP_X[lug_["side"]] += [pi_["x_out"] + pi_["out"] * (GUS["leg"] - h_) for h_ in GUS["holes"]]
+        fd_ = -1 if lug_.get("foot") == "back" else 1                       # which way the foot points from the plate
+        RAILTOP_X[lug_["side"]] += [(pi_["x_out"] if fd_ > 0 else pi_["x_in"]) + fd_ * pi_["out"] * (GUS["leg"] - h_) for h_ in GUS["holes"]]
 for name in sorted(BEAMS):
     b = BEAMS[name]
     bd, pi = b["bd"], plate_info[b["plate"]]
@@ -919,6 +923,21 @@ for name in sorted(BEAMS):
                 mpcs.append((p_cyl((face_x, yl, lz), (near_face, yl, lz), 0.014, 16), "NewPart"))                      # packer
         near = min(math.hypot(h.y - yl, h.z - lz) for h in pi["holes"])
         mount_log.append(f"beam {name} bolt at z {lz * 1000:.0f}: {near * 1000:.0f} mm from the nearest motor bolt")
+    if lap == "back" and abs((xb - side * BEAM / 2) - (pi["x_out"] if side == pi["out"] else pi["x_in"])) < 0.002:
+        # Sam (23 Dec 2026): "why is plate p still spaced off of beam a? does it need to be?" The beam is hard
+        # against its plate, so each motor bolt head that the beam covers sits in a hole drilled in the beam's
+        # near wall (drawn as a dark disc on that face).
+        pr = MT.get("pocket_d", 0.025) / 2
+        nf = xb - side * BEAM / 2
+        b["pockets"] = []
+        for hk, h in zip([k_ for k_ in holes_of[b["plate"]] if k_ in pi["used"]], pi["holes"]):
+            if abs(h.y - yl) < BEAM / 2 + 0.008:
+                beam_pcs.append((p_cyl((nf - side * 0.0006, h.y, h.z), (nf + side * 0.0004, h.y, h.z), pr, 24), "DarkAlloy"))
+                gap_ = min(abs(h.z - lz) for lz in b["lap_z"]) - pr - 0.0055
+                b["pockets"].append(dict(hole=hk, z=h.z, y=h.y, d=2 * pr, from_left_end=h.z + LEN / 2, down=ytop - h.y, metal=gap_))
+                mount_log.append(f"beam {name}: {2 * pr * 1000:.0f} mm hole in its {'front' if side < 0 else 'back'} wall for the head of {hk}, "
+                                 f"{(h.z + LEN / 2) * 1000:.0f} from the driver's end, {(ytop - h.y) * 1000:.0f} down from the top, "
+                                 f"{gap_ * 1000:.0f} mm of wall to the nearest beam bolt hole")
     if len(spots) < 2:
         mount_log.append(f"beam {name}: ** ONLY {len(spots)} BOLT(S) FIT IN PLATE {b['plate']} **")
     mount_log.append(f"beam {name}: {LEN * 1000:.0f} mm long, rail to rail, top {ytop * 1000:.0f} mm up"
@@ -1068,6 +1087,7 @@ for name in sorted(BEAMS):
                 mount_log.append(f"beam {name}, {end} end: L bracket rail bolt on the {'front' if f > 0 else 'back'} face moved along its leg, "
                                  f"{min(abs(sx - n_) for n_ in near_) * 1000:.0f} mm from the gusseted bracket's bolt down into the rail")
             side_bolt(rail_bolts, sx, yl, sg * (IN_Z - CT), sg * OUT_Z)
+            CLEAT_X[sg].append((sx, name))
             b["ncleat"] = b.get("ncleat", 0) + 1
         zb = sg * (IN_Z - CT - (CL - CT) / 2 - 0.004)                        # one bolt through the beam and the cleat(s) on it
         x_a = xb - (BEAM / 2 + (CT if -1 in faces else 0))
@@ -1116,8 +1136,11 @@ if ntee:
         if b_.get("nstrap"):
             for a0, a1 in tx_:
                 g_ = max(a0 - (b_["xb"] + STRAP["size"][0] / 2), (b_["xb"] - STRAP["size"][0] / 2) - a1)
-                if g_ < 0.002:
+                if g_ < 0.0005:
                     mount_log.append(f"beam {b_['name']}: ** ITS STRAP RUNS INTO A T BRACKET HEAD **")
+                elif g_ < 0.005:                                             # bought sizes: they sit end to edge, dress one if they touch
+                    b_["strap_tee_gap"] = g_
+                    mount_log.append(f"beam {b_['name']}: its strap sits {g_ * 1000:.1f} mm from the T bracket's head along the rail")
 if nstrap:
     cuts.append((f"{STRAP['name']} straps, {round(STRAP['size'][0] * 1000)} wide x {STRAP['size'][2] * 1000:g} thick, {'inner end cut back' if any(b_.get('strap_trim') for b_ in BEAMS.values()) else 'used as bought'} ({nstrap} off" + (f", {STRAP['have'] - nstrap} spare)" if STRAP.get("have") else ")"),
                  STRAP["size"][1] - max(b_.get("strap_trim", 0) for b_ in BEAMS.values())))
@@ -1149,11 +1172,13 @@ for key, pi in list(plate_info.items()):
         # Sam (23 Dec 2026): "for plate E, could i connect it to top of chassis rail with one of these? angle bracket
         # with gusset?" The plate grows a wing out over the rail. A bought gusseted angle bracket stands on the rail
         # top (on the battery tray, which Sam will drill): foot along the rail, upright flat against the wing.
-        o, t, leg, hw, br = pi["out"], GUS["thick"], GUS["leg"], GUS["width"] / 2, GUS["bolt_r"]
+        fd = -1 if lug.get("foot") == "back" else 1                          # foot towards the plate's free face, or back past its motor face
+        o, t, leg, hw, br = fd * pi["out"], GUS["thick"], GUS["leg"], GUS["width"] / 2, GUS["bolt_r"]
+        near_x, far_x = (pi["x_out"], pi["x_in"]) if fd > 0 else (pi["x_in"], pi["x_out"])   # plate faces: the bracket's, the other
         yb, zc = BTOP + lug.get("tray", 0.0), sg * RAIL_Z                   # underside of the foot; the strap's centre line
         wy0, wy1 = yb + 0.001, O_Y + pi["box"][1]                            # wing: off the tray, up to the plate's top edge
         flat(mpcs, pi["x_in"], pi["x_out"], wy0, wy1, edge_z, sg * OUT_Z, r=0.0005)
-        xu = pi["x_out"]                                                     # the upright's outside face lies on the plate
+        xu = near_x                                                          # the upright's outside face lies on the plate
         flat(fix_pcs, xu, xu + o * t, yb, yb + leg, zc - hw, zc + hw, r=0.0005)          # upright
         flat(fix_pcs, xu, xu + o * leg, yb, yb + t, zc - hw, zc + hw, r=0.0005)          # foot
         gz = zc + sg * (hw - t)                                              # gusset along the strap's outer edge
@@ -1162,9 +1187,9 @@ for key, pi in list(plate_info.items()):
         holes_y = [yb + leg - h_ for h_ in GUS["holes"]]                     # upright to wing: head in front, nut behind the wing
         for hy in holes_y:
             nb12[0] += 1
-            fix_pcs.append((p_cyl((xu + o * (t + 0.0075), hy, zc), (pi["x_in"] - o * 0.013, hy, zc), br, 8), "DarkAlloy"))
+            fix_pcs.append((p_cyl((xu + o * (t + 0.0075), hy, zc), (far_x - o * 0.013, hy, zc), br, 8), "DarkAlloy"))
             fix_pcs.append((p_cyl((xu + o * (t + 0.0075), hy, zc), (xu + o * t, hy, zc), br * 1.75, 6), "DarkAlloy"))
-            fix_pcs.append((p_cyl((pi["x_in"], hy, zc), (pi["x_in"] - o * 0.010, hy, zc), br * 1.75, 6), "DarkAlloy"))
+            fix_pcs.append((p_cyl((far_x, hy, zc), (far_x - o * 0.010, hy, zc), br * 1.75, 6), "DarkAlloy"))
         foot_x = [xu + o * (leg - h_) for h_ in GUS["holes"]]                # foot down through the tray into the rail top
         for hx_ in foot_x:
             nb12[0] += 1
@@ -1175,10 +1200,14 @@ for key, pi in list(plate_info.items()):
                     if ob_["id"].startswith("cross") and (ob_["centre"][0] - end_x) * o > 0), default=9.0)
         pi["wing"] = dict(z_edge=edge_z, z_out=sg * OUT_Z, y0=wy0, y1=wy1, holes=[[hy, zc] for hy in holes_y], hole_r=br + 0.0005,
                           foot_x=foot_x, foot=[min(xu, end_x), max(xu, end_x)], z=[zc - hw, zc + hw], tray=lug.get("tray", 0.0), name=GUS["name"],
-                          leg=leg, width=GUS["width"], thick=t, to_cross=gap_)
+                          leg=leg, width=GUS["width"], thick=t, to_cross=gap_, foot_dir="front" if o > 0 else "back", upright_x=xu)
+        near_c = sorted(CLEAT_X[sg], key=lambda q: min(abs(q[0] - x_) for x_ in foot_x))[:2]
+        pi["wing"]["cleat_gaps"] = sorted(min(abs(q[0] - x_) for x_ in foot_x) * 1000 for q in near_c)
+        mount_log.append(f"plate {key}: nearest L bracket rail bolts to the foot bolts: "
+                         + ", ".join(f"beam {q[1]} {min(abs(q[0] - x_) for x_ in foot_x) * 1000:.0f} mm" for q in near_c))
         cuts.append((f"{GUS['name']} gusseted angle bracket, {leg * 1000:.0f} x {leg * 1000:.0f} x {GUS['width'] * 1000:.0f}, as bought", leg))
         mount_log.append(f"plate {key}: wing {abs(sg * OUT_Z - edge_z) * 1000:.0f} mm wide out over the {end} chassis rail, bolted to a {GUS['name']} gusseted angle "
-                         f"bracket on the rail top; foot points {'forward' if o > 0 else 'back'}, its end {gap_ * 1000:.0f} mm from the cross member; "
+                         f"bracket on the rail top; foot points {'forward' if o > 0 else 'back'}, its end {gap_ * 1000:.0f} mm from the cross member ahead of it; "
                          f"foot bolts at x {', '.join(f'{x_ * 1000:.0f}' for x_ in foot_x)}")
         continue
     ct, cl = lug["cleat"]                                                    # cleat thickness, leg
@@ -1257,7 +1286,9 @@ fixings["note"] = ("Motor mount, all bolted, no welding and no side members: %s 
                    + (" Beam B sits %d mm lower so it passes under the rear shaft: its passenger end has a packer under the plate and its bolts stop in a tapped strip inside the tube." % round(MT["beams"]["B"].get("drop", 0) * 1000) if npacker else " All three beams are flush with the rail tops.")
                    + " Plates are %d mm, cut from %d wide bar; lap bolts go right through with a nut." % (round(MT["plate"]["thick"] * 1000), round((BAR_W or 0) * 1000))
                    + " %d M10 bolts in all." % nbolts[0] + (" %d M12 bolts in the bought brackets." % nb12[0] if nb12[0] else "")
-                   + " Beams A and B pass under the motor. Plate P bolts flat to the front of beam A over 10 mm packers; plate M hangs behind beam B and bolts flat to its back face."
+                   + " Beams A and B pass under the motor. Plate P bolts flat to the front of beam A"
+                   + (" over %d mm packers" % round(PACK * 1000) if PACK > 0.002 else ", hard against it, with holes in the beam's front wall for the two motor bolt heads it covers")
+                   + "; plate M hangs behind beam B and bolts flat to its back face."
                    + ((" Plate F picks up %s and bolts flat to the back of %s. " % (" and ".join(FP["holes"]), ("the chassis " + FRONT["what"] + " (no front beam: the bay is too short for one)") if FRONT else "the front beam C")
                        + ("It sits flat on %s's boss, its U cut clearing the raised ring round the output, with a spacer at the other hole." % FP["flat_on"]
                           if FP.get("flat_on") else "There is a spacer at each hole.")) if FP else "")
@@ -1296,7 +1327,7 @@ if os.environ.get("TERYX_MOUNT_JSON"):
                                           bow=o.get("bow", 0.0), bow_half=o.get("bow_half", 0.0))
                          for o in MODEL["bay"]["obstacles"] if o["id"].startswith("cross_")},
                     beams={k_: dict(xb=b_["xb"], top=b_["top"], plate=b_["plate"], lap=b_["bd"].get("lap"), lap_z=b_.get("lap_z", []),
-                                    lap_y=b_.get("lap_y"), nick=b_.get("nick"), ntee=b_.get("ntee", 0), nstrap=b_.get("nstrap", 0), strap_trim=b_.get("strap_trim", 0), ncleat=b_.get("ncleat", 0))
+                                    lap_y=b_.get("lap_y"), pockets=b_.get("pockets"), strap_tee_gap=b_.get("strap_tee_gap"), nick=b_.get("nick"), ntee=b_.get("ntee", 0), nstrap=b_.get("nstrap", 0), strap_trim=b_.get("strap_trim", 0), ncleat=b_.get("ncleat", 0))
                            for k_, b_ in BEAMS.items()},
                     plates={k_: _pl(k_, pi_) for k_, pi_ in plate_info.items()},
                     motor_axis=list(UM @ Vector((0, 0, MU["shaft_centres"] if "shaft_centres" in MU else 0.1597))),

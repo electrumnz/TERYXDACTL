@@ -284,8 +284,9 @@ bay:
 #   outputs as low as the skid plate lets them go.
 # - Three beams in 50x50x3 SHS run straight across the bay from one chassis rail to the other. There are no
 #   side members and no cradle frame any more.
-# - Beam A passes under the front of the motor can. Plate P bolts flat to its front face over 10 mm packers
-#   (the packers clear the heads of the motor bolts), M10 through the beam, packer and plate with a nut.
+# - Beam A passes under the front of the motor can. Plate P bolts flat to its front face, M10 through the beam
+#   and plate with a nut. (Until 23 Dec 2026 over 10 mm packers, which cleared the heads of two motor bolts;
+#   those heads now sit in holes in the beam's front wall, see mounts.packer.)
 # - Beam B passes under the motor's end bell. Plate M hangs down behind it and bolts flat to its back face,
 #   M10 right through the beam and the plate. B also passes under the rear shaft.
 # - Beam C is the front beam (it was tagged 2 in the 17 Dec pictures). Plate F bolts flat to the back of beam C.
@@ -313,7 +314,11 @@ bay:
 mounts:
   beam: {size: 0.05, top: 0.37, note: "50x50x3 SHS, top level with the top of the chassis rails"}
   beam_gap: 0.005        # least air between a beam and the motor above it
-  packer: 0.010
+  # Sam (23 Dec 2026): "why is plate p still spaced off of beam a? does it need to be?" It was only there to clear
+  # the heads of P3 and P4, which sit at beam height. Now 0: beam A lies hard against plate P and those two heads
+  # sit in holes (pocket_d) drilled in the beam's front wall. Set packer back to 0.010 to return to spacers.
+  packer: 0.0
+  pocket_d: 0.025
   # Which way the bolts through plate M and beam B go. "plate" = head behind the plate (only 6.4 mm stands
   # proud, for a bay with no room behind). "beam" = in from the beam's front face with the nut behind the plate:
   # with the motor 50 mm further forward there is about 51 mm behind plate M, too little to push an 80 mm bolt
@@ -350,8 +355,14 @@ mounts:
   # matches the MiTek Bowmac B65 (same brochure): 50 wide x 5 thick strap, both legs 181 long, M12 holes 23 and
   # 121 mm from the end of each leg, gusset welded along one edge. The code is NOT confirmed by Sam. It replaces
   # plate E's foot and upright angle (remove `bracket` from the plate's lug to go back): the foot lies along the
-  # top of the driver's rail on the battery tray (lug.tray, thickness guessed), pointing forward, and plate E
-  # grows a wing out over the rail that bolts flat to the back of the upright. web: leg of the gusset triangle.
+  # top of the driver's rail on the battery tray (lug.tray, thickness guessed), and plate E grows a wing out over
+  # the rail that bolts flat to the upright. web: leg of the gusset triangle.
+  # Sam (23 Dec 2026): "is gusset bracket better being above beam C or A? look at that after beam a relocaiton to
+  # plate p". lug.foot: back = foot over the end of beam A, upright behind the plate (now: its bolts sit 24 and
+  # 28 mm from beam A's L bracket bolts with nothing moved); front = foot over the end of beam C (18 and 24 mm,
+  # and only after sliding C's L bracket bolts along their legs; foot end 13 mm from the front cross member).
+  # Sam also offered the bigger "BOWMAC B163" (300 x 300 legs, three holes a leg): too long here, its upright
+  # stands 100 mm over the top of plate E and its foot runs past the cross member or into the L bracket bolts.
   gusset: {name: "Bowmac B65", leg: 0.181, width: 0.050, thick: 0.005, holes: [0.023, 0.121], bolt_r: 0.006, web: 0.115, src: "MiTek brochure; matches Sam's photo, code not confirmed"}
   # Sam (18 Dec 2026): "plates are 6mm its all they had in stock, 200 wide". Every plate is 6 mm and has to cut out
   # of 200 wide bar. 6 mm is too thin to tap for M10, so lap bolts go right through with a nut.
@@ -369,7 +380,7 @@ mounts:
   plates:
     P: {centre: [0.0, 0.0], r_in: 0.055, span: [80, 278], pad: [0.022, 0.06, 0.022]}
     E: {centre: [0.0, 0.1597], r_in: 0.058, span: [-85, 45], pad: [0.02, 0.03, 0.03],
-        lug: {side: -1, h: 0.05, cleat: [0.004, 0.04], bracket: gusset, tray: 0.003}}
+        lug: {side: -1, h: 0.05, cleat: [0.004, 0.04], bracket: gusset, foot: back, tray: 0.003}}
     M: {centre: [0.0, 0.1597], r_in: 0.057, span: [0, 360], pad: [0.02, 0.02, 0.016], reach: 0.075,
         note: "reach: holes further sideways than this from the motor shaft are left empty, which keeps the plate inside a 180 mm bar and clear of the rear shaft"}
   # Sam (17 Dec 2026): a plate on the spare E hole (E1, the tapped boss above the output on the far cover), straight
