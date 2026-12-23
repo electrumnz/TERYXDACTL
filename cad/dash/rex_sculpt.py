@@ -46,7 +46,7 @@ SPK_Y_PASS = 952.5
 SPK_Z_PASS = 417.5   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
-SPK_UP, SPK_IN = 3.0, 6.0                            # deg, fires up and in at the seats
+SPK_UP, SPK_IN = 10.0, 6.0                            # deg, fires up and in at the seats
 SPK_FRAME_R = 115.0
 
 BEZEL_T = 6.0                                          # GUESS: thickness of the screen's front flange
@@ -463,8 +463,8 @@ def field(x, y, z):
     qD = np.stack([x - cD[0], y - cD[1], z - cD[2]], -1)
     aD = qD @ nD
     rrD = np.sqrt(np.maximum((qD ** 2).sum(-1) - aD ** 2, 0.0))
-    PL = _bl(20.0 + 12.0 * sstep(-230.0, -330.0, u) - 16.0 * sstep(-50.0, -210.0, v),
-             sstep(-105.0, -165.0, u) * sstep(-245.0, -170.0, v) * sstep(PLATE_R + 8.0, PLATE_R + 60.0, rrD) * (1.0 - sstep(-330.0, -400.0, u)))
+    PL = _bl(20.0 - 12.0 * sstep(-40.0, -175.0, v),
+             sstep(-105.0, -165.0, u) * sstep(-175.0, -70.0, v) * sstep(PLATE_R + 8.0, PLATE_R + 60.0, rrD) * (1.0 - sstep(-330.0, -400.0, u)))
     # passenger side: the frame is lower there and the face beside it comes up to meet it, all the way up (the
     # mirror of Sam's first mark; checker's step scan, 3aa8450)
     PR = _bl(9.0 + 5.0 * sstep(-80.0, -20.0, v), sstep(40.0, 120.0, u) * (1.0 - sstep(290.0, 360.0, u)) * sstep(-205.0, -150.0, v) * (1.0 - sstep(62.0, 104.0, v)))
@@ -545,6 +545,9 @@ def field(x, y, z):
     # speaker surround: a padded ring round each plate
     ring = np.hypot(np.maximum(rr - (PLATE_R + 3.0), 0.0), pd - 5.0) - 9.0          # a low round boss the plate sits in
     d = smin(d, ring, 8.0)
+    # self audit, 24 Dec: the reference has a fat padded ring standing round each plate, with the plate sunk inside
+    # it and the red piping round its outer foot. Ours had no ring, only a thin red line at the plate's edge.
+    d = smin(d, np.hypot(rr - (PLATE_R + 8.5), pd - np.where(z < 0, 5.0, 11.0)) - 7.0, 5.0)      # lower on the driver's side: that corner piece is at the printer's limit
 
     # steering column: a padded collar
     qx, qy, qz = x - COL_A[0], y - COL_A[1], z - COL_A[2]
@@ -610,7 +613,7 @@ def field(x, y, z):
     # bead now sits 4.5 mm outside the edge, on the crest of the padded roll, as the reference's does (24 Dec)
     rim = np.abs(line_dist("LINE_RIM", z - SCR_OFF, y, near))
     lo_ = lip_outline(u, v)
-    rim = np.where((lo_ < 6.0) & (rim < 17.0) & ~((u > 60.0) & (v < -20.0)), np.abs(lo_ - (4.5 - 2.7 * sstep(80.0, 110.0, u))), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
+    rim = np.where((lo_ < 6.0) & (rim < 17.0) & ~((u > 60.0) & (v < -20.0)) & ~((u < -60.0) & (v < 0.0)), np.abs(lo_ - (4.5 - 1.2 * sstep(80.0, 110.0, u))), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((y - l_lo, zero, clear & (z < 80.0 + SCR_OFF) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
@@ -629,7 +632,7 @@ def field(x, y, z):
 
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
-RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
+RING_OFF = 16.5           # the red ring sits this far outside the plate (the reference's ring is small)
 CAP_TOP = 1168.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
 DECK_LEAN = 0.36         # the band leans back this much per mm of height (the reference's band faces up at the cab, 23 Dec depth map)
 DECK_X0, DECK_X1, DECK_TOP = 445.0, 480.0, 1134.0      # the deck's front edge, back edge and top
