@@ -491,22 +491,22 @@ def field(x, y, z):
         # right of the corner the map's top 30 mm is lumpy (what is left of the reference's spikes), so the
         # face there carries on upwards from its height at v 72
         vq = v - sstep(190.0, 250.0, u) * np.maximum(v - 72.0, 0.0)
-        hr, wr = ref_face(u, np.where(v < -68.0, -68.0 + (v + 68.0) * 0.84 + 18.0 * sstep(-68.0, -100.0, v), vq))
-        hr = hr + 4.0 * sstep(-105.0, -135.0, v) * (1.0 - sstep(-158.0, -180.0, v)) * (1.0 - sstep(120.0, 170.0, -u)) * (1.0 - sstep(190.0, 225.0, u))
-        # checker, 6757f0d: moving the pad down left it flat just under the screen (7 against 11) and short at the passenger end
-        hr = hr + 5.0 * sstep(-66.0, -78.0, v) * (1.0 - sstep(-96.0, -118.0, v)) * (1.0 - sstep(130.0, 170.0, -u)) * (1.0 - sstep(50.0, 100.0, u)) - 6.0 * sstep(-160.0, -178.0, v) * (1.0 - sstep(150.0, 190.0, np.abs(u)))
-        hr = hr + 6.0 * sstep(110.0, 150.0, u) * (1.0 - sstep(190.0, 225.0, u)) * sstep(-95.0, -120.0, v) * (1.0 - sstep(-158.0, -180.0, v))
+        _, wr = ref_face(u, np.where(v < -68.0, -68.0 + (v + 68.0) * 0.84 + 18.0 * sstep(-68.0, -100.0, v), vq))
+        # the face's height comes from one table, smoothed as a whole (Sam, 24 Dec: "needs a lot of feathering
+        # and smoothing"): the map and every local correction are added up first and then blurred together, so
+        # no correction leaves its own edge
+        hr = ref_sheet(u, v)
         # right of the frame's corner the face's top edge is 14 mm higher: the reference's shoulder under the
         # spikes is still 20 to 30 mm forward at v 90 to 100, above the old edge
-        top_r = top + 14.0 * sstep(190.0, 250.0, u)
+        top_r = top + 14.0 * sstep(150.0, 215.0, u)        # over the same run as the hump's fall, so the edge falls once (32 to 14) with no dip
         # only in front of the top band: the same (u, v) further back is the band's own wall
         wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 4.0, PLATE_R + 20.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
-        hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u) * (1.0 - sstep(78.0, 98.0, v))) * sstep(50.0, 80.0, v) + (-35.0 * sstep(215.0, 250.0, u) * (1.0 - sstep(290.0, 335.0, u))) * sstep(78.0, 98.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
+        # (the corrections to the face's height are in ref_sheet)
         #          # checker, 6b8003e: the band above the screen stood 15 mm too proud
         sheet = np.maximum(-(w + hr), d - 70.0)
         # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
         # edge left a lumpy ridge here)
-        sheet = smax(sheet, y - top_r, 24.0 + 12.0 * sstep(190.0, 250.0, u))
+        sheet = smax(sheet, y - top_r, 11.0 + 25.0 * sstep(150.0, 230.0, u))
         d = d + wr * (sheet - d)
         # the depth map reads the padded frame round the screen flatter than it looks in the reference, so the roll
         # gets FRAME_BOOST more: full from the piping to 24 mm outside it, rounded away by 46 mm
@@ -514,11 +514,19 @@ def field(x, y, z):
         # where the depth map has nothing (behind the steering wheel) the frame's own top gets the same rounded
         # edge onto the shelf, in place of a flat cut with a hard corner
         fz = (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x)) * front_only
-        d = d + fz * (smax(d, y - top_r, 16.0) - d)
-        d = d - FRAME_BOOST * sstep(-3.0, 7.0, lo) * (1.0 - sstep(24.0, 46.0, lo)) * (wr > 0.5) * front_only
+        d = d + fz * (smax(d, y - top_r, 10.0) - d)
+        d = d - FRAME_BOOST * sstep(-4.0, 14.0, lo) * (1.0 - sstep(20.0, 52.0, lo)) * front_only * (1.0 - sstep(DECK_X0 - 30.0, DECK_X0 - 12.0, x))
         # checker, a6350a1: the passenger side of the roll and its top right corner read 7 mm low and thin
-        d = d - 7.0 * sstep(-3.0, 7.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
+        d = d - 3.0 * sstep(-3.0, 9.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
 
+    # passenger end: a full pillow round the speaker, level with the ring, so the plate sits in the face as in
+    # the reference (24 Dec: the plate stood out on a drum with the face well behind it)
+    if SPK_PILLOW:
+        qx, qy = rr - (PLATE_R + 50.0 - 30.0), pd - (13.0 - 30.0)
+        pil = np.minimum(np.maximum(qx, qy), 0.0) + np.hypot(np.maximum(qx, 0.0), np.maximum(qy, 0.0)) - 30.0
+        pil = np.maximum(np.maximum(pil, (PLATE_R + 3.0) - rr), np.maximum(-(pd + 45.0), np.maximum(z - 564.0, bot + 4.0 - y)))
+        pil = np.where(z > 150.0, np.maximum(pil, y - (top - 6.0)), 1e3)
+        d = smin(d, pil, 26.0)
     # speaker surround: a padded ring round each plate
     ring = np.hypot(np.maximum(rr - (PLATE_R + 3.0), 0.0), pd - 5.0) - 9.0          # a low round boss the plate sits in
     d = smin(d, ring, 8.0)
@@ -668,8 +676,39 @@ def poisson_seeds(P, size, rng):
 # (or run with --leather).
 LEATHER = False
 REF_FACE = True          # use the reference picture's own depth map as the dash face (see field())
-FRAME_BOOST = 0.0          # checker, 6b8003e: 7 was too much
+SPK_PILLOW = True
+FRAME_BOOST = 6.0          # checker, 6b8003e: 7 was too much
 _REF = None
+
+
+
+_SHEET = None
+REF_SMOOTH = 14.0        # mm, blur of the face's height table
+
+
+def ref_sheet(u, v):
+    """The face's height in front of the glass (mm) at (u, v): the reference map with every local correction,
+    added up on a 2 mm table and blurred once by REF_SMOOTH."""
+    global _SHEET
+    from scipy.ndimage import map_coordinates, gaussian_filter
+    us, vs = np.arange(-640.0, 600.1, 2.0), np.arange(-340.0, 230.1, 2.0)
+    if _SHEET is None:
+        u2, v2 = np.meshgrid(us, vs)
+        hr, wt = _sheet_table(u2, v2)
+        wt = np.clip(wt, 0.0, 1.0) + 1e-3
+        _SHEET = (gaussian_filter(hr * wt, REF_SMOOTH / 2.0) / gaussian_filter(wt, REF_SMOOTH / 2.0)).astype(np.float32)
+    co = np.array([((v - vs[0]) / 2.0).ravel(), ((u - us[0]) / 2.0).ravel()])
+    return map_coordinates(_SHEET, co, order=1, mode="nearest").reshape(np.shape(u))
+
+
+def _sheet_table(u, v):
+    vq = v - sstep(190.0, 250.0, u) * np.maximum(v - 72.0, 0.0)
+    hr, wr = ref_face(u, np.where(v < -68.0, -68.0 + (v + 68.0) * 0.84 + 18.0 * sstep(-68.0, -100.0, v), vq))
+    hr = hr + 4.0 * sstep(-105.0, -135.0, v) * (1.0 - sstep(-158.0, -180.0, v)) * (1.0 - sstep(120.0, 170.0, -u)) * (1.0 - sstep(190.0, 225.0, u))
+    hr = hr + 5.0 * sstep(-66.0, -78.0, v) * (1.0 - sstep(-96.0, -118.0, v)) * (1.0 - sstep(130.0, 170.0, -u)) * (1.0 - sstep(50.0, 100.0, u)) - 6.0 * sstep(-160.0, -178.0, v) * (1.0 - sstep(150.0, 190.0, np.abs(u)))
+    hr = hr + 6.0 * sstep(110.0, 150.0, u) * (1.0 - sstep(190.0, 225.0, u)) * sstep(-95.0, -120.0, v) * (1.0 - sstep(-158.0, -180.0, v))
+    hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u) * (1.0 - sstep(78.0, 98.0, v))) * sstep(50.0, 80.0, v) + (-35.0 * sstep(215.0, 250.0, u) * (1.0 - sstep(290.0, 335.0, u))) * sstep(78.0, 98.0, v)
+    return hr, wr
 
 
 def ref_face(u, v):
