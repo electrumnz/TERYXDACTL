@@ -43,7 +43,7 @@ SCR_TILT = 14.0                                        # deg, glass faces up
 SPK_Y, SPK_Z, SPK_X = 912.0, 396.0, 384.0
 BULGE_D = 40.0       # the driver's side of the face swells this far towards the driver (the reference's depth; Sam, 22 Dec: the full 40 mm). The speaker moves out with it
 SPK_Y_PASS = 952.5
-SPK_Z_PASS = 421.5   # traced from the reference: in and up, the ring almost touches the curl
+SPK_Z_PASS = 407.5   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
 SPK_UP, SPK_IN = -4.0, 6.0                            # deg, fires up and in at the seats
@@ -131,17 +131,17 @@ def scr_world(u, v, w):
 
 
 SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
-FRAME_SKY = 1110.0       # nothing in front of the scute band stands higher than this near the screen
-HOOD_HUMP = 14.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
+FRAME_SKY = 1134.0       # nothing in front of the scute band stands higher than this near the screen
+HOOD_HUMP = 38.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
 
 
 def hump(z):
     """How much higher the face top is at z: full behind the screen, gone 80 mm either side of the surround."""
     a = np.asarray(z, float) - 50.0
-    return HOOD_HUMP * (1.0 - np.where(a > 0, sstep(215.0, 300.0, a), sstep(150.0, 215.0, -a)))
+    return HOOD_HUMP * (1.0 - np.where(a > 0, sstep(125.0, 185.0, a), sstep(120.0, 230.0, -a)))
 
 
-SHOULDER_Y = 1076.0      # top of the face. The top band stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
+SHOULDER_Y = 1084.0      # top of the face. The top band stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
 TOOTH_X = 402.0          # the teeth stand along the top front edge
 
 
@@ -179,6 +179,7 @@ def tooth_layout():
 
 DROOP = 12.0
 TEETH = tooth_layout()
+JOINTS = False           # Sam 23 Dec: teeth parked while the shape is matched, so no spike joints on the top edge either
 JOINT_T = 2.6            # how thick the black spike joint is round a tooth
 JOINT_SPIKES = 5
 
@@ -230,6 +231,8 @@ def screen_opening(u, v):
     over the black frame like hide torn back. < 0 in the hole."""
     a = np.arctan2(v / (PICTURE[1] / 2), u / (PICTURE[0] / 2))
     rag = 2.0 + 1.9 * np.sin(7 * a + 1.0) + 1.5 * np.sin(17 * a + 2.3) + 1.1 * np.sin(31 * a + 0.4) + 1.0 * np.sin(53 * a + 4.0)
+    if not LEATHER:
+        rag = 0.0 * a          # smooth finish for now: a clean edge round the picture
     return rbox2(u, v, PICTURE[0] / 2 + 1.5, PICTURE[1] / 2 + 1.5, 7.0) - np.maximum(rag, 0.0)
 
 
@@ -382,7 +385,12 @@ def field(x, y, z):
     core = np.minimum(core, rbox2(x - (492.0 - bg / 2), y - (3 * bot + top) / 4, 120.0 + bg / 2, (top - bot) / 4, 38.0))
     # top band: a fat roll along the top edge that stops at the FRONT of the car's red cowl strip, so the
     # red shows in a band above the scutes (the reference). Until 22 Dec this was a lid over the strip.
-    deck = rbox2(x - (DECK_X0 + DECK_X1) / 2, y - (DECK_TOP - 38.0 - DECK_DROOP * droop), (DECK_X1 - DECK_X0) / 2, 38.0, 22.0)
+    # 23 Dec, from the reference's depth map: the shelf in front of the band is about 85 mm deep there and the band is
+    # short and leans back. Ours: the band's foot is right at the cowl strip's front (58 mm of shelf, all the car allows
+    # with the face where it is), and it leans back over the strip with a round top.
+    xf = DECK_X0 + DECK_LEAN * np.maximum(y - 1128.0, 0.0)      # upright while the cowl strip (top y 1130) is behind it, leaning back above that
+    deck = rbox2((x - xf) / 1.063 - 16.0, y - (DECK_TOP - 40.0 - DECK_DROOP * droop), 16.0, 40.0, 15.5)
+    deck = np.maximum(deck, -(y - 1060.0))
     d2 = smin(core, deck, 10.0)
     # a small upstand along the back of the dash, under the windscreen (the reference)
     d2 = smin(d2, rbox2(x - (DECK_X1 - 13.0), y - (DECK_TOP + UPSTAND - 28.0 - DECK_DROOP * droop), 12.0, 28.0, 11.0), 10.0)
@@ -418,9 +426,10 @@ def field(x, y, z):
     # a brow above the screen: the padded face carries on up for about 30 mm above the piping before it
     # folds back onto the top (the reference's band above the screen), in place of a 45 degree chamfer
     uc, uh = (LIP_U[0] + LIP_U[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2 + 26.0
-    brow = -smin(-rbox2(v - 91.0, w - 6.0 + 12.0 * sstep(45.0, 120.0, u) - 46.0 * sstep(146.0, 178.0, u), 14.0, 17.0, 13.0), -np.maximum(u - uc - (uh + 14.0), uc - uh - u), 20.0)     # a clear rounded rim, with a dip behind it before the scute band (the reference)
-    brow = np.maximum(brow, (0.6 * (v - 85.0) - (w + 22.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
-    d = smin(d, brow, 18.0)
+    brow = -smin(-rbox2(v - 91.0, w + 2.0 + 12.0 * sstep(45.0, 120.0, u) - 46.0 * sstep(146.0, 178.0, u), 14.0, 17.0, 13.0), -np.maximum(u - uc - (uh + 14.0), uc - uh - u), 20.0)     # a clear rounded rim, with a dip behind it before the scute band (the reference)
+    brow = np.maximum(brow, (0.6 * (v - 85.0) - (w + 30.0)) / 1.17)      # its front leans back about 30 degrees (the reference's band faces up, not at the cab)
+    if not REF_FACE:        # with the reference's own face in use the frame's top roll comes from its depth map
+        d = smin(d, brow, 18.0)
     d = -smin(-d, -(y - (DECK_TOP + UPSTAND + 1.0 + 80.0 * (x > DECK_X1 - 3.0))), 16.0)      # the brow never tops the band either
     # the frame's skyline stays under the scute band, so the row shows between the red and the frame (checker, 0a9e3d3)
     d = -smin(-d, -(y - (FRAME_SKY + 60.0 * sstep(200.0, 250.0, np.abs(z - SCR_OFF)) + 200.0 * (x > DECK_X0 - 2.0))), 10.0)
@@ -466,6 +475,30 @@ def field(x, y, z):
     band = np.abs(y - (l_up + l_lo) / 2) - (l_up - l_lo) / 2
     d = d - 9.0 * (1.0 - sstep(-16.0, 6.0, band)) * (1.0 - sstep(400.0, 440.0, x)) * sstep(PLATE_R + 10.0, PLATE_R + 40.0, rr) * (1.0 - sstep(-10.0, 70.0, z - SCR_OFF))
 
+    # THE REFERENCE'S OWN FACE (23 Dec; Sam: "just shape, the dash to the render"). ref_face.npz is the reference
+    # picture's surface as mm in front of the screen glass on a (u, v) grid, from its depth map (ref_map.py,
+    # ref_face.py). Where the picture shows the face clearly (round the screen, under it, across to the passenger
+    # end) that surface IS the dash face, in place of the stack of pads above. It fades out over 36 mm at its
+    # edges, stays out of the screen's scoop and off our own speaker boss (a real 8 inch plate, bigger than the
+    # picture's).
+    if REF_FACE:
+        hr, wr = ref_face(u, v)
+        # only in front of the top band: the same (u, v) further back is the band's own wall
+        wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 8.0, PLATE_R + 40.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
+        sheet = np.maximum(-(w + hr), d - 70.0)
+        # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
+        # edge left a lumpy ridge here)
+        sheet = smax(sheet, y - top, 16.0)
+        d = d + wr * (sheet - d)
+        # the depth map reads the padded frame round the screen flatter than it looks in the reference, so the roll
+        # gets FRAME_BOOST more: full from the piping to 24 mm outside it, rounded away by 46 mm
+        lo = lip_outline(u, v)
+        # where the depth map has nothing (behind the steering wheel) the frame's own top gets the same rounded
+        # edge onto the shelf, in place of a flat cut with a hard corner
+        fz = (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x)) * front_only
+        d = d + fz * (smax(d, y - top, 16.0) - d)
+        d = d - FRAME_BOOST * sstep(-3.0, 7.0, lo) * (1.0 - sstep(24.0, 46.0, lo)) * (wr > 0.5) * front_only
+
     # speaker surround: a padded ring round each plate
     ring = np.hypot(np.maximum(rr - (PLATE_R + 3.0), 0.0), pd - 5.0) - 9.0          # a low round boss the plate sits in
     d = smin(d, ring, 8.0)
@@ -478,7 +511,7 @@ def field(x, y, z):
 
     mask = np.ones_like(d)
     # ---- teeth: a black jagged spike joint grips the root of every tooth
-    for tooth in TEETH:
+    for tooth in (TEETH if JOINTS else []):
         b, wd, L = tooth["base"], tooth["width"], tooth["length"]
         k = np.abs(z[0, 0] - b[2]) < wd + 14 if z.ndim == 3 else np.ones(1, bool)
         if not np.any(k):
@@ -506,7 +539,11 @@ def field(x, y, z):
     # "make that disappear with the dash ... doesn't have to be a clean cut rectangle"). The screen goes in
     # from behind, its face against the back of this flap.
     op = np.maximum(screen_opening(u, v), lip + 7.0)       # < 0 in the hole round the picture; always inside the piping
-    w_top = -(FLAP_EDGE + 0.55 * np.clip(op, 0.0, 34.0))   # the flap: thin at its torn edge, dishing up to the padded roll (no step, no frame)
+    # smooth finish (23 Dec, the reference's depth map): the leather climbs from the picture's edge to the crest of
+    # the roll in about 16 mm, so the frame is one fat roll from the picture to its outer edge with the piping on
+    # its crest; there is no flat floor round the picture
+    w_top = -(FLAP_EDGE + (0.55 * np.clip(op, 0.0, 34.0) if LEATHER else 26.0 * sstep(1.0, 17.0, op)))
+    #   # the flap: thin at its torn edge, dishing up to the padded roll (no step, no frame)
     rec = np.maximum(lip + 2.0 + 0.15 * w, w - w_top)      # steep walls, floor = the flap
     d = smax(d, -rec, 3.0)
     d = np.maximum(d, -np.maximum(op, np.abs(w) - 14.0))   # the hole through the flap
@@ -544,8 +581,9 @@ def field(x, y, z):
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
 RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
-CAP_TOP = 1171.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
-DECK_X0, DECK_X1, DECK_TOP = 430.0, 462.0, 1140.0      # the deck's front edge, back edge and top
+CAP_TOP = 1180.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
+DECK_LEAN = 0.36         # the band leans back this much per mm of height (the reference's band faces up at the cab, 23 Dec depth map)
+DECK_X0, DECK_X1, DECK_TOP = 445.0, 488.0, 1158.0      # the deck's front edge, back edge and top
 DECK_DROOP = 0.0        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
 BOT_D = 741.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
@@ -605,6 +643,33 @@ def poisson_seeds(P, size, rng):
     return np.array(keep)
 
 
+# Sam, 23 Dec: "worry about the actual form of the print for now, worry about leather texture later, just make it
+# flat finish". So the scale texture is OFF: the sculpt and the print pieces are smooth. Set True to bring it back
+# (or run with --leather).
+LEATHER = False
+REF_FACE = True          # use the reference picture's own depth map as the dash face (see field())
+FRAME_BOOST = 7.0
+_REF = None
+
+
+def ref_face(u, v):
+    """The reference's face height (mm in front of the glass) and how far to trust it (0 to 1) at (u, v)."""
+    global _REF
+    from scipy.ndimage import map_coordinates
+    if _REF is None:
+        r = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ref_face.npz"))
+        _REF = (r["us"], r["vs"], r["H"].astype(np.float32), r["W"].astype(np.float32), r["T"].astype(np.float32))
+    us, vs, H, W, T = _REF
+    g = float(us[1] - us[0])
+    co = np.array([((v - vs[0]) / g).ravel(), ((u - us[0]) / g).ravel()])
+    h = map_coordinates(H, co, order=1, mode="nearest").reshape(np.shape(u))
+    wt = map_coordinates(W, co, order=1, mode="constant", cval=0.0).reshape(np.shape(u))
+    # the face ends at its top edge T(u), where the reference drops onto the shelf behind: full trust up to it,
+    # then gone over 12 mm, which rounds the edge off
+    top = np.interp(np.asarray(u, float).ravel(), us, T).reshape(np.shape(u))
+    return h, wt
+
+
 def build_field(vox=1.25, scales=True, log=print):
     """The finished sculpt as grids: (D, R, origin). D < 0 inside the black leather, R < 0 inside the red stitches."""
     from skimage import measure
@@ -629,7 +694,7 @@ def build_field(vox=1.25, scales=True, log=print):
         ST[:, :, k:k + step] = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
     log(f"field {D.shape} {time.time() - t0:.0f}s")
     org = np.array([x0, y0, z0])
-    if scales:
+    if scales and LEATHER:
         rng = np.random.default_rng(SEED + 3)
         st = max(1, int(round(2.5 / vox)))
         v, f, _, _ = measure.marching_cubes(D[::st, ::st, ::st], 0.0, spacing=(vox * st,) * 3)
@@ -737,7 +802,9 @@ def write_ply(path, V, F):
 
 
 def main():
+    global LEATHER
     args = sys.argv[1:]
+    LEATHER = LEATHER or "--leather" in args
     vox = float(args[args.index("--vox") + 1]) if "--vox" in args else 1.25
     os.makedirs(OUT, exist_ok=True)
     D, R, org = build_field(vox, scales="--plain" not in args)

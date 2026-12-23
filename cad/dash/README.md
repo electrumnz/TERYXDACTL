@@ -186,3 +186,25 @@ The STL files are closed solids with the right volume. The big ones have some pi
 - the driver's eye point used for the spike check
 - the wheel cap: its size, how far it stands off the hub, and how it fixes on are not worked out.
   It needs the real wheel centre measured
+
+## 23 Dec: shape only, from the reference's depth map
+
+Sam, 23 Dec: match the shape and the stitch lines first; leather texture and teeth come later. So for now:
+
+- `LEATHER = False` in `rex_sculpt.py` builds a plain smooth finish (`--leather` turns the scales back on) and
+  `JOINTS = False` leaves the tooth joints off the top edge. `rex_render.py --no-teeth` leaves the teeth out of a picture.
+- `REF_FACE = True`: the dash face round the screen, under it and across to the passenger end is the reference
+  picture's own surface. `ref_map.py` turns the MoGe point cloud of the reference into a height map in the screen's
+  axes, `ref_face.py` cleans it (spikes taken off, smoothed) into `ref_face.npz`, and `field()` uses it wherever it is
+  trusted. The reference's screen is taller than ours, so its heights are squeezed to line its frame up with our picture.
+- `rex_render.py ref` renders from the reference's own camera (the checker's solved one). Use it for every side by
+  side: the old `driver` view looked from 115 mm higher.
+- Top: the face ends on a shelf in one rounded edge, the black band stands upright in front of the car's cowl strip
+  and leans back above it (`DECK_LEAN`), with the red cap behind. The reference's shelf is about 85 mm deep; ours is
+  58 mm, all the car allows with the face where it is.
+- Screen frame: the leather climbs from the picture's edge to the crest of the roll, where the piping runs, and the
+  roll carries on about 20 mm above it (`HOOD_HUMP`, `FRAME_BOOST`).
+- Passenger speaker moved in 14 mm (`SPK_Z_PASS` 407.5), where the reference's sits.
+
+Not done: nothing here was sliced or printed; the build pack still holds the textured version; the driver's side
+left of the screen has no depth data (the steering wheel hides it in the reference) and is still the old shape.

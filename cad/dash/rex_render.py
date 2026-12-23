@@ -31,7 +31,12 @@ VIEWS = {
     "face": ((-140, 1150, 60), (400, 1050, 20), 24),            # close on the screen, brow and eyes
     "corner": ((-70, 1120, 200), (400, 960, 400), 26),          # passenger mouth corner: teeth + speaker
     "top": ((60, 1560, 300), (420, 1060, 60), 24),
+    "ref": None,                                                # the reference picture's own camera (REF_CAM below)
 }
+# The reference picture's camera, solved from the four corners of its screen picture (the checker's camfit, 21 Dec):
+# eye (mm, vehicle frame), rotation rows = camera right / down / forward, focal length in px for a 1600 x 992 frame.
+REF_CAM = dict(eye=(-319.1, 1193.6, -446.2), f_px=1376.76, size=(1600, 992),
+               R=((-0.540, 0.080, 0.838), (-0.256, -0.964, -0.072), (0.802, -0.254, 0.541)))
 
 
 def bl(p):
@@ -157,8 +162,9 @@ def build(clay):
         load_vehicle()
     V, F = read_ply(os.path.join(OUT, "rex_body.ply"))
     mesh_obj("rex_body", V, F, mats["black"])
-    V, F = read_ply(os.path.join(OUT, "rex_teeth.ply"))
-    mesh_obj("rex_teeth", V, F, mats["red"])
+    if "--no-teeth" not in sys.argv:        # shape-only pictures (Sam, 23 Dec: shape and stitch lines first)
+        V, F = read_ply(os.path.join(OUT, "rex_teeth.ply"))
+        mesh_obj("rex_teeth", V, F, mats["red"])
     V, F = read_ply(os.path.join(OUT, "rex_stitch.ply"))
     mesh_obj("rex_stitch", V, F, mats["thread"])
     for side in (-1, 1):
@@ -213,6 +219,21 @@ def build_parts(back):
 PART_VIEWS = {"parts_front": ((-1250, 1500, 500), (450, 960, 0), 30), "parts_back": ((2100, 1650, -700), (450, 960, 0), 30)}
 
 
+def camera_ref():
+    """The reference picture's own camera, so a render lines up with it pixel for pixel."""
+    from mathutils import Matrix
+    for ob in [o for o in bpy.data.objects if o.name.startswith("cam")]:
+        bpy.data.objects.remove(ob)
+    R = np.array(REF_CAM["R"]); w, h = REF_CAM["size"]
+    b = lambda q: (q[0], -q[2], q[1])
+    cam = bpy.data.cameras.new("cam"); cam.sensor_width = 36.0; cam.lens = REF_CAM["f_px"] / w * 36.0; cam.clip_start = 0.02
+    co = bpy.data.objects.new("cam", cam); bpy.context.scene.collection.objects.link(co)
+    m = Matrix((b(R[0]), b(-R[1]), b(-R[2]))).transposed().to_4x4()
+    m.translation = bl(REF_CAM["eye"]).tolist()
+    co.matrix_world = m
+    sc = bpy.context.scene; sc.camera = co; sc.render.resolution_x, sc.render.resolution_y = w, h
+
+
 def camera(loc, tgt, lens):
     from mathutils import Vector
     for ob in [o for o in bpy.data.objects if o.name.startswith("cam")]:
@@ -243,7 +264,17 @@ def main():
     sc.render.resolution_percentage = scale
     os.makedirs(out, exist_ok=True)
     for v in args or list(VIEWS):
-        camera(*VIEWS[v])
+        if v == "ref":
+            camera_ref()
+            if "key_ref" not in bpy.data.objects:      # the reference is lit from the passenger side, over the dash: a big soft lamp there so the forms read
+                from mathutils import Vector
+                l = bpy.data.lights.new("key_ref", "AREA"); l.energy = 40; l.size = 0.9
+                o = bpy.data.objects.new("key_ref", l); bpy.context.scene.collection.objects.link(o)
+                p0, p1 = Vector(bl((60.0, 1420.0, 520.0))), Vector(bl((400.0, 1010.0, 80.0)))
+                o.location = p0; o.rotation_euler = (p1 - p0).to_track_quat("-Z", "Y").to_euler()
+        else:
+            sc.render.resolution_x, sc.render.resolution_y = 1600, 1000
+            camera(*VIEWS[v])
         sc.render.filepath = os.path.join(out, f"rex_{v}{'_clay' if clay else ''}.jpg")
         bpy.ops.render.render(write_still=True)
         print("wrote", sc.render.filepath, flush=True)
