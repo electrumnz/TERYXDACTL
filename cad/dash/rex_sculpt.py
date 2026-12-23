@@ -46,7 +46,7 @@ SPK_Y_PASS = 952.5
 SPK_Z_PASS = 417.5   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
-SPK_UP, SPK_IN = 10.0, 6.0                            # deg, fires up and in at the seats
+SPK_UP, SPK_IN = -4.0, 6.0                            # deg, fires up and in at the seats
 SPK_FRAME_R = 115.0
 
 BEZEL_T = 6.0                                          # GUESS: thickness of the screen's front flange
@@ -132,7 +132,7 @@ def scr_world(u, v, w):
 
 SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
 FRAME_SKY = 1134.0       # nothing in front of the scute band stands higher than this near the screen
-HOOD_HUMP = 32.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
+HOOD_HUMP = 42.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
 
 
 def hump(z):
@@ -534,6 +534,13 @@ def field(x, y, z):
         ramp = np.maximum(np.maximum(ramp, 1075.0 - y), np.maximum(402.0 - x, x - (DECK_X1 + 1.0)))
         ramp = smax(ramp, np.abs(z) - 552.0, 12.0)           # stops short of the dash's ends
         d = smin(d, ramp, 14.0)
+        # self audit, 24 Dec: the reference's top is ONE tall band standing nearly upright behind the face, with the
+        # thin red strip on top of it. Ours was a low bump on a flat plank with ledge lines. A leaning slab from the
+        # face's top edge up to the red cap, fused in softly.
+        band = np.maximum((412.0 + 0.42 * (y - 1090.0)) - x, x - (DECK_X1 + 40.0))
+        band = np.maximum(band, np.maximum(1070.0 - y, y - (CAP_TOP - 14.0)))
+        band = smax(band, np.abs(z) - 556.0, 16.0) - 8.0          # rounded edges
+        d = smin(d, band, 18.0)
     # passenger end: a full pillow round the speaker, level with the ring, so the plate sits in the face as in
     # the reference (24 Dec: the plate stood out on a drum with the face well behind it)
     if SPK_PILLOW:
@@ -547,7 +554,7 @@ def field(x, y, z):
     d = smin(d, ring, 8.0)
     # self audit, 24 Dec: the reference has a fat padded ring standing round each plate, with the plate sunk inside
     # it and the red piping round its outer foot. Ours had no ring, only a thin red line at the plate's edge.
-    d = smin(d, np.hypot(rr - (PLATE_R + 8.5), pd - np.where(z < 0, 5.0, 11.0)) - 7.0, 5.0)      # lower on the driver's side: that corner piece is at the printer's limit
+    d = smin(d, np.hypot(rr - (PLATE_R + 4.0), pd - np.where(z < 0, 4.0, 7.0)) - 5.0, 5.0)      # lower on the driver's side: that corner piece is at the printer's limit
 
     # steering column: a padded collar
     qx, qy, qz = x - COL_A[0], y - COL_A[1], z - COL_A[2]
@@ -624,7 +631,7 @@ def field(x, y, z):
     for off, fade, where in seams:                       # fade > 0: the red thins out to nothing, the seam's groove stays
         st = np.minimum(st, np.where(where, np.abs(off) + fade - STITCH_R, 60.0))
         press = np.maximum(press, np.where(where, np.exp(-(off / 3.2) ** 2) * (1.0 + 0.35 * fade), 0.0))
-    oncap = (x > DECK_X1 + 1.0) & (y > DECK_TOP - 12.0)      # the red cap prints red and stays smooth
+    oncap = (x > DECK_X1 + 1.0) & (y > CAP_TOP - 16.0)      # the red cap prints red and stays smooth
     st = np.where(oncap, -5.0, st)
     d = d + 1.1 * press * (mask > 0.5)
     mask = mask * sstep(1.0, 3.5, st)
@@ -632,7 +639,7 @@ def field(x, y, z):
 
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
-RING_OFF = 16.5           # the red ring sits this far outside the plate (the reference's ring is small)
+RING_OFF = 10.5           # the red ring sits this far outside the plate (the reference's ring is small)
 CAP_TOP = 1168.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
 DECK_LEAN = 0.36         # the band leans back this much per mm of height (the reference's band faces up at the cab, 23 Dec depth map)
 DECK_X0, DECK_X1, DECK_TOP = 445.0, 480.0, 1134.0      # the deck's front edge, back edge and top
