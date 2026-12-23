@@ -306,6 +306,8 @@ bay:
 # - Plate E (6 mm): no beam can pass under the E ears, because the gearbox hangs there. A lug on the plate
 #   reaches out to the inside face of the left chassis rail, and an upright length of 40x40x4 angle joins them:
 #   one leg bolted to the lug above the rail top, the other bolted sideways through the rail.
+#   SUPERSEDED 23 Dec 2026 (Sam's idea): plate E now reaches out over the rail and bolts to a bought gusseted
+#   angle bracket standing on the rail top. See mounts.gusset below.
 # The rail section is measured (40 wide, 60 deep). Every other bay size here (rail spacing and height, skid height,
 # shaft heights) is still a guess.
 mounts:
@@ -342,6 +344,15 @@ mounts:
   # head under the motor's front bell where there is 14 mm of air. Two heads do not fit end to end on next-door
   # beams (315 long, beams 213 and 244 apart), so B and C take straps.
   tee: {name: "Bowmac B38", width: 0.075, head: 0.315, height: 0.275, thick: 0.005, holes: [0.023, 0.073], bolt_r: 0.006, have: 2, beams: [A], src: "MiTek brochure + Sam"}
+  # Sam (23 Dec 2026): "for plate E, could i connect it to top of chassis rail with one of these? angle bracket
+  # with gusset?" (photo of a galvanised gusseted angle bracket, two holes in each leg), then "i can drill through
+  # the battery plate, its only for that 1 bracket ... plate isnt supporting anything anymore anyway". The photo
+  # matches the MiTek Bowmac B65 (same brochure): 50 wide x 5 thick strap, both legs 181 long, M12 holes 23 and
+  # 121 mm from the end of each leg, gusset welded along one edge. The code is NOT confirmed by Sam. It replaces
+  # plate E's foot and upright angle (remove `bracket` from the plate's lug to go back): the foot lies along the
+  # top of the driver's rail on the battery tray (lug.tray, thickness guessed), pointing forward, and plate E
+  # grows a wing out over the rail that bolts flat to the back of the upright. web: leg of the gusset triangle.
+  gusset: {name: "Bowmac B65", leg: 0.181, width: 0.050, thick: 0.005, holes: [0.023, 0.121], bolt_r: 0.006, web: 0.115, src: "MiTek brochure; matches Sam's photo, code not confirmed"}
   # Sam (18 Dec 2026): "plates are 6mm its all they had in stock, 200 wide". Every plate is 6 mm and has to cut out
   # of 200 wide bar. 6 mm is too thin to tap for M10, so lap bolts go right through with a nut.
   plate: {thick: 0.006, bar_w: 0.200, note: "6 mm x 200 steel flat bar"}
@@ -358,7 +369,7 @@ mounts:
   plates:
     P: {centre: [0.0, 0.0], r_in: 0.055, span: [80, 278], pad: [0.022, 0.06, 0.022]}
     E: {centre: [0.0, 0.1597], r_in: 0.058, span: [-85, 45], pad: [0.02, 0.03, 0.03],
-        lug: {side: -1, h: 0.05, cleat: [0.004, 0.04]}}
+        lug: {side: -1, h: 0.05, cleat: [0.004, 0.04], bracket: gusset, tray: 0.003}}
     M: {centre: [0.0, 0.1597], r_in: 0.057, span: [0, 360], pad: [0.02, 0.02, 0.016], reach: 0.075,
         note: "reach: holes further sideways than this from the motor shaft are left empty, which keeps the plate inside a 180 mm bar and clear of the rear shaft"}
   # Sam (17 Dec 2026): a plate on the spare E hole (E1, the tapped boss above the output on the far cover), straight

@@ -632,6 +632,20 @@ def flat(pcs, x0, x1, y0, y1, z0, z1, m="NewPart", r=0.001):
     pcs.append((p_box((x1 - x0, y1 - y0, z1 - z0), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), r=r), m))
 
 
+def p_tri(a, b, c, z0, z1):
+    """flat triangular plate: corners a, b, c as (x, y), between z0 and z1"""
+    bm = bmesh.new()
+    lo = [bm.verts.new((x, y, z0)) for x, y in (a, b, c)]
+    hi = [bm.verts.new((x, y, z1)) for x, y in (a, b, c)]
+    bm.faces.new(lo)
+    bm.faces.new(hi[::-1])
+    for i in range(3):
+        j = (i + 1) % 3
+        bm.faces.new((lo[j], lo[i], hi[i], hi[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _xf(bm, Matrix.Identity(4))
+
+
 def side_bolt(pcs, x, y, z0, z1):
     """M10 sideways: head at z0, nut at z1"""
     nbolts[0] += 1
@@ -860,6 +874,12 @@ if FP:
 # C is the front beam, hard against plate F, bolts through the beam and the plate with a nut.
 LEN = 2 * (IN_Z - END_GAP)
 lap_ends = []                                                                # x of the bolt head ends that stand proud of the mount, fore and aft
+GUS = MT.get("gusset")
+RAILTOP_X = {-1: [], 1: []}                                                  # bolts down into a rail top that the L brackets' sideways bolts must miss
+for pi_ in plate_info.values():
+    lug_ = (pi_.get("pl") or {}).get("lug") or {}
+    if lug_.get("bracket") == "gusset" and GUS:
+        RAILTOP_X[lug_["side"]] += [pi_["x_out"] + pi_["out"] * (GUS["leg"] - h_) for h_ in GUS["holes"]]
 for name in sorted(BEAMS):
     b = BEAMS[name]
     bd, pi = b["bd"], plate_info[b["plate"]]
@@ -1040,7 +1060,14 @@ for name in sorted(BEAMS):
             xf_ = xb + f * BEAM / 2
             flat(fix_pcs, xf_, xf_ + f * CT, y0, y1, sg * (IN_Z - CL), sg * IN_Z, m="Mount", r=0.0005)        # leg on the beam
             flat(fix_pcs, xf_, xf_ + f * CL, y0, y1, sg * (IN_Z - CT), sg * IN_Z, m="Mount", r=0.0005)        # leg on the rail
-            side_bolt(rail_bolts, xf_ + f * (CT + (CL - CT) / 2), yl, sg * (IN_Z - CT), sg * OUT_Z)
+            sx = xf_ + f * (CT + (CL - CT) / 2)
+            near_ = [x_ for x_ in RAILTOP_X[sg] if abs(x_ - sx) < 0.022]
+            if near_:                                                        # a bolt comes down through the rail top right here
+                opts = [xf_ + f * o_ for o_ in (CT + 0.010, CL - 0.012)]     # as far along the leg as a hole can go, either way
+                sx = max(opts, key=lambda x_: min(abs(x_ - n_) for n_ in near_))
+                mount_log.append(f"beam {name}, {end} end: L bracket rail bolt on the {'front' if f > 0 else 'back'} face moved along its leg, "
+                                 f"{min(abs(sx - n_) for n_ in near_) * 1000:.0f} mm from the gusseted bracket's bolt down into the rail")
+            side_bolt(rail_bolts, sx, yl, sg * (IN_Z - CT), sg * OUT_Z)
             b["ncleat"] = b.get("ncleat", 0) + 1
         zb = sg * (IN_Z - CT - (CL - CT) / 2 - 0.004)                        # one bolt through the beam and the cleat(s) on it
         x_a = xb - (BEAM / 2 + (CT if -1 in faces else 0))
@@ -1118,6 +1145,42 @@ for key, pi in list(plate_info.items()):
     sg = lug["side"]
     end = "left" if sg < 0 else "right"
     edge_z = pi["z_lo"] if sg < 0 else pi["z_hi"]
+    if lug.get("bracket") == "gusset":
+        # Sam (23 Dec 2026): "for plate E, could i connect it to top of chassis rail with one of these? angle bracket
+        # with gusset?" The plate grows a wing out over the rail. A bought gusseted angle bracket stands on the rail
+        # top (on the battery tray, which Sam will drill): foot along the rail, upright flat against the wing.
+        o, t, leg, hw, br = pi["out"], GUS["thick"], GUS["leg"], GUS["width"] / 2, GUS["bolt_r"]
+        yb, zc = BTOP + lug.get("tray", 0.0), sg * RAIL_Z                   # underside of the foot; the strap's centre line
+        wy0, wy1 = yb + 0.001, O_Y + pi["box"][1]                            # wing: off the tray, up to the plate's top edge
+        flat(mpcs, pi["x_in"], pi["x_out"], wy0, wy1, edge_z, sg * OUT_Z, r=0.0005)
+        xu = pi["x_out"]                                                     # the upright's outside face lies on the plate
+        flat(fix_pcs, xu, xu + o * t, yb, yb + leg, zc - hw, zc + hw, r=0.0005)          # upright
+        flat(fix_pcs, xu, xu + o * leg, yb, yb + t, zc - hw, zc + hw, r=0.0005)          # foot
+        gz = zc + sg * (hw - t)                                              # gusset along the strap's outer edge
+        web = GUS["web"]
+        fix_pcs.append((p_tri((xu + o * t, yb + t), (xu + o * (t + web), yb + t), (xu + o * t, yb + t + web), gz, gz + sg * t), "NewPart"))
+        holes_y = [yb + leg - h_ for h_ in GUS["holes"]]                     # upright to wing: head in front, nut behind the wing
+        for hy in holes_y:
+            nb12[0] += 1
+            fix_pcs.append((p_cyl((xu + o * (t + 0.0075), hy, zc), (pi["x_in"] - o * 0.013, hy, zc), br, 8), "DarkAlloy"))
+            fix_pcs.append((p_cyl((xu + o * (t + 0.0075), hy, zc), (xu + o * t, hy, zc), br * 1.75, 6), "DarkAlloy"))
+            fix_pcs.append((p_cyl((pi["x_in"], hy, zc), (pi["x_in"] - o * 0.010, hy, zc), br * 1.75, 6), "DarkAlloy"))
+        foot_x = [xu + o * (leg - h_) for h_ in GUS["holes"]]                # foot down through the tray into the rail top
+        for hx_ in foot_x:
+            nb12[0] += 1
+            rail_bolts.append((p_cyl((hx_, BTOP - 0.02, zc), (hx_, yb + t + 0.0075, zc), br, 8), "DarkAlloy"))
+            rail_bolts.append((p_cyl((hx_, yb + t, zc), (hx_, yb + t + 0.0075, zc), br * 1.75, 6), "DarkAlloy"))
+        end_x = xu + o * leg
+        gap_ = min((abs((ob_["centre"][0] - o * ob_["size"][0] / 2) - end_x) for ob_ in MODEL["bay"]["obstacles"]
+                    if ob_["id"].startswith("cross") and (ob_["centre"][0] - end_x) * o > 0), default=9.0)
+        pi["wing"] = dict(z_edge=edge_z, z_out=sg * OUT_Z, y0=wy0, y1=wy1, holes=[[hy, zc] for hy in holes_y], hole_r=br + 0.0005,
+                          foot_x=foot_x, foot=[min(xu, end_x), max(xu, end_x)], z=[zc - hw, zc + hw], tray=lug.get("tray", 0.0), name=GUS["name"],
+                          leg=leg, width=GUS["width"], thick=t, to_cross=gap_)
+        cuts.append((f"{GUS['name']} gusseted angle bracket, {leg * 1000:.0f} x {leg * 1000:.0f} x {GUS['width'] * 1000:.0f}, as bought", leg))
+        mount_log.append(f"plate {key}: wing {abs(sg * OUT_Z - edge_z) * 1000:.0f} mm wide out over the {end} chassis rail, bolted to a {GUS['name']} gusseted angle "
+                         f"bracket on the rail top; foot points {'forward' if o > 0 else 'back'}, its end {gap_ * 1000:.0f} mm from the cross member; "
+                         f"foot bolts at x {', '.join(f'{x_ * 1000:.0f}' for x_ in foot_x)}")
+        continue
     ct, cl = lug["cleat"]                                                    # cleat thickness, leg
     back = pi["x_in"]                                                        # cleat on the motor side of the plate
     if ENDS[end] == "top":
@@ -1198,7 +1261,9 @@ fixings["note"] = ("Motor mount, all bolted, no welding and no side members: %s 
                    + ((" Plate F picks up %s and bolts flat to the back of %s. " % (" and ".join(FP["holes"]), ("the chassis " + FRONT["what"] + " (no front beam: the bay is too short for one)") if FRONT else "the front beam C")
                        + ("It sits flat on %s's boss, its U cut clearing the raised ring round the output, with a spacer at the other hole." % FP["flat_on"]
                           if FP.get("flat_on") else "There is a spacer at each hole.")) if FP else "")
-                   + " Plate E reaches out to the inside face of the left chassis rail; an upright length of angle bolts it sideways through the rail."
+                   + (" Plate E reaches out over the left chassis rail and bolts to the upright of a bought gusseted angle bracket that stands on the rail top."
+                      if any(pi_.get("wing") for pi_ in plate_info.values()) else
+                      " Plate E reaches out to the inside face of the left chassis rail; an upright length of angle bolts it sideways through the rail.")
                    + " The motor is turned up %g degrees round the output shaft%s. Bay sizes other than the rail section are still guesses." % (mfit["roll"], ", which puts holes %s level" % " and ".join(MU["level_holes"]) if MU.get("level_holes") else " so it clears beams A and B"))
 print("MOUNTS", fixings["note"])
 if os.environ.get("TERYX_MOUNT_JSON"):
@@ -1219,7 +1284,7 @@ if os.environ.get("TERYX_MOUNT_JSON"):
                     lap=(bm_["bd"].get("lap") if bm_ else "member" if k_ == "F" and FRONT else None),
                     lap_spots=(bm_.get("lap_spots", []) if bm_ else FRONT["lap_spots"] if k_ == "F" and FRONT else []),
                     lap_y=((bm_["lap_y"] - O_Y) if bm_ and "lap_y" in bm_ else FRONT["lap_y"] if k_ == "F" and FRONT else None),
-                    lug=(pi_.get("pl") or {}).get("lug"))
+                    lug=(pi_.get("pl") or {}).get("lug"), wing=pi_.get("wing"))
     _json.dump(dict(frame=dict(x_axis=list(U0.to_3x3() @ Vector((1, 0, 0))), y_axis=list(U0.to_3x3() @ Vector((0, 1, 0))), z_axis=list(U0.to_3x3() @ Vector((0, 0, 1))),
                                origin=list(U0 @ Vector((0, 0, 0))), O_Y=O_Y),
                     fit={k_: mfit[k_] for k_ in ("dir", "side", "roll", "x_face", "axis_y") if k_ in mfit},

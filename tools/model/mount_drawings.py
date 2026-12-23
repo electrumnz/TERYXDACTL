@@ -30,6 +30,9 @@ BOLT = {"P": "about 9 mm across on the scan: check the thread with a bolt (likel
         "F": "hole 1 about 9 mm (check thread), hole 7 about 10.5 mm plain hole (M10 bolt and nut)"}
 WHERE = {"P": "Bolts to the four flat bosses round the output on the MOTOR side of the gearbox.\nHangs down in front of beam A and bolts to its front face over 10 mm packers.",
          "E": "Bolts to the three ears at the motor end of the gearbox's front face.\nIts foot reaches out to the inside of the driver's side rail.",
+         "E_wing": "Bolts to the three ears at the motor end of the gearbox's front face.\nIts outer part reaches over the driver's side rail and bolts to the "
+                   "upright of a gusseted angle bracket standing on the rail top.\nOne piece, cut from the 200 bar. It sits against the front of the ears, "
+                   "which are set back about 77 mm behind the gearbox's front face.",
          "M": "Bolts to the back of the motor's end bell (8 of its 10 holes, tail 1 to tail 10 here; M1 to M10 on the marked-up photos).\nHangs down behind beam B and bolts flat to its back face.",
          "F": "Picks up holes 1 and 7 on the gearbox's front face.\nBolts flat to the back face of the front beam C."}
 
@@ -87,7 +90,10 @@ def plate_sheet(d, key):
     W, H = z1 - z0, y1 - y0
     out, hole = outline_of(p)
     lug = 0.0
-    if p.get("lug"):                                       # plate E's foot out to the rail
+    wing = p.get("wing")
+    if wing:                                               # plate E's outer part, out over the rail to a bought bracket
+        lug = abs(mm(wing["z_out"])) - z1
+    elif p.get("lug"):                                     # plate E's foot out to the rail
         lug = mm(d["rail"]["in_z"]) - z1
     fig = sheet(f"Plate {key}   {W + lug:.0f} wide x {H:.0f} tall, {mm(p['thick']):.0f} mm plate",
                 "Seen from the FRONT of the vehicle looking back: driver's side is on the right. Sizes in mm, off the scan (good to a few mm). "
@@ -98,7 +104,30 @@ def plate_sheet(d, key):
     ax.add_patch(Polygon([(U(z), V(y)) for z, y in out], closed=True, fc=PLATE, ec=INK, lw=2, zorder=2))
     if hole:
         ax.add_patch(Polygon([(U(z), V(y)) for z, y in hole], closed=True, fc="white", ec=INK, lw=2, zorder=3))
-    if lug:
+    grows = []
+    if wing:
+        oy_ = d["frame"]["O_Y"]
+        wb, wt = V(mm(wing["y0"] - oy_)), V(mm(wing["y1"] - oy_))
+        ax.add_patch(Rectangle((W, wb), lug, wt - wb, fc=PLATE, ec=INK, lw=2, zorder=2))
+        ax.plot([W, W], [wb + 1, wt - 1], color=PLATE, lw=3, zorder=3)
+        rin, rout = U(mm(d["rail"]["in_z"])), U(mm(d["rail"]["out_z"]))
+        rtop = V(mm(d["btop"] - oy_))
+        ax.add_patch(Rectangle((rin, rtop - 60), rout - rin, 60, fc=RAILC, ec=INK, lw=1, alpha=0.30, zorder=1, ls="--"))
+        ax.text((rin + rout) / 2, rtop - 30, "driver's\nrail", ha="center", va="center", fontsize=9.5, color="#333")
+        gw, gl = mm(wing["width"]), mm(wing["leg"])
+        gc = U(abs(mm(wing["holes"][0][1])))
+        gb = rtop + mm(wing["tray"])
+        ax.add_patch(Rectangle((gc - gw / 2, gb), gw, gl, fc="none", ec="#8a5a00", lw=1.6, ls="--", zorder=7))
+        ax.text(gc + gw / 2 + 4, gb + gl - 4, "bracket upright,\nin FRONT of\nthe plate", ha="left", va="top", fontsize=9.5, color="#8a5a00")
+        for i, (hy_, _hz) in enumerate(sorted(wing["holes"])):
+            v_ = V(mm(hy_ - oy_))
+            ax.add_patch(Circle((gc, v_), mm(wing["hole_r"]) + 0.6, fc="white", ec="#8a5a00", lw=1.8, zorder=8))
+            ax.text(gc - 10, v_ + 8, f"g{i + 1}", fontsize=10.5, color="#8a5a00", ha="right", va="bottom", zorder=9)
+            grows.append((f"g{i + 1}", gc, v_))
+        dim_h(ax, W, W + lug, -14, f"{lug:.0f} over the rail", fs=9.5)
+        if wb > 0.5:
+            ax.text(W + lug + 4, wb - 2, f"bottom edge {wb:.0f} up here\n(sits over the tray)", ha="left", va="top", fontsize=9, color="#333")
+    elif lug:
         lh = mm(p["lug"]["h"]) - 1
         ax.add_patch(Rectangle((W, 0), lug, lh, fc=PLATE, ec=INK, lw=2, zorder=2))
         ax.plot([W, W], [1, lh - 1], color=PLATE, lw=3, zorder=3)
@@ -141,7 +170,7 @@ def plate_sheet(d, key):
             ax.text(U(zq), V(ly) - 9, f"b{i + 1}", fontsize=10.5, color="#1d4f86", ha="center", va="top", zorder=8)
             brows.append((f"b{i + 1}", U(zq), V(ly)))
     # overall sizes
-    dim_h(ax, 0, W, -32, f"{W:.0f}")
+    dim_h(ax, 0, W + (lug if wing else 0), -32 if not wing else -44, f"{W + (lug if wing else 0):.0f}")
     which = "OUTPUT" if abs(cy_) < 1 and abs(cz_) < 1 else "MOTOR"
     out = U(cz_) < 20                                      # shaft centre is off the plate (plate E)
     dim_v(ax, 0, H, U(cz_) - 75 if out else -30, f"{H:.0f}")
@@ -170,7 +199,7 @@ def plate_sheet(d, key):
         s.set_visible(False)
     # the table
     tx, ty = 0.645, 0.86
-    where = wrap(WHERE[key] if not (key == "F" and d.get("front")) else
+    where = wrap(WHERE["E_wing"] if wing else WHERE[key] if not (key == "F" and d.get("front")) else
                  "Picks up holes 1 and 7 on the gearbox's front face.\nBolts flat to the back face of the chassis cross member at the front of the bay. There is no beam C: the bay is too short for one.", 52)
     fig.text(tx, ty, where, fontsize=12, va="top", color=INK)
     ty -= 0.03 + 0.019 * (where.count("\n") + 1)
@@ -202,6 +231,27 @@ def plate_sheet(d, key):
                 "member": "The front cross member sits IN FRONT of this plate, hard against it." + (f"\nBolts go right through the plate and the member (about {mm(d['front']['bolt_len']):.0f} long), head behind the plate, nut on the member's front face." if d.get("front") else "")}[p["lap"]]
         fig.text(tx, ty, wrap(note), fontsize=11, va="top")
         ty -= 0.075
+    if grows:
+        ty -= 0.075
+        fig.text(tx, ty, "Holes to the gusseted angle bracket (M12, drill 13)", fontsize=13, weight="bold", color="#8a5a00")
+        ty -= 0.03
+        fig.text(tx, ty, f"{'hole':<8}{'from left':>10}{'up from':>10}", fontsize=11, family="monospace")
+        for nm, u, v in grows:
+            ty -= 0.026
+            fig.text(tx, ty, f"{nm:<8}{u:>10.0f}{v:>10.0f}", fontsize=12, family="monospace")
+        ty -= 0.035
+        gl, gw, gt = mm(wing["leg"]), mm(wing["width"]), mm(wing["thick"])
+        fx = sorted(mm(abs(x_ - p["x_out"])) for x_ in wing["foot_x"])
+        fig.text(tx, ty, wrap(
+            f"Bracket drawn as the bought galvanised one with a welded gusset: {gl:.0f} x {gl:.0f} legs, {gw:.0f} wide, {gt:.0f} thick, two M12 holes in each leg. "
+            "CHECK yours is that size. Better still, clamp the bracket to the plate and drill through its own holes.\n"
+            f"The foot lies along the top of the driver's rail, on the battery tray (drawn {mm(wing['tray']):.0f} thick, a guess), pointing to the FRONT. "
+            f"The upright stands flat against the FRONT of this plate. Two M12 through upright and plate, nut behind the plate.\n"
+            f"Foot: two M12 down through the tray into the rail top, {fx[0]:.0f} and {fx[1]:.0f} in front of the plate. "
+            f"Its end stops about {mm(wing['to_cross']):.0f} short of the front cross member. Use rivnuts, or bolts right through the rail: rail wall not measured.\n"
+            "Beam C's two L bracket bolts go sideways through the same bit of rail. They are drawn moved along their legs to miss the foot bolts. "
+            "Drill the foot holes first, then set the L bracket holes to miss them.", 60), fontsize=10.5, va="top")
+        ty -= 0.26
     if key == "F":
         sp = [ln for ln in d["log"] if ln.startswith("plate F hole")]
         ty -= 0.03
@@ -217,7 +267,7 @@ def plate_sheet(d, key):
         ty -= 0.03
         fig.text(tx, ty, wrap("Open on the right as drawn: the motor bolts onto the gearbox there. Cut the inside edge to clear the motor by a few mm, using the card template.\n"
                               "P3 and P4 sit in front of beam A. Their bolt heads end up in the 10 mm gap between the plate and the beam, so fit and tighten those two before the beam goes on."), fontsize=11, va="top")
-    if key == "E":
+    if key == "E" and not wing:
         ty -= 0.05
         fig.text(tx, ty, "The plate and its foot are one piece, cut from\nthe 200 bar. The ears are set back about 77 mm\nbehind the gearbox's front face. The plate sits\nagainst the front of the ears. An upright piece of\n40 x 40 x 4 angle, 100 long, joins the foot to the\ninside face of the rail (bolted sideways).", fontsize=11, va="top")
     if key == "M":
@@ -249,7 +299,16 @@ def front_sheet(d):
         y0, y1, z0, z1 = (mm(v) for v in p["box"])
         lab = {"P": (z0 - 8, Y(y1) - 20, "right"), "F": (z0 + 30, Y(y1) + 14, "left"), "E": (z1 + 10, Y(y1) - 10, "left"), "M": (z1 + 10, Y(y1) + 12, "left")}[k]
         ax.text(lab[0], lab[1], f"plate {k}", fontsize=14, weight="bold", color=cols[k], ha=lab[2], zorder=9)
-        if p.get("lug"):
+        if p.get("wing"):
+            w_ = p["wing"]
+            zo, zc_ = abs(mm(w_["z_out"])), abs(mm(w_["holes"][0][1]))
+            ax.add_patch(Rectangle((z1, Y(mm(w_["y0"] - oy))), zo - z1, mm(w_["y1"] - w_["y0"]), fc=cols[k], ec=INK, lw=1.6, alpha=0.45, zorder=4))
+            gw_, gl_, tr_ = mm(w_["width"]), mm(w_["leg"]), mm(w_["tray"])
+            ax.add_patch(Rectangle((zc_ - gw_ / 2, tr_), gw_, gl_, fc="none", ec="#8a5a00", lw=1.8, ls="--", zorder=8))
+            for hy_, _hz in w_["holes"]:
+                ax.add_patch(Circle((zc_, Y(mm(hy_ - oy))), 6, fc="white", ec="#8a5a00", lw=1.4, zorder=9))
+            ax.text(zc_ + gw_ / 2, Y(mm(w_["y1"] - oy)) + 8, "gusseted angle bracket\non the rail top", fontsize=10.5, color="#8a5a00", ha="right", va="bottom", zorder=9)
+        elif p.get("lug"):
             ax.add_patch(Rectangle((z1, 1), mm(d["rail"]["in_z"]) - z1, mm(p["lug"]["h"]) - 1, fc=cols[k], ec=INK, lw=1.6, alpha=0.45, zorder=4))
     # shafts
     my, mz = mm(d["motor_axis"][1] - oy), -mm(d["motor_axis"][2])
@@ -352,7 +411,16 @@ def plan_sheet(d):
         ax.add_patch(Rectangle((za, s0), zb - za, s1 - s0, fc=PLATE, ec=INK, lw=1.5, zorder=5))
         ax.text((za + zb) / 2, s1 + 6 if k != "F" else s0 - 22, f"plate {k}", fontsize=11.5, weight="bold", ha="center", zorder=20,
                 bbox=dict(fc="white", ec="none", alpha=0.75, pad=1.2))
-        if p.get("lug"):
+        if p.get("wing"):
+            w_ = p["wing"]
+            ax.add_patch(Rectangle((zb, s0), abs(mm(w_["z_out"])) - zb, s1 - s0, fc=PLATE, ec=INK, lw=1.5, zorder=5))
+            f0, f1 = sorted((S(w_["foot"][0]), S(w_["foot"][1])))
+            g0, g1 = sorted((Zl(w_["z"][0]), Zl(w_["z"][1])))
+            ax.add_patch(Rectangle((g0, f0), g1 - g0, f1 - f0, fc="#e9c46a", ec="#8a5a00", lw=1.5, alpha=0.9, zorder=6))
+            for x_ in w_["foot_x"]:
+                ax.add_patch(Circle(((g0 + g1) / 2, S(x_)), 6, fc="black", ec="black", zorder=7))
+            ax.text((g0 + g1) / 2, (S(w_["foot_x"][0]) + S(w_["foot_x"][1])) / 2, "gusseted", fontsize=8, color="#5a3a00", ha="center", va="center", rotation=90, zorder=8)
+        elif p.get("lug"):
             ax.add_patch(Rectangle((zb, s0), mm(d["rail"]["in_z"]) - zb, s1 - s0, fc=PLATE, ec=INK, lw=1.5, zorder=5))
     # passenger side brackets
     tee, strap = d.get("tee"), d.get("strap")
@@ -397,7 +465,9 @@ def plan_sheet(d):
         for i in range(b["ncleat"]):                       # driver's side L brackets
             f = (-1, 1)[i] if b["ncleat"] > 1 else 1
             ax.add_patch(Rectangle((rz - rw / 2 - 40, s + f * bw / 2 - (0 if f > 0 else 40)), 40, 40, fc="#4f7fd1", ec=INK, alpha=0.8, zorder=6))
-    ax.text(40, lo - 38, "blue squares = L brackets, 40x40x4,\nbolted sideways through the rail", fontsize=10, va="center")
+    ax.text(40, lo - 38, "blue squares = L brackets, 40x40x4,\nbolted sideways through the rail"
+            + ("\nyellow piece on the driver's rail = gusseted\nangle bracket for plate E, foot to the front" if any(p_.get("wing") for p_ in d["plates"].values()) else ""),
+            fontsize=10, va="center")
     ax.text(-rz - 140, lo - 38, "black dot = M12 bolt\nopen circle = hole left empty", fontsize=10, va="center")
     # sizes along the vehicle
     xs = {k: S(b["xb"]) for k, b in d["beams"].items()}
@@ -480,7 +550,8 @@ def plan_sheet(d):
              "B: plate M on its BACK face.",
              *(["F: no beam. It bolts to the back of the front",
                 "   cross member."] if d.get("front") else ["C: plate F on its BACK face."]),
-             "E: no beam. Its foot goes to the driver's side rail.",
+             ("E: no beam. A gusseted angle bracket holds it to the" if d["plates"]["E"].get("wing") else "E: no beam. Its foot goes to the driver's side rail."),
+             *(["   top of the driver's side rail."] if d["plates"]["E"].get("wing") else []),
              "",
              "BEAM ENDS",
              "Driver's side L brackets: " + ", ".join(f"{k_} {b_['ncleat']}" for k_, b_ in sorted(d["beams"].items())) + ".",
@@ -539,14 +610,18 @@ def cut_sheet(d):
     P = d["plates"]
     size = lambda k: f"{mm(P[k]['box'][3] - P[k]['box'][2]):.0f} x {mm(P[k]['box'][1] - P[k]['box'][0]):.0f}"  # noqa: E731
     lug = mm(d["rail"]["in_z"]) - mm(P["E"]["box"][3])
+    wing = P["E"].get("wing")
     rows = [("STEEL", ""),
             ("50 x 50 x 3 SHS, beams " + ", ".join(sorted(d["beams"])), f"{len(d['beams'])} off, {mm(d['beam_len']):.0f} long (gap between rails less 4)"),
             ("6 mm plate, 200 wide bar: plate P", size("P")),
-            ("6 mm plate: plate E with its foot, one piece", f"{mm(P['E']['box'][3] - P['E']['box'][2]) + lug:.0f} x {mm(P['E']['box'][1] - P['E']['box'][0]):.0f} overall (foot {lug:.0f} x {mm(P['E']['lug']['h']) - 1:.0f})"),
+            (("6 mm plate: plate E, out over the driver's rail, one piece",
+              f"{abs(mm(wing['z_out'])) - mm(P['E']['box'][2]):.0f} x {mm(P['E']['box'][1] - P['E']['box'][0]):.0f} overall") if wing else
+             ("6 mm plate: plate E with its foot, one piece", f"{mm(P['E']['box'][3] - P['E']['box'][2]) + lug:.0f} x {mm(P['E']['box'][1] - P['E']['box'][0]):.0f} overall (foot {lug:.0f} x {mm(P['E']['lug']['h']) - 1:.0f})")),
             ("6 mm plate: plate M", size("M")),
             ("6 mm plate: plate F", size("F") + f", U cut {2 * mm(d['plates']['F']['r_in']):.0f} wide"),
             ("40 x 40 x 4 angle, L brackets, driver's side", f"{sum(b['ncleat'] for b in d['beams'].values())} off, 46 long"),
-            ("40 x 40 x 4 angle, upright for plate E's foot", "1 off, 100 long"),
+            ((f"Gusseted angle bracket ({mm(wing['width']):.0f} wide), plate E to the driver's rail top", f"1 off, {mm(wing['leg']):.0f} x {mm(wing['leg']):.0f} legs, as bought (size to be checked)")
+             if wing else ("40 x 40 x 4 angle, upright for plate E's foot", "1 off, 100 long")),
             ("Bowmac T bracket (75 wide), beam A passenger end", "1 off" + "".join(
                 f", one stem corner cut back {mm(b['nick'][0]):.1f} x {mm(b['nick'][1]):.0f}" for b in d["beams"].values() if b.get("nick"))),
             ("Bowmac straight strap (50 wide), passenger end of beam " + " and ".join(k_ for k_, b_ in sorted(d["beams"].items()) if b_["nstrap"]),
@@ -560,9 +635,9 @@ def cut_sheet(d):
             ("Crush tubes inside the beams (my suggestion)", "one on every bolt that goes through a beam, so the 3 mm wall does not squash"),
             ("", ""),
             ("BOLTS", ""),
-            ("M10 8.8: plates to beams, L brackets, plate E's foot", f"{d['bolts']['m10']} in the model"
+            ("M10 8.8: plates to beams, L brackets" + ("" if wing else ", plate E's foot"), f"{d['bolts']['m10']} in the model"
              + (f", 3 of them about {mm(d['front']['bolt_len']):.0f} long (plate F through the front cross member)" if d.get("front") else "")),
-            ("M12 8.8: in the Bowmac brackets", f"{d['bolts']['m12']} in the model"),
+            ("M12 8.8: in the Bowmac brackets" + (" (4 in plate E's gusseted one)" if wing else ""), f"{d['bolts']['m12']} in the model"),
             ("Motor's own holes: P 4, E 3, M 8, F 2", "thread sizes NOT measured: try a bolt in each"),
             ("", ""),
             ("HEIGHTS", ""),
@@ -574,6 +649,7 @@ def cut_sheet(d):
             ("", ""),
             ("STILL GUESSED", ""),
             ("Rail wall thickness", "check it before tapping the rail top"),
+            *([("Gusseted bracket size, battery tray thickness", "drawn as 181 x 181 x 50 x 5 and a 3 mm tray: check both")] if wing else []),
             (("Height of each diff input, and whether both point level" if (d.get("shafts") or {}).get("custom")
               else "Height of the diff input and the front shaft end"),
              "beam B only clears the rear shaft if the diff input is as high as your photo"),
