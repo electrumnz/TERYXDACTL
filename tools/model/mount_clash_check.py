@@ -1,9 +1,10 @@
-"""Do the motor mounts and cradle cut through anything?
+"""Do the motor mounts cut through anything?
 
 Loads the parts model and looks for places where the surfaces of the mount parts (MotorMount, MotorMountBeams,
-MotorCradle) cross the surfaces of the motor unit, the shafts, or the bay limits (rails, skid, cross members).
-Parts that only rest against each other (a plate flat on its bosses, a joint plate sitting on a chassis rail)
-are not clashes: the mount parts are shrunk by 1.5 mm all round before the test, so only a real overlap counts.
+MotorMountFixings, MotorMountRailBolts) cross the surfaces of the motor unit, the shafts, or the bay limits
+(rails, skid, cross members). Parts that only rest against each other (a plate flat on its bosses, a cleat
+against a chassis rail) are not clashes: the mount parts are shrunk by 1.5 mm all round before the test, so
+only a real overlap counts. The rail bolts are meant to go through the chassis rails, so that pair is skipped.
 
     python3.13 tools/model/mount_clash_check.py [dash/web/model/data/teryx-parts.glb]
 
@@ -23,10 +24,13 @@ from mathutils.bvhtree import BVHTree
 ROOT = __file__.rsplit("/tools/", 1)[0]
 glb = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].endswith(".glb") else ROOT + "/dash/web/model/data/teryx-parts.glb"
 MODEL = yaml.safe_load(open(ROOT + "/config/teryx-model.yaml"))
+sys.path.insert(0, ROOT)
+from teryx.model3d import cross_pieces  # noqa: E402
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=glb)
-OURS = ("MotorMount", "MotorMountBeams", "MotorCradle")
+OURS = ("MotorMount", "MotorMountBeams", "MotorMountFixings", "MotorMountRailBolts")
+MEANT = {("MotorMountRailBolts", "bay:rail_l"), ("MotorMountRailBolts", "bay:rail_r"), ("MotorMountRailBolts", "bay:cross_front")}     # bolts that go through the rails on purpose
 THEIRS = ("Motor", "GearCover", "GearFasteners", "MotorFrontBell", "MotorCan", "MotorEndBell", "MotorEndCover", "MotorTerminals",
           "CouplerFront", "CouplerRear", "PropFront", "PropRear", "FinalRear")
 
@@ -58,11 +62,15 @@ def tree(ob, shrink=0.0):
     return bm, BVHTree.FromBMesh(bm, epsilon=0.0)
 
 
-def box_tree(centre, size):
+def box_tree(centre, size, pieces=None):
+    """a box in sim axes as a Blender-space tree. pieces: (z0, z1, x shift at z0, x shift at z1) for a chassis
+    cross member that kinks out and back (model3d.cross_pieces)."""
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    for v in bm.verts:
-        v.co = Vector((centre[0] + v.co.x * size[0], -(centre[2] + v.co.y * size[2]), centre[1] + v.co.z * size[1]))
+    for z0, z1, d0, d1 in pieces or [(centre[2] - size[2] / 2, centre[2] + size[2] / 2, 0.0, 0.0)]:
+        vs = bmesh.ops.create_cube(bm, size=1.0)["verts"]
+        for v in vs:
+            z = z0 + (v.co.y + 0.5) * (z1 - z0)
+            v.co = Vector((centre[0] + v.co.x * size[0] + d0 + (d1 - d0) * (z - z0) / (z1 - z0), -z, centre[1] + v.co.z * size[1]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bm.normal_update()
@@ -74,7 +82,7 @@ others = {n: tree(objs[n]) for n in THEIRS if n in objs}
 for ob in MODEL["bay"]["obstacles"]:
     if ob["id"].startswith(("seat", "console")):
         continue                                                  # these come out for the lift
-    others["bay:" + ob["id"]] = box_tree(ob["centre"], ob["size"])
+    others["bay:" + ob["id"]] = box_tree(ob["centre"], ob["size"], cross_pieces(ob) if ob["id"].startswith("cross") else None)
 
 DEEP = 0.0015
 
@@ -88,6 +96,8 @@ bad = 0
 for n, (bm, t) in ours.items():
     bm.faces.ensure_lookup_table()
     for on, (obm, ot) in others.items():
+        if (n, on) in MEANT:
+            continue
         obm.faces.ensure_lookup_table()
         pts = []
         for i, j in t.overlap(ot):
@@ -102,6 +112,8 @@ if "--gaps" in sys.argv:                                          # the tight sp
     full = {n: tree(objs[n]) for n in OURS}
     for n, (bm, t) in full.items():
         for on, (obm, ot) in others.items():
+            if (n, on) in MEANT:
+                continue
             best = None
             for a, bt in ((bm, ot), (obm, t)):
                 for v in a.verts:

@@ -336,8 +336,12 @@ def unit_samples(mu: dict, step: float = 0.012) -> list[tuple[list, str]]:
         for rr in (can["r"] * 0.5, can["r"] * 0.9):
             ring(x1, rr, 0, can["z"], "motor can")
     ob = mu["output_boss"]
-    for xx in (gb["x0"] - ob.get("len_far", ob["len"]), gb["x1"] + ob["len"]):
+    oj = mu.get("output_joint")
+    for xx, d in ((gb["x0"] - ob.get("len_far", ob["len"]), -1), (gb["x1"] + ob["len"], 1)):
         ring(xx, ob["r"], 0, 0, "output boss", 16)
+        if oj:                                                   # the U-joint just outside the boss, as wide as it swings
+            for dx in (-0.015, 0.015):
+                ring(xx + d * (oj["offset"] + dx), oj["r"], 0, 0, "output knuckle", 16)
     return pts
 
 
@@ -359,16 +363,76 @@ def seg_seg_dist(a0, a1, b0, b1, n=40):
 
 
 # ------------------------------------------------------------------ fit check
-def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
-    """Best place along x and height for one orientation, and what it gives."""
+def cross_offset(ob: dict, z: float) -> float:
+    """How far a chassis cross member sits out along x at this z, for a member that kinks out and back
+    (`bow` at its middle, straight again `bow_half` from the centre line). 0 for a straight one."""
+    b, h = ob.get("bow", 0.0), ob.get("bow_half", 0.0)
+    return b * max(0.0, 1.0 - abs(z - ob["centre"][2]) / h) if b and h else 0.0
+
+
+def cross_pieces(ob: dict) -> list[tuple[float, float, float, float]]:
+    """A cross member as straight pieces along z: (z0, z1, x shift at z0, x shift at z1)."""
+    c, half = ob["centre"][2], ob["size"][2] / 2
+    b, h = ob.get("bow", 0.0), ob.get("bow_half", 0.0)
+    if not (b and h) or h >= half:
+        return [(c - half, c + half, 0.0, 0.0)]
+    return [(c - half, c - h, 0.0, 0.0), (c - h, c, 0.0, b), (c, c + h, b, 0.0), (c + h, c + half, 0.0, 0.0)]
+
+
+def mount_beams(m: dict) -> list[dict]:
+    """The mount beams that run rail to rail under the motor unit (Sam, 18 Dec 2026: "motor sits over both
+    beam A and B"). Each: its span along the unit (local x0..x1) and the height of its top face."""
+    mt, mu = m.get("mounts") or {}, m["motor_unit"]
+    out = []
+    for name, bd in (mt.get("beams") or {}).items():
+        holes = mu["mount_holes"][bd["plate"]]
+        xs = [h[0] for k, h in holes.items() if k != "face"]
+        hx, face = sum(xs) / len(xs), holes["face"]
+        th = mt["plates"][bd["plate"]].get("thick", mt["plate"]["thick"])
+        size = mt["beam"]["size"]
+        if bd.get("lap", "back") == "front":                      # beam on the motor's side of the plate, under the motor
+            x1 = hx
+            x0 = hx - face * size
+        else:                                                     # beam behind the plate, over packers
+            x0 = hx + face * (th + bd.get("packer", mt.get("packer", 0.0)))
+            x1 = x0 + face * size
+        x0, x1 = sorted((x0, x1))
+        out.append({"name": name, "x0": x0, "x1": x1, "top": mt["beam"]["top"] - bd.get("drop", 0.0),
+                    "size": size, "plate": bd["plate"], "gap": mt.get("beam_gap", 0.005)})
+    return out
+
+
+def shaft_ends(dt: dict) -> tuple:
+    """Where the shaft from each gearbox output ends: the stock rear stub and front prop shaft ends, or with
+    drivetrain.custom_shafts (Sam, 21 Dec 2026: "all the shafts will be custom-made") the inputs of the two
+    finals themselves."""
+    if dt.get("custom_shafts"):
+        return dt["rear_final"]["input"], dt["front_final"]["input"]
+    return dt["rear_stub"]["end"], dt["front_prop"]["end"]
+
+
+def fit_option(m: dict, dir_: int, side: int, roll: float, near: dict | None = None,
+               x_face: float | None = None, axis_y: float | None = None) -> dict:
+    """Best place along x and height for one orientation, and what it gives.
+    near: an earlier result; only look close to its place along x (used to fine-tune the roll).
+    x_face: the place along x is fixed (motor_unit.place); only the height is searched."""
     mu, dt, bay = m["motor_unit"], m["drivetrain"], m["bay"]
     gb_t = mu["gearbox"]["x1"]
-    rear_end, front_end = dt["rear_stub"]["end"], dt["front_prop"]["end"]
+    rear_end, front_end = shaft_ends(dt)
     ok_ang, max_ang = dt["ujoint_good_deg"], dt["ujoint_max_deg"]
     samples = unit_samples(mu, 0.03)
+    beams = mount_beams(m)
+    over = [[b for b in beams if b["x0"] - 5e-4 <= p[0] <= b["x1"] + 5e-4] for p, _ in samples]
     best = None
     ys = [0.36 + 0.01 * i for i in range(15)]                      # output shaft height 0.36 .. 0.50
     xs = [rear_end[0] + 0.06 + 0.02 * i for i in range(35)]       # rearmost face position
+    if near:
+        xs = [near["x_rear_face"] + 0.02 * i for i in (-1, 0, 1)]
+    if x_face is not None:
+        xs = [x_face if dir_ > 0 else x_face - gb_t]
+    if axis_y is not None:                                        # height pinned too: plates are already made for it
+        ys = [axis_y]
+
     def evaluate(axis_y, x_r):
         # x_r is the rearmost gearbox face; work out the local origin face for this direction
         x_face = x_r if dir_ > 0 else x_r + gb_t
@@ -376,24 +440,31 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
         out_r = f([0, 0, 0]) if dir_ > 0 else f([gb_t, 0, 0])
         out_f = f([gb_t, 0, 0]) if dir_ > 0 else f([0, 0, 0])
         ob = mu["output_boss"]                                    # boss sticks out further on the motor side
-        far, near = ob.get("len_far", ob["len"]), ob["len"]
-        out_r = add(out_r, [-(far if dir_ > 0 else near), 0, 0])
-        out_f = add(out_f, [near if dir_ > 0 else far, 0, 0])
+        far, near_ = ob.get("len_far", ob["len"]), ob["len"]
+        out_r = add(out_r, [-(far if dir_ > 0 else near_), 0, 0])
+        out_f = add(out_f, [near_ if dir_ > 0 else far, 0, 0])
         if out_f[0] >= front_end[0] - 0.08:
             return None
-        # clearances to the bay
-        clear, worst = 9.0, ""
-        for p, what in samples:
+        # a U-joint at each output: the shaft runs straight out to the joint and only angles off from there
+        jo = mu.get("output_joint", {}).get("offset", 0.0)
+        jnt_r, jnt_f = add(out_r, [-jo, 0, 0]), add(out_f, [jo, 0, 0])
+        # clearances to the bay, and to the mount beams that pass under the unit
+        clear, worst, over_beam = 9.0, "", 9.0
+        for (p, what), bs in zip(samples, over):
             q = f(p)
+            for b in bs:
+                over_beam = min(over_beam, q[1] - b["top"])
+                if q[1] - b["top"] < b["gap"]:
+                    return None
             for ob in bay["obstacles"]:
                 d = box_sdf(q, ob["centre"], ob["size"])
                 if d < clear:
                     clear, worst = d, f"{what} to {ob['what']}"
-        if clear < 0.0:
-            return None
+                    if clear < 0.0:
+                        return None
         # shafts: from each output to the stub / prop end, angle off the output axis
-        ang_r = angle_between(sub(rear_end, out_r), [-1, 0, 0])
-        ang_f = angle_between(sub(front_end, out_f), [1, 0, 0])
+        ang_r = angle_between(sub(rear_end, jnt_r), [-1, 0, 0])
+        ang_f = angle_between(sub(front_end, jnt_f), [1, 0, 0])
         # the shaft that runs beside the motor can: gap to the can
         can = mu["can"]
         cx0 = can.get("x0", gb_t)
@@ -402,29 +473,34 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
         c0, c1 = f([cx0, 0, can["z"]]), f([cx1, 0, can["z"]])
         # beside the can the shaft is a plain spinning tube; its U-joint is at the far end
         sh = dt["front_prop"] if dir_ > 0 else dt["rear_stub"]
-        sh0, sh1 = (out_f, front_end) if dir_ > 0 else (out_r, rear_end)
+        sh0, sh1 = (jnt_f, front_end) if dir_ > 0 else (jnt_r, rear_end)
         shaft_gap = min(seg_seg_dist(sh0, sh1, c0, c1, 20) - can["r"] - sh["tube_r"],
                         seg_point_dist(sh1, c0, c1) - can["r"] - sh["joint_r"])
-        len_r = norm(sub(rear_end, out_r))
-        len_f = norm(sub(front_end, out_f))
+        len_r = norm(sub(rear_end, jnt_r))                         # joint centre to joint centre
+        len_f = norm(sub(front_end, jnt_f))
         low = min(f(p)[1] for p, _ in samples)
+        # lowest shaft angles first (that is the outputs as low as they go), then the least roll (motor lowest)
         score = (clear < 0.01, shaft_gap < 0.01, max(ang_r, ang_f) > ok_ang,
-                 round(max(ang_r, ang_f), 1), -round(min(clear, shaft_gap), 3))
-        return {
+                 round(max(ang_r, ang_f), 1), roll, -round(min(clear, shaft_gap), 3))
+        res = {
             "dir": dir_, "side": side, "roll": roll, "x_rear_face": round(x_r, 3), "axis_y": round(axis_y, 3),
             "x_face": round(x_face, 3), "out_rear": [round(c, 3) for c in out_r], "out_front": [round(c, 3) for c in out_f],
+            "joint_rear": [round(c, 3) for c in jnt_r], "joint_front": [round(c, 3) for c in jnt_f],
             "ang_rear": round(ang_r, 1), "ang_front": round(ang_f, 1),
             "len_rear": round(len_r, 3), "len_front": round(len_f, 3),
             "clear": round(clear, 3), "clear_what": worst, "shaft_gap": round(shaft_gap, 3),
             "lowest": round(low, 3), "score": score,
             "ok": max(ang_r, ang_f) <= max_ang and shaft_gap >= 0.01 and clear >= 0.01,
         }
+        if beams:
+            res["over_beams"] = round(over_beam, 3)
+        return res
 
     for axis_y, x_r in product(ys, xs):
         cand = evaluate(axis_y, x_r)
         if cand and (best is None or cand["score"] < best["score"]):
             best = cand
-    if best is not None:                                          # then creep down a millimetre at a time: outputs as low as they go
+    if best is not None and axis_y is None:                       # then creep down a millimetre at a time: outputs as low as they go
         y0 = best["axis_y"]
         for k in range(1, 10):
             cand = evaluate(round(y0 - 0.001 * k, 3), best["x_rear_face"])
@@ -435,18 +511,56 @@ def fit_option(m: dict, dir_: int, side: int, roll: float) -> dict:
     return best
 
 
+def level_roll(m: dict, dir_: int, side: int) -> float | None:
+    """The turn round the output shaft that puts motor_unit.level_holes level with each other (Sam, 18 Dec 2026:
+    "rotate motor more to get 1 and 7 horizontal"), to the nearest half degree. None if no holes are named."""
+    names = m["motor_unit"].get("level_holes")
+    if not names:
+        return None
+    a, b = (m["motor_unit"]["mount_holes"]["extra"][n]["at"] for n in names)
+
+    def off(r):
+        f = unit_frame(dir_, side, r, 0.0, 0.0)
+        return abs(f(a)[1] - f(b)[1])
+    return min((r / 2 for r in range(0, 121)), key=off)
+
+
 def fit_all(m: dict) -> list[dict]:
     opts = [fit_option(m, d, s, r) for d, s, r in product((1, -1), (1, -1), (0, 20, 40))]
     # mirror-image options score the same; prefer the one with the box the right way up
     # (motor on the right when it points forward, on the left when it points back)
-    opts.sort(key=lambda o: (not o["ok"], o.get("score", (True,) * 5), o["dir"] * o["side"] < 0))
+    key = lambda o: (not o["ok"], o.get("score", (True,) * 6), o["dir"] * o["side"] < 0)   # noqa: E731
+    opts.sort(key=key)
+    best = opts[0]
+    place = m["motor_unit"].get("place")
+    if place:
+        # the layout is pinned (which way round, which side, where along x). The turn is either set by two holes
+        # that have to sit level, or searched a degree at a time; the height is searched.
+        d, sd = place["dir"], place["side"]
+        lv = level_roll(m, d, sd)
+        tries = [fit_option(m, d, sd, r, x_face=place.get("x_face"), axis_y=place.get("axis_y"))
+                 for r in ([lv] if lv is not None else range(0, 41))]
+        tries = [t for t in tries if not t.get("none")]
+        if tries:
+            pinned = min(tries, key=key)
+            pinned["pinned"] = True
+            if lv is not None:
+                pinned["level_holes"] = list(m["motor_unit"]["level_holes"])
+            opts = [pinned] + [o for o in opts if (o["dir"], o["side"]) != (d, sd)]
+    elif best.get("ok") and mount_beams(m):
+        # fine-tune the roll of the winner, a degree at a time: with beams under the motor the best roll is the
+        # one that just lifts the motor over them while the outputs stay as low as the skid plate allows
+        tries = [fit_option(m, best["dir"], best["side"], r, near=best)
+                 for r in range(max(0, best["roll"] - 19), best["roll"] + 20) if r != best["roll"]]
+        better = min([best] + [t for t in tries if not t.get("none")], key=key)
+        opts[0] = better
     return opts
 
 
 def option_name(o: dict) -> str:
     end = "towards the front" if o["dir"] > 0 else "towards the back"
     side = "passenger side (right)" if o["side"] > 0 else "driver side (left)"
-    roll = f", rolled up {o['roll']} deg" if o["roll"] else ""
+    roll = f", rolled up {o['roll']:g} deg" if o["roll"] else ""
     return f"motor {end}, on the {side}{roll}"
 
 
@@ -553,7 +667,7 @@ def fit_json(r: dict) -> dict:
         }
     return {
         "frame": "metres; x forward, y up, z right; origin on the ground mid-wheelbase",
-        "motor_unit": {k: b[k] for k in ("dir", "side", "roll", "x_face", "axis_y", "out_rear", "out_front",
+        "motor_unit": {k: b[k] for k in ("dir", "side", "roll", "x_face", "axis_y", "out_rear", "out_front", "joint_rear", "joint_front",
                                          "ang_rear", "ang_front", "len_rear", "len_front", "clear", "clear_what",
                                          "shaft_gap", "lowest", "ok") if k in b},
         "options": [{k: o[k] for k in o if k != "score"} | {"name": option_name(o)} for o in r["options"]],
@@ -605,10 +719,13 @@ def manifest(r: dict) -> dict:
          "ok": b["clear"] >= 0.01, "focus": "Motor"},
         {"label": "Prop shaft gap to the motor can", "value": f"{b['shaft_gap'] * 1000:.0f} mm", "ok": b["shaft_gap"] >= 0.01,
          "focus": "Motor"},
-        {"label": "Rear shaft angle off the output", "value": f"{b['ang_rear']} deg",
+        {"label": "Rear shaft angle at the output knuckle", "value": f"{b['ang_rear']} deg",
          "ok": b["ang_rear"] <= dt["ujoint_good_deg"], "focus": "PropRear"},
-        {"label": "Front shaft angle off the output", "value": f"{b['ang_front']} deg",
+        {"label": "Front shaft angle at the output knuckle", "value": f"{b['ang_front']} deg",
          "ok": b["ang_front"] <= dt["ujoint_good_deg"], "focus": "PropFront"},
+        *([{"label": "Motor over mount beams " + " and ".join(x["name"] for x in mount_beams(r["model"])),
+            "value": f"{b['over_beams'] * 1000:.0f} mm of air", "ok": b["over_beams"] >= 0.005, "focus": "MotorMountBeams"}]
+          if b.get("over_beams") is not None else []),
         {"label": "Lowest point of the motor unit", "value": f"{b['lowest'] * 1000:.0f} mm off the ground",
          "ok": b["lowest"] >= v(r["model"]["vehicle"]["ground_clearance"]), "focus": "Motor"},
         {"label": "Front CV angles (inner / outer), full travel + lock",
@@ -693,8 +810,12 @@ def doc(r: dict) -> str:
         w("|---|---|---|")
         for it in manifest(r)["fit"]["items"]:
             w(f"| {it['label']} | {it['value']} | {'yes' if it['ok'] else '**no**'} |")
-        w(f"| New rear coupler shaft, output to the rear stub's yoke | {mm(b['len_rear'])} long | |")
-        w(f"| New front shaft, output to the front prop shaft's end | {mm(b['len_front'])} long | |")
+        if m["drivetrain"].get("custom_shafts"):
+            w(f"| Custom rear shaft, knuckle at the output to the rear final's input | {mm(b['len_rear'])} between joint centres | |")
+            w(f"| Custom front shaft, knuckle at the output to the front final's input | {mm(b['len_front'])} between joint centres | |")
+        else:
+            w(f"| New rear coupler shaft, knuckle at the output to the rear stub's yoke | {mm(b['len_rear'])} between joint centres | |")
+            w(f"| New front shaft, knuckle at the output to the front prop shaft's end | {mm(b['len_front'])} between joint centres | |")
     w("")
     w("Both outputs are splined bores, so both shafts need a male spline at the box end to match it,")
     w("and a yoke or spline at the other end to match the Kawasaki parts. A driveline shop can make")
@@ -759,10 +880,17 @@ def doc(r: dict) -> str:
     w("These set where the motor goes. Measure them on the Teryx, put them in `config/teryx-model.yaml`,")
     w("run `python -m teryx model`, and the fit, the Blender model and the viewer all update.")
     w("")
-    w("1. **Rear stub yoke centre**: how far forward of the rear axle, how high, and left/right of")
-    w(f"   centre (now {m['drivetrain']['rear_stub']['end']}).")
-    w(f"2. **Front prop shaft rear end**: same (now {m['drivetrain']['front_prop']['end']}). Is it a")
-    w("   spline, a yoke or a U-joint at that end?")
+    if m["drivetrain"].get("custom_shafts"):
+        w("1. **Rear final input**: how high its centre is, and left/right of centre (now")
+        w(f"   {m['drivetrain']['rear_final']['input']}). The shafts are custom-made, so its place along the")
+        w("   vehicle only sets the shaft length.")
+        w(f"2. **Front final input**: same (now {m['drivetrain']['front_final']['input']}). Do both inputs")
+        w("   point level, straight along the vehicle?")
+    else:
+        w("1. **Rear stub yoke centre**: how far forward of the rear axle, how high, and left/right of")
+        w(f"   centre (now {m['drivetrain']['rear_stub']['end']}).")
+        w(f"2. **Front prop shaft rear end**: same (now {m['drivetrain']['front_prop']['end']}). Is it a")
+        w("   spline, a yoke or a U-joint at that end?")
     w("3. **Frame rails in the bay**: size and position of the lower rails and the cross members at the")
     w("   front and back of the seat bay, and the skid plate height.")
     w("4. **Seat bases**: how low they sit over the bay.")
