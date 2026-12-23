@@ -43,7 +43,7 @@ SCR_TILT = 14.0                                        # deg, glass faces up
 SPK_Y, SPK_Z, SPK_X = 912.0, 396.0, 384.0
 BULGE_D = 40.0       # the driver's side of the face swells this far towards the driver (the reference's depth; Sam, 22 Dec: the full 40 mm). The speaker moves out with it
 SPK_Y_PASS = 952.5
-SPK_Z_PASS = 407.5   # traced from the reference: in and up, the ring almost touches the curl
+SPK_Z_PASS = 417.5   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
 SPK_UP, SPK_IN = -4.0, 6.0                            # deg, fires up and in at the seats
@@ -138,7 +138,7 @@ HOOD_HUMP = 38.0         # the face top rises this much behind the screen: the s
 def hump(z):
     """How much higher the face top is at z: full behind the screen, gone 80 mm either side of the surround."""
     a = np.asarray(z, float) - 50.0
-    return HOOD_HUMP * (1.0 - np.where(a > 0, sstep(125.0, 185.0, a), sstep(120.0, 230.0, -a)))
+    return HOOD_HUMP * (1.0 - np.where(a > 0, sstep(125.0, 235.0, a), sstep(120.0, 230.0, -a)))
 
 
 SHOULDER_Y = 1084.0      # top of the face. The top band stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
@@ -485,6 +485,7 @@ def field(x, y, z):
         hr, wr = ref_face(u, v)
         # only in front of the top band: the same (u, v) further back is the band's own wall
         wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 8.0, PLATE_R + 40.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
+        hr = hr - 7.0 * sstep(70.0, 86.0, v)          # checker, 6b8003e: the band above the screen stood 15 mm too proud
         sheet = np.maximum(-(w + hr), d - 70.0)
         # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
         # edge left a lumpy ridge here)
@@ -542,7 +543,7 @@ def field(x, y, z):
     # smooth finish (23 Dec, the reference's depth map): the leather climbs from the picture's edge to the crest of
     # the roll in about 16 mm, so the frame is one fat roll from the picture to its outer edge with the piping on
     # its crest; there is no flat floor round the picture
-    w_top = -(FLAP_EDGE + (0.55 * np.clip(op, 0.0, 34.0) if LEATHER else 26.0 * sstep(1.0, 17.0, op)))
+    w_top = -(FLAP_EDGE + (0.55 * np.clip(op, 0.0, 34.0) if LEATHER else 20.0 * sstep(1.0, 17.0, op)))
     #   # the flap: thin at its torn edge, dishing up to the padded roll (no step, no frame)
     rec = np.maximum(lip + 2.0 + 0.15 * w, w - w_top)      # steep walls, floor = the flap
     d = smax(d, -rec, 3.0)
@@ -581,9 +582,9 @@ def field(x, y, z):
 
 PLATE_R = 118.0          # the speaker plate (it has to cover the speaker's own 115 mm frame)
 RING_OFF = 5.0           # the red ring sits this far outside the plate (the reference's ring is small)
-CAP_TOP = 1180.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
+CAP_TOP = 1168.0         # top of the red cap behind the scute band (the reference's wide red band); it covers the car's own cowl strip
 DECK_LEAN = 0.36         # the band leans back this much per mm of height (the reference's band faces up at the cab, 23 Dec depth map)
-DECK_X0, DECK_X1, DECK_TOP = 445.0, 488.0, 1158.0      # the deck's front edge, back edge and top
+DECK_X0, DECK_X1, DECK_TOP = 445.0, 480.0, 1134.0      # the deck's front edge, back edge and top
 DECK_DROOP = 0.0        # the deck is a lid over the car's cowl strip (top y 1130 the whole way across), so it barely drops at the ends
 BOT_D = 741.0            # bottom of the dash on the driver's side (GUESS: 72 mm lower than the passenger's, knee room not measured)
 BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to just under the speaker ring, as in the reference
@@ -648,7 +649,7 @@ def poisson_seeds(P, size, rng):
 # (or run with --leather).
 LEATHER = False
 REF_FACE = True          # use the reference picture's own depth map as the dash face (see field())
-FRAME_BOOST = 7.0
+FRAME_BOOST = 0.0          # checker, 6b8003e: 7 was too much
 _REF = None
 
 
