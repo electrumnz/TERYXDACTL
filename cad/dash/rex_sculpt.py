@@ -46,7 +46,7 @@ SPK_Y_PASS = 952.5
 SPK_Z_PASS = 417.5   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
-SPK_UP, SPK_IN = 6.0, 6.0                            # deg, fires up and in at the seats
+SPK_UP, SPK_IN = 3.0, 6.0                            # deg, fires up and in at the seats
 SPK_FRAME_R = 115.0
 
 BEZEL_T = 6.0                                          # GUESS: thickness of the screen's front flange
@@ -456,7 +456,15 @@ def field(x, y, z):
     # runs on into the curl. Everything fades out, nothing ends in a wall.
     def _bl(val, m):
         return val * m - 60.0 * (1.0 - m)
-    PL = _bl(20.0, sstep(-105.0, -165.0, u) * (1.0 - sstep(-260.0, -380.0, u)) * sstep(-150.0, -40.0, v) * (1.0 - sstep(40.0, 85.0, v)))      # gone by the screen's bottom edge: it left a flat tab below the pad (checker, e493e15)
+    # 24 Dec, by eye with the steering wheel hidden: this was a flat patch with its own top, bottom and left edges
+    # (a raised rectangle between the frame and the driver's speaker). Now it runs from the face's top edge down
+    # into the lower roll, rises gently towards the speaker's boss and thins out downwards, so nothing ends on it.
+    cD, nD = spk_frame(-1)[:2]
+    qD = np.stack([x - cD[0], y - cD[1], z - cD[2]], -1)
+    aD = qD @ nD
+    rrD = np.sqrt(np.maximum((qD ** 2).sum(-1) - aD ** 2, 0.0))
+    PL = _bl(20.0 + 12.0 * sstep(-230.0, -330.0, u) - 16.0 * sstep(-50.0, -210.0, v),
+             sstep(-105.0, -165.0, u) * sstep(-245.0, -170.0, v) * sstep(PLATE_R + 8.0, PLATE_R + 60.0, rrD) * (1.0 - sstep(-330.0, -400.0, u)))
     # passenger side: the frame is lower there and the face beside it comes up to meet it, all the way up (the
     # mirror of Sam's first mark; checker's step scan, 3aa8450)
     PR = _bl(9.0 + 5.0 * sstep(-80.0, -20.0, v), sstep(40.0, 120.0, u) * (1.0 - sstep(290.0, 360.0, u)) * sstep(-205.0, -150.0, v) * (1.0 - sstep(62.0, 104.0, v)))
@@ -498,15 +506,15 @@ def field(x, y, z):
         hr = ref_sheet(u, v)
         # right of the frame's corner the face's top edge is 14 mm higher: the reference's shoulder under the
         # spikes is still 20 to 30 mm forward at v 90 to 100, above the old edge
-        top_r = top + 14.0 * sstep(150.0, 215.0, u)        # over the same run as the hump's fall, so the edge falls once (32 to 14) with no dip
+        top_r = top + SHOULDER_UP * sstep(150.0, 215.0, u)        # over the same run as the hump's fall, so the edge falls once (32 to 14) with no dip
         # only in front of the top band: the same (u, v) further back is the band's own wall
-        wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 4.0, PLATE_R + 20.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
+        wr = wr * sstep(-2.0, 6.0, lip_outline(u, v)) * sstep(PLATE_R + 4.0, PLATE_R + 20.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
         # (the corrections to the face's height are in ref_sheet)
         #          # checker, 6b8003e: the band above the screen stood 15 mm too proud
         sheet = np.maximum(-(w + hr), d - 70.0)
         # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
         # edge left a lumpy ridge here)
-        sheet = smax(sheet, y - top_r, 22.0 + 14.0 * sstep(150.0, 230.0, u))
+        sheet = smax(sheet, y - top_r, 30.0 + 14.0 * sstep(150.0, 230.0, u))
         d = d + wr * (sheet - d)
         # the depth map reads the padded frame round the screen flatter than it looks in the reference, so the roll
         # gets FRAME_BOOST more: full from the piping to 24 mm outside it, rounded away by 46 mm
@@ -514,10 +522,10 @@ def field(x, y, z):
         # where the depth map has nothing (behind the steering wheel) the frame's own top gets the same rounded
         # edge onto the shelf, in place of a flat cut with a hard corner
         fz = (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x)) * front_only
-        d = d + fz * (smax(d, y - top_r, 18.0) - d)
-        d = d - FRAME_BOOST * sstep(-4.0, 14.0, lo) * (1.0 - sstep(16.0, 84.0, lo)) * front_only * (1.0 - sstep(DECK_X0 - 30.0, DECK_X0 - 12.0, x))
+        d = d + fz * (smax(d, y - top_r, 28.0) - d)
+        d = d - FRAME_BOOST * sstep(-6.0, 4.0, lo) * (1.0 - sstep(16.0, 84.0, lo)) * front_only * (1.0 - sstep(DECK_X0 - 30.0, DECK_X0 - 12.0, x))
         # checker, a6350a1: the passenger side of the roll and its top right corner read 7 mm low and thin
-        d = d - 3.0 * sstep(-3.0, 9.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
+        d = d - 3.0 * sstep(-5.0, 4.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
 
     if REF_FACE:
         # the top: one soft slope from the face's top edge back up to the band (checker's look, 2fd34f1: the
@@ -577,7 +585,7 @@ def field(x, y, z):
     # smooth finish (23 Dec, the reference's depth map): the leather climbs from the picture's edge to the crest of
     # the roll in about 16 mm, so the frame is one fat roll from the picture to its outer edge with the piping on
     # its crest; there is no flat floor round the picture
-    w_top = -(FLAP_EDGE + (0.55 * np.clip(op, 0.0, 34.0) if LEATHER else 5.0 * sstep(1.0, 17.0, op)))
+    w_top = -(FLAP_EDGE + (0.55 * np.clip(op, 0.0, 34.0) if LEATHER else 12.0 * sstep(1.0, 17.0, op)))
     #   # the flap: thin at its torn edge, dishing up to the padded roll (no step, no frame)
     rec = np.maximum(lip + 2.0 + 0.15 * w, w - w_top)      # steep walls, floor = the flap
     d = smax(d, -rec, 3.0)
@@ -597,7 +605,13 @@ def field(x, y, z):
     clear = front & (x < 452.0) & (rr > PLATE_R + RING_OFF)
     ring_out = rr > PLATE_R + RING_OFF
     zero = 0.0 * d
-    seams.append((line_dist("LINE_RIM", z - SCR_OFF, y, near), zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
+    # round the screen the traced line IS the recess's edge, and the piping is set out in the (z, y) view, so it lay
+    # on the recess's wall all the way down it (a stepped red ribbon on the passenger side). Round the recess the
+    # bead now sits 4.5 mm outside the edge, on the crest of the padded roll, as the reference's does (24 Dec)
+    rim = np.abs(line_dist("LINE_RIM", z - SCR_OFF, y, near))
+    lo_ = lip_outline(u, v)
+    rim = np.where((lo_ < 6.0) & (rim < 17.0) & ~((u > 60.0) & (v < -20.0)), np.abs(lo_ - (4.5 - 2.7 * sstep(80.0, 110.0, u))), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
+    seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((y - l_lo, zero, clear & (z < 80.0 + SCR_OFF) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
     seams.append((rr - (PLATE_R + RING_OFF), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
@@ -625,6 +639,8 @@ BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to 
 BOT_C = 792.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
 UPSTAND = 6.0           # how far the upstand at the back stands above the deck
 WSCREEN_CLEAR = 631.0    # the bar's front face is at x + 0.627 (y - 1056) = 640; 9 mm of air in front of it
+SHOULDER_UP = 0.0        # extra height of the face's top edge right of the frame. Was 14 from a depth reading; by eye the
+                         # reference's shoulder there is level with the top of the screen recess (the spikes' feet), 24 Dec
 POD_ROLL = (18.0, 72.0)   # the surround's fold: starts and ends this far outside the recess mouth
 POD_PROUD = 17.0         # the pod's face stands this far in front of the glass
 ROOT = 9.0               # tooth root that plugs into the joint
@@ -690,7 +706,7 @@ _REF = None
 
 
 _SHEET = None
-REF_SMOOTH = 14.0        # mm, blur of the face's height table
+REF_SMOOTH = 20.0        # mm, blur of the face's height table
 
 
 def ref_sheet(u, v):
@@ -754,7 +770,7 @@ def build_field(vox=1.25, scales=True, log=print):
     # The piping lines are set out in the (z, y) view, so where the face turns side-on (the wall beside the screen
     # frame) a line smeared into a wide red ribbon. Thin it there so the piping stays one width on the surface.
     for k in range(0, len(zs), step):
-        c = np.clip(np.abs(np.gradient(D[:, :, k:k + step], vox, axis=0)), 0.3, 1.0)
+        c = np.clip(np.abs(np.gradient(D[:, :, k:k + step], vox, axis=0)), 0.8, 1.0)
         s_ = ST[:, :, k:k + step]
         pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0)                       # leaves the red cap (-5) alone
         ST[:, :, k:k + step] = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)

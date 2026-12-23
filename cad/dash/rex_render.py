@@ -135,6 +135,8 @@ def load_vehicle():
     for ob in list(bpy.data.objects):
         if ob.type == "MESH" and (ob.name.split(".")[0] in STOCK or ob.name.startswith("Body_WindscreenGlass")):
             bpy.data.objects.remove(ob)
+        elif "--no-wheel" in sys.argv and any(k in ob.name.lower() for k in ("steer", "column", "eps")):
+            bpy.data.objects.remove(ob)            # a clear look at the driver's side of the dash
 
 
 def read_ply(path):
@@ -174,9 +176,10 @@ def build(clay):
         plate, cloth, R, c = grille(side)
         mf_obj("grille", plate, mats["plate"], R, c)
         mf_obj("cloth", cloth, mats["cloth"], R, c)
-    from rex_wheel import cap
-    body, Rc, cc = cap()
-    mf_obj("wheel_cap", body, mats["plate"], Rc, cc)
+    if "--no-wheel" not in sys.argv:
+        from rex_wheel import cap
+        body, Rc, cc = cap()
+        mf_obj("wheel_cap", body, mats["plate"], Rc, cc)
     # screen
     w, h, dp = rx.SCR
     scr = mf.Manifold.cube([w, h, dp], center=True).translate([0, 0, dp / 2])
