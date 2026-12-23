@@ -482,7 +482,17 @@ def field(x, y, z):
     # edges, stays out of the screen's scoop and off our own speaker boss (a real 8 inch plate, bigger than the
     # picture's).
     if REF_FACE:
-        hr, wr = ref_face(u, v)
+        # the reference map is squeezed to 0.84 up and down to fit the frame; under the screen there is room, so
+        # it is read unsqueezed there (checker, 490cfb7: the pad under the screen peaked 35 mm too high and
+        # ended 35 to 55 mm too soon)
+        # right of the corner the map's top 30 mm is lumpy (what is left of the reference's spikes), so the
+        # face there carries on upwards from its height at v 72
+        vq = v - sstep(190.0, 250.0, u) * np.maximum(v - 72.0, 0.0)
+        hr, wr = ref_face(u, np.where(v < -68.0, -68.0 + (v + 68.0) * 0.84, vq))
+        hr = hr + 4.0 * sstep(-85.0, -115.0, v) * (1.0 - sstep(-160.0, -182.0, v)) * (1.0 - sstep(120.0, 170.0, np.abs(u)))
+        # right of the frame's corner the face's top edge is 14 mm higher: the reference's shoulder under the
+        # spikes is still 20 to 30 mm forward at v 90 to 100, above the old edge
+        top_r = top + 14.0 * sstep(190.0, 250.0, u)
         # only in front of the top band: the same (u, v) further back is the band's own wall
         wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 8.0, PLATE_R + 40.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
         hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u)) * sstep(50.0, 80.0, v) + 20.0 * sstep(195.0, 250.0, u) * sstep(40.0, 85.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
@@ -490,7 +500,7 @@ def field(x, y, z):
         sheet = np.maximum(-(w + hr), d - 70.0)
         # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
         # edge left a lumpy ridge here)
-        sheet = smax(sheet, y - top, 24.0)
+        sheet = smax(sheet, y - top_r, 24.0)
         d = d + wr * (sheet - d)
         # the depth map reads the padded frame round the screen flatter than it looks in the reference, so the roll
         # gets FRAME_BOOST more: full from the piping to 24 mm outside it, rounded away by 46 mm
@@ -498,7 +508,7 @@ def field(x, y, z):
         # where the depth map has nothing (behind the steering wheel) the frame's own top gets the same rounded
         # edge onto the shelf, in place of a flat cut with a hard corner
         fz = (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x)) * front_only
-        d = d + fz * (smax(d, y - top, 16.0) - d)
+        d = d + fz * (smax(d, y - top_r, 16.0) - d)
         d = d - FRAME_BOOST * sstep(-3.0, 7.0, lo) * (1.0 - sstep(24.0, 46.0, lo)) * (wr > 0.5) * front_only
         # checker, a6350a1: the passenger side of the roll and its top right corner read 7 mm low and thin
         d = d - 7.0 * sstep(-3.0, 7.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
