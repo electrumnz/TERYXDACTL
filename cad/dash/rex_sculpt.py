@@ -416,7 +416,7 @@ def field(x, y, z):
     # then a rounded fold down to the face that ends about 50 mm out, as the reference's roll does.
     front_only = 1.0 - sstep(90.0, 130.0, w)
     q = lip_outline(u, v) - 16.0 * sstep(40.0, 90.0, v) - 13.0 * sstep(-60.0, -140.0, u) - 6.0 * sstep(60.0, 125.0, u) - 1.0 * sstep(70.0, 120.0, u) * sstep(45.0, 90.0, v)   # the roll is wider above the screen and on the driver's side (the reference)
-    d = d - POD_PROUD * (1.0 - 0.6 * sstep(-100.0, -150.0, u) * sstep(-65.0, -30.0, v)) * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only * (1.0 - sstep(DECK_X0 - 12.0, DECK_X0 + 2.0, x)) * (1.0 - 0.75 * sstep(-45.0, -20.0, v) * sstep(40.0, 130.0, u) * sstep(4.0, 26.0, lip_outline(u, v)) * (1.0 - sstep(30.0, 80.0, v)))     # lower on the passenger side, but full height at the piping (the flap over the screen's frame hangs off it) and at the top corner    # the pad stops at the scute band: it used to swell the band and the red cap behind the screen into a slab
+    d = d - POD_PROUD * (1.0 - 0.95 * sstep(-100.0, -150.0, u) * sstep(-65.0, -30.0, v)) * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only * (1.0 - sstep(DECK_X0 - 12.0, DECK_X0 + 2.0, x)) * (1.0 - 0.75 * sstep(-45.0, -20.0, v) * sstep(40.0, 130.0, u) * sstep(4.0, 26.0, lip_outline(u, v)) * (1.0 - sstep(30.0, 80.0, v)))     # lower on the passenger side, but full height at the piping (the flap over the screen's frame hangs off it) and at the top corner    # the pad stops at the scute band: it used to swell the band and the red cap behind the screen into a slab
     # under the spikes right of the frame's top corner the reference is one even swell; ours dipped 10 mm there
     # (checker, 6ce7a9c). A soft mound, no edges: a floor with a faded edge made a shelf here before.
     d = d - 4.0 * np.exp(-((u - 228.0) / 45.0) ** 2 - ((v - 100.0) / 40.0) ** 2) * front_only
@@ -485,7 +485,7 @@ def field(x, y, z):
         hr, wr = ref_face(u, v)
         # only in front of the top band: the same (u, v) further back is the band's own wall
         wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 8.0, PLATE_R + 40.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
-        hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u)) * sstep(50.0, 80.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
+        hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u)) * sstep(50.0, 80.0, v) + 20.0 * sstep(195.0, 250.0, u) * sstep(40.0, 85.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
         #          # checker, 6b8003e: the band above the screen stood 15 mm too proud
         sheet = np.maximum(-(w + hr), d - 70.0)
         # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
