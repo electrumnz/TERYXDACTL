@@ -488,14 +488,14 @@ def field(x, y, z):
         # right of the corner the map's top 30 mm is lumpy (what is left of the reference's spikes), so the
         # face there carries on upwards from its height at v 72
         vq = v - sstep(190.0, 250.0, u) * np.maximum(v - 72.0, 0.0)
-        hr, wr = ref_face(u, np.where(v < -68.0, -68.0 + (v + 68.0) * 0.84, vq))
-        hr = hr + 4.0 * sstep(-85.0, -115.0, v) * (1.0 - sstep(-160.0, -182.0, v)) * (1.0 - sstep(120.0, 170.0, np.abs(u)))
+        hr, wr = ref_face(u, np.where(v < -68.0, -68.0 + (v + 68.0) * 0.84 + (18.0 + 12.0 * sstep(40.0, 110.0, u)) * sstep(-68.0, -100.0, v), vq))
+        hr = hr + 4.0 * sstep(-105.0, -135.0, v) * (1.0 - sstep(-175.0, -195.0, v)) * (1.0 - sstep(120.0, 170.0, np.abs(u)))
         # right of the frame's corner the face's top edge is 14 mm higher: the reference's shoulder under the
         # spikes is still 20 to 30 mm forward at v 90 to 100, above the old edge
         top_r = top + 14.0 * sstep(190.0, 250.0, u)
         # only in front of the top band: the same (u, v) further back is the band's own wall
         wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 8.0, PLATE_R + 40.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
-        hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u)) * sstep(50.0, 80.0, v) + 20.0 * sstep(195.0, 250.0, u) * sstep(40.0, 85.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
+        hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u) * (1.0 - sstep(78.0, 98.0, v))) * sstep(50.0, 80.0, v) - 8.0 * sstep(215.0, 265.0, u) * sstep(78.0, 98.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
         #          # checker, 6b8003e: the band above the screen stood 15 mm too proud
         sheet = np.maximum(-(w + hr), d - 70.0)
         # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
