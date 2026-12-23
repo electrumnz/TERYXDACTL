@@ -86,6 +86,8 @@ def build():
     if os.environ.get("SHAPE_ONLY"):          # smooth body only: for the shape-edge check
         return finish(bpy.context.scene)
     for nm, cls in (("rex_stitch", "piping"), ("rex_teeth", "teeth")):
+        if nm == "rex_teeth" and os.environ.get("NO_TEETH"):   # Sam, 23 Dec: shape and stitch lines only, no teeth
+            continue
         t = trimesh.load(os.path.join(PLY, nm + ".ply"), process=False)
         mesh(nm, t.vertices, t.faces, np.tile(CLASSES[cls], (len(t.vertices), 1)))
     for side in (-1, 1):
