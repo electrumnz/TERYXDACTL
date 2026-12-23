@@ -242,7 +242,7 @@ LIP_U, LIP_V = (-131.5, 120.0), (-80.0, 92.0)     # the recess mouth hugs the pi
 def lip_outline(u, v):
     """Mouth of the screen recess, where the red piping runs: a rounded rectangle close round the
     picture, a little wider on the driver's side as in the reference. < 0 inside."""
-    return rbox2(u - (LIP_U[0] + LIP_U[1]) / 2, v - (LIP_V[0] + LIP_V[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2, (LIP_V[1] - LIP_V[0]) / 2, 16.0)
+    return rbox2(u - (LIP_U[0] + LIP_U[1]) / 2, v - (LIP_V[0] + LIP_V[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2, (LIP_V[1] - LIP_V[0]) / 2, 34.0)      # self audit, 24 Dec: the reference's opening has big round corners
 
 
 def pod_cut_outline(u, v):
@@ -620,7 +620,7 @@ def field(x, y, z):
     # bead now sits 4.5 mm outside the edge, on the crest of the padded roll, as the reference's does (24 Dec)
     rim = np.abs(line_dist("LINE_RIM", z - SCR_OFF, y, near))
     lo_ = lip_outline(u, v)
-    rim = np.where((lo_ < 6.0) & (rim < 17.0) & ~((u > 60.0) & (v < -20.0)) & ~((u < -60.0) & (v < 0.0)), np.abs(lo_ - (4.5 - 1.2 * sstep(80.0, 110.0, u))), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
+    rim = np.where((lo_ < 6.0) & (rim < 27.0) & ~((u > 60.0) & (v < -20.0)) & ~((u < -60.0) & (v < 0.0)), np.abs(lo_ - (4.5 - 1.2 * sstep(80.0, 110.0, u))), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((y - l_lo, zero, clear & (z < 80.0 + SCR_OFF) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
