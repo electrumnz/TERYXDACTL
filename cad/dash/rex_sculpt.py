@@ -138,7 +138,7 @@ HOOD_HUMP = 38.0         # the face top rises this much behind the screen: the s
 def hump(z):
     """How much higher the face top is at z: full behind the screen, gone 80 mm either side of the surround."""
     a = np.asarray(z, float) - 50.0
-    return HOOD_HUMP * (1.0 - np.where(a > 0, sstep(125.0, 235.0, a), sstep(120.0, 230.0, -a)))
+    return HOOD_HUMP * (1.0 - np.where(a > 0, sstep(150.0, 215.0, a), sstep(120.0, 230.0, -a)))
 
 
 SHOULDER_Y = 1084.0      # top of the face. The top band stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
@@ -499,6 +499,8 @@ def field(x, y, z):
         fz = (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x)) * front_only
         d = d + fz * (smax(d, y - top, 16.0) - d)
         d = d - FRAME_BOOST * sstep(-3.0, 7.0, lo) * (1.0 - sstep(24.0, 46.0, lo)) * (wr > 0.5) * front_only
+        # checker, a6350a1: the passenger side of the roll and its top right corner read 7 mm low and thin
+        d = d - 7.0 * sstep(-3.0, 7.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
 
     # speaker surround: a padded ring round each plate
     ring = np.hypot(np.maximum(rr - (PLATE_R + 3.0), 0.0), pd - 5.0) - 9.0          # a low round boss the plate sits in
