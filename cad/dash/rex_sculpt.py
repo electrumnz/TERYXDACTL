@@ -132,7 +132,7 @@ def scr_world(u, v, w):
 
 SEAM_Y = 1050.5          # print seam across the upper face (rex_parts cuts here): a crack between two scale rows hides it
 FRAME_SKY = 1134.0       # nothing in front of the scute band stands higher than this near the screen
-HOOD_HUMP = 38.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
+HOOD_HUMP = 26.0         # the face top rises this much behind the screen: the surround's top rolls up into the top band (the reference)
 
 
 def hump(z):
@@ -141,7 +141,7 @@ def hump(z):
     return HOOD_HUMP * (1.0 - np.where(a > 0, sstep(150.0, 215.0, a), sstep(120.0, 230.0, -a)))
 
 
-SHOULDER_Y = 1084.0      # top of the face. The top band stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
+SHOULDER_Y = 1096.0      # top of the face. The top band stands 40 mm higher behind it: the reference's band of big scutes, with the spikes on the lip in front of it
 TOOTH_X = 402.0          # the teeth stand along the top front edge
 
 
@@ -416,7 +416,7 @@ def field(x, y, z):
     # then a rounded fold down to the face that ends about 50 mm out, as the reference's roll does.
     front_only = 1.0 - sstep(90.0, 130.0, w)
     q = lip_outline(u, v) - 16.0 * sstep(40.0, 90.0, v) - 13.0 * sstep(-60.0, -140.0, u) - 6.0 * sstep(60.0, 125.0, u) - 1.0 * sstep(70.0, 120.0, u) * sstep(45.0, 90.0, v)   # the roll is wider above the screen and on the driver's side (the reference)
-    d = d - POD_PROUD * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only * (1.0 - sstep(DECK_X0 - 12.0, DECK_X0 + 2.0, x)) * (1.0 - 0.75 * sstep(-45.0, -20.0, v) * sstep(40.0, 130.0, u) * sstep(4.0, 26.0, lip_outline(u, v)) * (1.0 - sstep(30.0, 80.0, v)))     # lower on the passenger side, but full height at the piping (the flap over the screen's frame hangs off it) and at the top corner    # the pad stops at the scute band: it used to swell the band and the red cap behind the screen into a slab
+    d = d - POD_PROUD * (1.0 - 0.35 * sstep(-100.0, -150.0, u) * sstep(-65.0, -30.0, v)) * (1.0 - sstep(POD_ROLL[0], POD_ROLL[1], q)) * (0.6 + 0.4 * sstep(-150.0, -95.0, v)) * front_only * (1.0 - sstep(DECK_X0 - 12.0, DECK_X0 + 2.0, x)) * (1.0 - 0.75 * sstep(-45.0, -20.0, v) * sstep(40.0, 130.0, u) * sstep(4.0, 26.0, lip_outline(u, v)) * (1.0 - sstep(30.0, 80.0, v)))     # lower on the passenger side, but full height at the piping (the flap over the screen's frame hangs off it) and at the top corner    # the pad stops at the scute band: it used to swell the band and the red cap behind the screen into a slab
     # under the spikes right of the frame's top corner the reference is one even swell; ours dipped 10 mm there
     # (checker, 6ce7a9c). A soft mound, no edges: a floor with a faded edge made a shelf here before.
     d = d - 4.0 * np.exp(-((u - 228.0) / 45.0) ** 2 - ((v - 100.0) / 40.0) ** 2) * front_only
@@ -485,7 +485,8 @@ def field(x, y, z):
         hr, wr = ref_face(u, v)
         # only in front of the top band: the same (u, v) further back is the band's own wall
         wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 8.0, PLATE_R + 40.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
-        hr = hr - 7.0 * sstep(70.0, 86.0, v)          # checker, 6b8003e: the band above the screen stood 15 mm too proud
+        hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + 15.0 * sstep(150.0, 200.0, u) * sstep(50.0, 80.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
+        #          # checker, 6b8003e: the band above the screen stood 15 mm too proud
         sheet = np.maximum(-(w + hr), d - 70.0)
         # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
         # edge left a lumpy ridge here)
@@ -545,7 +546,7 @@ def field(x, y, z):
     # smooth finish (23 Dec, the reference's depth map): the leather climbs from the picture's edge to the crest of
     # the roll in about 16 mm, so the frame is one fat roll from the picture to its outer edge with the piping on
     # its crest; there is no flat floor round the picture
-    w_top = -(FLAP_EDGE + (0.55 * np.clip(op, 0.0, 34.0) if LEATHER else 20.0 * sstep(1.0, 17.0, op)))
+    w_top = -(FLAP_EDGE + (0.55 * np.clip(op, 0.0, 34.0) if LEATHER else 20.0 * (1.0 - 0.4 * sstep(-80.0, -110.0, u)) * sstep(1.0, 17.0, op)))
     #   # the flap: thin at its torn edge, dishing up to the padded roll (no step, no frame)
     rec = np.maximum(lip + 2.0 + 0.15 * w, w - w_top)      # steep walls, floor = the flap
     d = smax(d, -rec, 3.0)
