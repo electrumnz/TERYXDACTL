@@ -325,6 +325,9 @@ def lip_lines(z, bot):
     # the line stays where the reference has it: the middle of the bottom edge was raised 14 mm (22 Dec), the line was not
     lift = 14.0 * np.where(z < 0, 1.0 - sstep(-70.0, -340.0, z), 1.0 - sstep(150.0, 284.0, z))
     lo = bot - lift + 34.7 - 8.0 * sstep(-110.0, -340.0, z)
+    # checker, 15f36f3: where the reference's line lands on the model (driver's end much higher, a dip under the screen)
+    lo = np.maximum(lo + np.interp(z, [-417.0, -385.0, -367.0, -348.0, -328.0, -150.0, -109.0, -70.0, -44.0],
+                                   [55.0, 43.0, 30.0, 18.0, 0.0, 0.0, -25.0, -13.0, 0.0]), bot + 3.0)
     return up, lo
 
 
@@ -491,14 +494,14 @@ def field(x, y, z):
         hr, wr = ref_face(u, np.where(v < -68.0, -68.0 + (v + 68.0) * 0.84 + 18.0 * sstep(-68.0, -100.0, v), vq))
         hr = hr + 4.0 * sstep(-105.0, -135.0, v) * (1.0 - sstep(-158.0, -180.0, v)) * (1.0 - sstep(120.0, 170.0, -u)) * (1.0 - sstep(190.0, 225.0, u))
         # checker, 6757f0d: moving the pad down left it flat just under the screen (7 against 11) and short at the passenger end
-        hr = hr + 5.0 * sstep(-66.0, -78.0, v) * (1.0 - sstep(-96.0, -118.0, v)) * (1.0 - sstep(130.0, 170.0, np.abs(u)))
+        hr = hr + 5.0 * sstep(-66.0, -78.0, v) * (1.0 - sstep(-96.0, -118.0, v)) * (1.0 - sstep(130.0, 170.0, -u)) * (1.0 - sstep(50.0, 100.0, u)) - 6.0 * sstep(-180.0, -200.0, v) * (1.0 - sstep(150.0, 190.0, np.abs(u)))
         hr = hr + 6.0 * sstep(110.0, 150.0, u) * (1.0 - sstep(190.0, 225.0, u)) * sstep(-95.0, -120.0, v) * (1.0 - sstep(-158.0, -180.0, v))
         # right of the frame's corner the face's top edge is 14 mm higher: the reference's shoulder under the
         # spikes is still 20 to 30 mm forward at v 90 to 100, above the old edge
         top_r = top + 14.0 * sstep(190.0, 250.0, u)
         # only in front of the top band: the same (u, v) further back is the band's own wall
-        wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 8.0, PLATE_R + 40.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
-        hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u) * (1.0 - sstep(78.0, 98.0, v))) * sstep(50.0, 80.0, v) + (16.0 * sstep(300.0, 350.0, u) - 20.0 * sstep(215.0, 250.0, u) * (1.0 - sstep(290.0, 335.0, u))) * sstep(78.0, 98.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
+        wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 4.0, PLATE_R + 20.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
+        hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u) * (1.0 - sstep(78.0, 98.0, v))) * sstep(50.0, 80.0, v) + (16.0 * sstep(300.0, 350.0, u) + 10.0 * sstep(340.0, 400.0, u) - 29.0 * sstep(215.0, 250.0, u) * (1.0 - sstep(290.0, 335.0, u))) * sstep(78.0, 98.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
         #          # checker, 6b8003e: the band above the screen stood 15 mm too proud
         sheet = np.maximum(-(w + hr), d - 70.0)
         # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
