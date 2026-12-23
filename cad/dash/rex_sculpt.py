@@ -42,8 +42,8 @@ SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
 SPK_Y, SPK_Z, SPK_X = 912.0, 396.0, 384.0
 BULGE_D = 40.0       # the driver's side of the face swells this far towards the driver (the reference's depth; Sam, 22 Dec: the full 40 mm). The speaker moves out with it
-SPK_Y_PASS = 952.5
-SPK_Z_PASS = 417.5   # traced from the reference: in and up, the ring almost touches the curl
+SPK_Y_PASS = 946.5
+SPK_Z_PASS = 403.5   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
 SPK_UP, SPK_IN = -4.0, 6.0                            # deg, fires up and in at the seats
@@ -464,7 +464,7 @@ def field(x, y, z):
     aD = qD @ nD
     rrD = np.sqrt(np.maximum((qD ** 2).sum(-1) - aD ** 2, 0.0))
     PL = _bl(20.0 - 12.0 * sstep(-40.0, -175.0, v),
-             sstep(-105.0, -165.0, u) * sstep(-175.0, -70.0, v) * sstep(PLATE_R + 8.0, PLATE_R + 60.0, rrD) * (1.0 - sstep(-330.0, -400.0, u)))
+             sstep(-105.0 + 85.0 * sstep(-70.0, -120.0, v), -165.0 - 45.0 * sstep(-70.0, -120.0, v), u) * sstep(-175.0, -70.0, v) * sstep(PLATE_R + 8.0, PLATE_R + 60.0, rrD) * (1.0 - sstep(-330.0, -400.0, u)))
     # passenger side: the frame is lower there and the face beside it comes up to meet it, all the way up (the
     # mirror of Sam's first mark; checker's step scan, 3aa8450)
     PR = _bl(9.0 + 5.0 * sstep(-80.0, -20.0, v), sstep(40.0, 120.0, u) * (1.0 - sstep(290.0, 360.0, u)) * sstep(-205.0, -150.0, v) * (1.0 - sstep(62.0, 104.0, v)))
@@ -509,6 +509,9 @@ def field(x, y, z):
         top_r = top + SHOULDER_UP * sstep(150.0, 215.0, u)        # over the same run as the hump's fall, so the edge falls once (32 to 14) with no dip
         # only in front of the top band: the same (u, v) further back is the band's own wall
         wr = wr * sstep(-2.0, 6.0, lip_outline(u, v)) * sstep(PLATE_R + 4.0, PLATE_R + 20.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
+        # self audit, 24 Dec: under the screen the mapped pad ended dead at the map's driver's-side edge (z about -80):
+        # a crease up the face and a knob on the bottom edge. It fades into the driver's side over 150 mm there.
+        wr = wr * (1.0 - sstep(-95.0, -135.0, v) * (1.0 - sstep(-175.0, -25.0, u)))
         # (the corrections to the face's height are in ref_sheet)
         #          # checker, 6b8003e: the band above the screen stood 15 mm too proud
         sheet = np.maximum(-(w + hr), d - 70.0)
