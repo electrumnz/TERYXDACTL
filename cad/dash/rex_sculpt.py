@@ -494,19 +494,19 @@ def field(x, y, z):
         hr, wr = ref_face(u, np.where(v < -68.0, -68.0 + (v + 68.0) * 0.84 + 18.0 * sstep(-68.0, -100.0, v), vq))
         hr = hr + 4.0 * sstep(-105.0, -135.0, v) * (1.0 - sstep(-158.0, -180.0, v)) * (1.0 - sstep(120.0, 170.0, -u)) * (1.0 - sstep(190.0, 225.0, u))
         # checker, 6757f0d: moving the pad down left it flat just under the screen (7 against 11) and short at the passenger end
-        hr = hr + 5.0 * sstep(-66.0, -78.0, v) * (1.0 - sstep(-96.0, -118.0, v)) * (1.0 - sstep(130.0, 170.0, -u)) * (1.0 - sstep(50.0, 100.0, u)) - 6.0 * sstep(-180.0, -200.0, v) * (1.0 - sstep(150.0, 190.0, np.abs(u)))
+        hr = hr + 5.0 * sstep(-66.0, -78.0, v) * (1.0 - sstep(-96.0, -118.0, v)) * (1.0 - sstep(130.0, 170.0, -u)) * (1.0 - sstep(50.0, 100.0, u)) - 6.0 * sstep(-160.0, -178.0, v) * (1.0 - sstep(150.0, 190.0, np.abs(u)))
         hr = hr + 6.0 * sstep(110.0, 150.0, u) * (1.0 - sstep(190.0, 225.0, u)) * sstep(-95.0, -120.0, v) * (1.0 - sstep(-158.0, -180.0, v))
         # right of the frame's corner the face's top edge is 14 mm higher: the reference's shoulder under the
         # spikes is still 20 to 30 mm forward at v 90 to 100, above the old edge
         top_r = top + 14.0 * sstep(190.0, 250.0, u)
         # only in front of the top band: the same (u, v) further back is the band's own wall
         wr = wr * sstep(0.0, 10.0, lip_outline(u, v)) * sstep(PLATE_R + 4.0, PLATE_R + 20.0, rr) * front_only * (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x))
-        hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u) * (1.0 - sstep(78.0, 98.0, v))) * sstep(50.0, 80.0, v) + (16.0 * sstep(300.0, 350.0, u) + 10.0 * sstep(340.0, 400.0, u) - 29.0 * sstep(215.0, 250.0, u) * (1.0 - sstep(290.0, 335.0, u))) * sstep(78.0, 98.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
+        hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u) * (1.0 - sstep(78.0, 98.0, v))) * sstep(50.0, 80.0, v) + (-35.0 * sstep(215.0, 250.0, u) * (1.0 - sstep(290.0, 335.0, u))) * sstep(78.0, 98.0, v)      # and right of the corner, out over the ring's top, the face was 10 to 30 mm too far back (checker, 7f19768)
         #          # checker, 6b8003e: the band above the screen stood 15 mm too proud
         sheet = np.maximum(-(w + hr), d - 70.0)
         # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
         # edge left a lumpy ridge here)
-        sheet = smax(sheet, y - top_r, 24.0)
+        sheet = smax(sheet, y - top_r, 24.0 + 12.0 * sstep(190.0, 250.0, u))
         d = d + wr * (sheet - d)
         # the depth map reads the padded frame round the screen flatter than it looks in the reference, so the roll
         # gets FRAME_BOOST more: full from the piping to 24 mm outside it, rounded away by 46 mm
