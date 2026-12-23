@@ -46,7 +46,7 @@ SPK_Y_PASS = 952.5
 SPK_Z_PASS = 417.5   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
-SPK_UP, SPK_IN = -4.0, 6.0                            # deg, fires up and in at the seats
+SPK_UP, SPK_IN = 6.0, 6.0                            # deg, fires up and in at the seats
 SPK_FRAME_R = 115.0
 
 BEZEL_T = 6.0                                          # GUESS: thickness of the screen's front flange
@@ -506,7 +506,7 @@ def field(x, y, z):
         sheet = np.maximum(-(w + hr), d - 70.0)
         # the face ends on the shelf in one clean rounded edge at the shelf's own height (a fade across the top
         # edge left a lumpy ridge here)
-        sheet = smax(sheet, y - top_r, 11.0 + 25.0 * sstep(150.0, 230.0, u))
+        sheet = smax(sheet, y - top_r, 22.0 + 14.0 * sstep(150.0, 230.0, u))
         d = d + wr * (sheet - d)
         # the depth map reads the padded frame round the screen flatter than it looks in the reference, so the roll
         # gets FRAME_BOOST more: full from the piping to 24 mm outside it, rounded away by 46 mm
@@ -514,11 +514,18 @@ def field(x, y, z):
         # where the depth map has nothing (behind the steering wheel) the frame's own top gets the same rounded
         # edge onto the shelf, in place of a flat cut with a hard corner
         fz = (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x)) * front_only
-        d = d + fz * (smax(d, y - top_r, 10.0) - d)
-        d = d - FRAME_BOOST * sstep(-4.0, 14.0, lo) * (1.0 - sstep(20.0, 52.0, lo)) * front_only * (1.0 - sstep(DECK_X0 - 30.0, DECK_X0 - 12.0, x))
+        d = d + fz * (smax(d, y - top_r, 18.0) - d)
+        d = d - FRAME_BOOST * sstep(-4.0, 14.0, lo) * (1.0 - sstep(16.0, 84.0, lo)) * front_only * (1.0 - sstep(DECK_X0 - 30.0, DECK_X0 - 12.0, x))
         # checker, a6350a1: the passenger side of the roll and its top right corner read 7 mm low and thin
         d = d - 3.0 * sstep(-3.0, 9.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
 
+    if REF_FACE:
+        # the top: one soft slope from the face's top edge back up to the band (checker's look, 2fd34f1: the
+        # reference's surround rolls back into the scute band in one curve; ours was a shelf and a flat plank)
+        ramp = y - np.minimum(top_r + 3.0 + 0.5 * np.maximum(x - 404.0, 0.0), DECK_TOP + 6.0)
+        ramp = np.maximum(np.maximum(ramp, 1075.0 - y), np.maximum(402.0 - x, x - (DECK_X1 + 1.0)))
+        ramp = smax(ramp, np.abs(z) - 552.0, 12.0)           # stops short of the dash's ends
+        d = smin(d, ramp, 14.0)
     # passenger end: a full pillow round the speaker, level with the ring, so the plate sits in the face as in
     # the reference (24 Dec: the plate stood out on a drum with the face well behind it)
     if SPK_PILLOW:
@@ -570,7 +577,7 @@ def field(x, y, z):
     # smooth finish (23 Dec, the reference's depth map): the leather climbs from the picture's edge to the crest of
     # the roll in about 16 mm, so the frame is one fat roll from the picture to its outer edge with the piping on
     # its crest; there is no flat floor round the picture
-    w_top = -(FLAP_EDGE + (0.55 * np.clip(op, 0.0, 34.0) if LEATHER else 20.0 * (1.0 - 0.6 * sstep(-80.0, -110.0, u)) * sstep(1.0, 17.0, op)))
+    w_top = -(FLAP_EDGE + (0.55 * np.clip(op, 0.0, 34.0) if LEATHER else 5.0 * sstep(1.0, 17.0, op)))
     #   # the flap: thin at its torn edge, dishing up to the padded roll (no step, no frame)
     rec = np.maximum(lip + 2.0 + 0.15 * w, w - w_top)      # steep walls, floor = the flap
     d = smax(d, -rec, 3.0)
@@ -618,7 +625,7 @@ BOT_P = 800.0            # bottom of the dash on the passenger's side: rises to 
 BOT_C = 792.0            # bottom of the dash in the middle (GUESS at knee room; the ends are DASH_BOTTOM_Y)
 UPSTAND = 6.0           # how far the upstand at the back stands above the deck
 WSCREEN_CLEAR = 631.0    # the bar's front face is at x + 0.627 (y - 1056) = 640; 9 mm of air in front of it
-POD_ROLL = (22.0, 42.0)   # the surround's fold: starts and ends this far outside the recess mouth
+POD_ROLL = (18.0, 72.0)   # the surround's fold: starts and ends this far outside the recess mouth
 POD_PROUD = 17.0         # the pod's face stands this far in front of the glass
 ROOT = 9.0               # tooth root that plugs into the joint
 
