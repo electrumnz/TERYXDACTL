@@ -27,9 +27,9 @@ def _revolve(prof):
 # the trim piece. The plate sits sunk inside its roll; the red piping runs round the roll's outer foot.
 # (checker, 81d7e0b: with the bead at R 108.5 the roll's crest hid it from the driver's eye on three quarters of the
 # ring; the reference's red line is the ring's OUTER edge. Lower crest, bead on the outer shoulder.)
-RING_PROF = [(93.0, 23.0), (95.0, 29.5), (98.0, 30.8), (101.0, 31.0), (105.0, 30.0), (110.0, 27.0), (115.0, 23.5),
+RING_PROF = [(93.0, 23.0), (95.0, 27.0), (98.0, 28.5), (102.0, 29.2), (106.0, 29.0), (110.0, 27.5), (115.0, 23.5),
              (118.0, 21.0), (118.0, 12.0), (114.0, 12.0), (110.0, 19.0), (104.0, 23.0), (97.0, 23.0), (93.0, 21.0)]
-BEAD_R, BEAD_H = 116.8, 22.6
+BEAD_R, BEAD_H = 109.5, 28.0     # checker 2d7b82d: the reference's bead fits R 108 to 110; the roll's crest is lowered so it shows
 
 
 def grille(side, split=False):

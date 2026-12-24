@@ -42,8 +42,8 @@ SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
 SPK_Y, SPK_Z, SPK_X = 912.0, 396.0, 384.0
 BULGE_D = 40.0       # the driver's side of the face swells this far towards the driver (the reference's depth; Sam, 22 Dec: the full 40 mm). The speaker moves out with it
-SPK_Y_PASS = 939.5
-SPK_Z_PASS = 399.5   # traced from the reference: in and up, the ring almost touches the curl
+SPK_Y_PASS = 954.5
+SPK_Z_PASS = 413.5   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
 SPK_UP, SPK_IN = 4.0, 6.0
@@ -330,7 +330,7 @@ def lip_lines(z, bot):
     lo = bot - lift + 34.7 - 8.0 * sstep(-110.0, -340.0, z)
     # checker, 15f36f3: where the reference's line lands on the model (driver's end much higher, a dip under the screen)
     lo = np.maximum(lo + np.interp(z, [-417.0, -385.0, -367.0, -348.0, -328.0, -150.0, -109.0, -70.0, -44.0],
-                                   [55.0, 43.0, 30.0, 18.0, 0.0, 0.0, -25.0, -13.0, 0.0]), bot + 3.0)
+                                   [44.0, 32.0, 20.0, 9.0, 0.0, 0.0, -25.0, -13.0, 0.0]), bot + 3.0)
     return up, lo
 
 
@@ -646,7 +646,9 @@ def field(x, y, z):
     for off, fade, where in seams:                       # fade > 0: the red thins out to nothing, the seam's groove stays
         st = np.minimum(st, np.where(where, np.abs(off) + fade - STITCH_R, 60.0))
         press = np.maximum(press, np.where(where, np.exp(-(off / 3.2) ** 2) * (1.0 + 0.35 * fade), 0.0))
-    oncap = (x > DECK_X1 + 1.0) & (y > CAP_TOP - 16.0)      # the red cap prints red and stays smooth
+    # 25 Dec: the reference's red band is 25 to 40 px tall from the seat, so the red also takes the top 28 mm of the
+    # band's front face (it was only the cap's top, seen edge-on as a 5 px line)
+    oncap = ((x > DECK_X1 + 1.0) & (y > CAP_TOP - 16.0)) | ((x > 400.0 + 0.42 * (y - 1090.0)) & (y > CAP_TOP - 28.0) & (x < DECK_X1 + 45.0))      # the red cap prints red and stays smooth
     st = np.where(oncap, -5.0, st)
     d = d + 1.1 * press * (mask > 0.5)
     mask = mask * sstep(1.0, 3.5, st)
