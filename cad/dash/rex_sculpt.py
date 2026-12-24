@@ -262,7 +262,9 @@ def pod_cut_outline(u, v):
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
             (-275, 905), (-208, 945), (-156, 975), (-131.5, 1010), (-131.5, 1072), (-124.5, 1089), (-108, 1095),
             (95, 1095), (113, 1089), (120, 1072), (120, 1012), (120, 991), (168, 974), (211, 960), (225, 938),
-            (219, 912), (180, 888), (130, 871), (40, 853), (-40, 839), (-110, 831)]
+            (219, 912), (180, 888), (130, 871), (40, 853), (-40, 839), (-110, 831), (-150, 818), (-190, 804), (-222, 800)]
+# (24 Dec: the last three points run the curl's tail on into the roll's bottom line, as one unbroken sweep like the
+# reference; it used to stop dead under the screen with a second line starting below it)
 # top of the lower roll: black seam (no red) as far as the middle of the screen, then red, waving left
 # until it runs into LINE_RIM beside the driver's speaker
 LINE_ROLL = [(130, 871), (90, 877), (46, 879), (-28, 881), (-67, 889), (-100, 893), (-150, 890), (-200, 876), (-260, 848),
@@ -545,7 +547,7 @@ def field(x, y, z):
         # thin red strip on top of it. Ours was a low bump on a flat plank with ledge lines. A leaning slab from the
         # face's top edge up to the red cap, fused in softly.
         band = np.maximum((412.0 + 0.42 * (y - 1090.0)) - x, x - (DECK_X1 + 40.0))
-        band = np.maximum(band, np.maximum(1070.0 - y, y - (CAP_TOP - 14.0)))
+        band = np.maximum(band, np.maximum(1070.0 - y, y - (CAP_TOP - 8.0)))      # its top is level with the red cap: no ledge line along the band
         band = smax(band, np.abs(z) - np.where(z > 0, 567.0, 556.0), 16.0) - 8.0          # rounded edges
         d = smin(d, band, 18.0)
     # passenger end: a full pillow round the speaker, level with the ring, so the plate sits in the face as in
@@ -554,7 +556,7 @@ def field(x, y, z):
         qx, qy = rr - (PLATE_R + 50.0 - 30.0), pd - (19.0 - 30.0)
         pil = np.minimum(np.maximum(qx, qy), 0.0) + np.hypot(np.maximum(qx, 0.0), np.maximum(qy, 0.0)) - 30.0
         pil = np.maximum(np.maximum(pil, (PLATE_R + 3.0) - rr), np.maximum(-(pd + 45.0), np.maximum(z - 564.0, bot + 4.0 - y)))
-        pil = np.where(z > 150.0, np.maximum(pil, y - (top - 6.0)), 1e3)
+        pil = np.where(z > 150.0, smax(pil, y - (top - 6.0), 22.0), 1e3)      # soft top: it left ledge lines above the speaker
         d = smin(d, pil, 26.0)
     # speaker surround: a padded ring round each plate
     ring = np.hypot(np.maximum(rr - (PLATE_R + 3.0), 0.0), pd - np.where(z < 0, 5.0, 11.0)) - 9.0          # a low round boss the plate sits in
@@ -593,7 +595,7 @@ def field(x, y, z):
     # reference's end is a rounded lobe; ours was a square corner with a kink where the band met the end wall)
     END_R = 75.0
     endc = np.hypot(np.maximum(z - (579.0 - END_R), 0.0), np.maximum(y - (1154.0 - END_R), 0.0)) - END_R
-    d = np.where(z > 400.0, smax(d, endc, 10.0), d)
+    d = np.where(z > 400.0, smax(d, np.minimum(endc, 462.0 - x), 14.0), d)      # in front of the band only: the band and the red strip run on to the pillar
     # ---- carving
     # speaker socket: everything in front of the mounting face inside the ring
     d = smax(d, -np.maximum(rr - (PLATE_R + 2.0), -pd), 2.0)
@@ -635,7 +637,7 @@ def field(x, y, z):
     rim = np.where((lo_ < 6.0) & (rim < 27.0) & ~((u > 60.0) & (v < -20.0)) & ~((u < -60.0) & (v < 0.0)), np.abs(lo_ - (4.5 - 1.2 * sstep(80.0, 110.0, u))), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
-    seams.append((y - l_lo, zero, clear & (z < 80.0 + SCR_OFF) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
+    seams.append((y - l_lo, zero, clear & (z < -168.0) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
     # (the ring round each speaker is the red bead on the trim piece now)
     # seams.append((rr - (PLATE_R + RING_OFF), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
     seams.append((s - 540.0 + 14.0 * sstep(-20.0, -100.0, y - spy), zero, (x < 410.0) & ring_out & (y > np.where(z < 0, 712.0, spy - 96.0)) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
@@ -793,10 +795,17 @@ def build_field(vox=1.25, scales=True, log=print):
     # The piping lines are set out in the (z, y) view, so where the face turns side-on (the wall beside the screen
     # frame) a line smeared into a wide red ribbon. Thin it there so the piping stays one width on the surface.
     for k in range(0, len(zs), step):
-        c = np.clip(np.abs(np.gradient(D[:, :, k:k + step], vox, axis=0)), 0.8, 1.0)
+        gx = np.abs(np.gradient(D[:, :, k:k + step], vox, axis=0))
+        c = np.clip(gx, 0.8, 1.0)
         s_ = ST[:, :, k:k + step]
         pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0)                       # leaves the red cap (-5) alone
-        ST[:, :, k:k + step] = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
+        s_ = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
+        # round the screen's mouth the piping only shows where the roll faces the cab: on the wall falling into the
+        # recess it smeared into a thick ragged band at the top right corner (24 Dec)
+        X, Y, Z = np.meshgrid(xs, ys, zs[k:k + step], indexing="ij")
+        u_, v_, _w = scr_local(X, Y, Z)
+        mouth = pip & (lip_outline(u_, v_) < 9.0) & (v_ > -60.0)
+        ST[:, :, k:k + step] = np.where(mouth, s_ + 8.0 * sstep(0.30, 0.15, gx), s_)
     log(f"field {D.shape} {time.time() - t0:.0f}s")
     org = np.array([x0, y0, z0])
     if scales and LEATHER:
@@ -868,6 +877,11 @@ def build_field(vox=1.25, scales=True, log=print):
 def mesh_of(D, org, vox, level=0.0):
     from skimage import measure
     v, f, _, _ = measure.marching_cubes(D, level, spacing=(vox,) * 3)
+    # zero-area triangles (the surface passing exactly through grid points) shade as bright hairlines in a render:
+    # the stray "L" mark under the screen (24 Dec). They carry no surface, so they go.
+    t = v[f]
+    area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1)
+    f = f[area > 1e-6]
     return (v + org).astype(np.float32), f[:, ::-1].astype(np.int32)
 
 
