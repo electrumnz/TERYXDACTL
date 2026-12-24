@@ -46,7 +46,8 @@ SPK_Y_PASS = 946.5
 SPK_Z_PASS = 403.5   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
-SPK_UP, SPK_IN = -4.0, 6.0                            # deg, fires up and in at the seats
+SPK_UP, SPK_IN = 12.6, 6.0
+SPK_IN_P = 1.3          # passenger plate: the checker's plane fit to the reference's plate, normal (-0.976, 0.218, -0.022)                            # deg, fires up and in at the seats
 SPK_FRAME_R = 115.0
 
 BEZEL_T = 6.0                                          # GUESS: thickness of the screen's front flange
@@ -69,7 +70,7 @@ COL_D = unit(COL_B - COL_A)
 
 def spk_frame(side):
     """centre, normal (at the seats), right, up of a speaker's mounting face. side -1 driver, +1 passenger."""
-    a, b = np.radians(SPK_UP_D if side < 0 else SPK_UP), np.radians(SPK_IN)
+    a, b = np.radians(SPK_UP_D if side < 0 else SPK_UP), np.radians(SPK_IN if side < 0 else SPK_IN_P)
     n = unit([-np.cos(a) * np.cos(b), np.sin(a), -side * np.cos(a) * np.sin(b)])
     r = unit(np.cross([0, 1, 0], -n)) * 1.0
     u = np.cross(-n, r)
@@ -547,17 +548,17 @@ def field(x, y, z):
     # passenger end: a full pillow round the speaker, level with the ring, so the plate sits in the face as in
     # the reference (24 Dec: the plate stood out on a drum with the face well behind it)
     if SPK_PILLOW:
-        qx, qy = rr - (PLATE_R + 50.0 - 30.0), pd - (13.0 - 30.0)
+        qx, qy = rr - (PLATE_R + 50.0 - 30.0), pd - (19.0 - 30.0)
         pil = np.minimum(np.maximum(qx, qy), 0.0) + np.hypot(np.maximum(qx, 0.0), np.maximum(qy, 0.0)) - 30.0
         pil = np.maximum(np.maximum(pil, (PLATE_R + 3.0) - rr), np.maximum(-(pd + 45.0), np.maximum(z - 564.0, bot + 4.0 - y)))
         pil = np.where(z > 150.0, np.maximum(pil, y - (top - 6.0)), 1e3)
         d = smin(d, pil, 26.0)
     # speaker surround: a padded ring round each plate
-    ring = np.hypot(np.maximum(rr - (PLATE_R + 3.0), 0.0), pd - 5.0) - 9.0          # a low round boss the plate sits in
+    ring = np.hypot(np.maximum(rr - (PLATE_R + 3.0), 0.0), pd - np.where(z < 0, 5.0, 11.0)) - 9.0          # a low round boss the plate sits in
     d = smin(d, ring, 8.0)
     # self audit, 24 Dec: the reference has a fat padded ring standing round each plate, with the plate sunk inside
     # it and the red piping round its outer foot. Ours had no ring, only a thin red line at the plate's edge.
-    d = smin(d, np.hypot(rr - (PLATE_R + 4.0), pd - np.where(z < 0, 4.0, 7.0)) - 5.0, 5.0)      # lower on the driver's side: that corner piece is at the printer's limit
+    # (24 Dec, later: the padded ring and its red piping are now on the trim piece, rex_trim.RING_PROF, inside the socket)      # lower on the driver's side: that corner piece is at the printer's limit
 
     # steering column: a padded collar
     qx, qy, qz = x - COL_A[0], y - COL_A[1], z - COL_A[2]
@@ -627,7 +628,8 @@ def field(x, y, z):
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((y - l_lo, zero, clear & (z < 80.0 + SCR_OFF) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
-    seams.append((rr - (PLATE_R + RING_OFF), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
+    # (the ring round each speaker is the red bead on the trim piece now)
+    # seams.append((rr - (PLATE_R + RING_OFF), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
     seams.append((s - 540.0 + 14.0 * sstep(-20.0, -100.0, y - spy), zero, (x < 410.0) & ring_out & (y > np.where(z < 0, 712.0, spy - 96.0)) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
     st = np.full_like(d, 60.0)
     press = np.zeros_like(d)

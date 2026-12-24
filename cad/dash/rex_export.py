@@ -35,8 +35,9 @@ def main():
     V, F = rr.read_ply(os.path.join(rr.OUT, "rex_teeth.ply"))
     rr.mesh_obj("rex_teeth", V, F, red)
     for side in (-1, 1):
-        plate, cloth, R, c = grille(side)
+        plate, cloth, R, c, ring = grille(side, split=True)
         rr.mf_obj("rex_grille", plate, rr.mat("plate", (0.015, 0.015, 0.016), 0.5), R, c)
+        rr.mf_obj("rex_grille_ring", ring, rr.mat("ring_leather", (0.012, 0.012, 0.013), 0.5), R, c)
         rr.mf_obj("rex_cloth", cloth, red, R, c)
     body_c, Rc, cc = cap()
     rr.mf_obj("rex_wheel_cap", body_c, rr.mat("plate", (0.015, 0.015, 0.016), 0.5), Rc, cc)

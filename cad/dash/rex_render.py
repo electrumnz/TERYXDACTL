@@ -173,8 +173,9 @@ def build(clay):
         c, n, r, u = rx.spk_frame(side)
         R = np.column_stack([r * side, u, -n])
         mf_obj("kenwood", kw.build(), mat("spk", (0.02, 0.02, 0.02), 0.5) if not clay else mats["black"], R, c)
-        plate, cloth, R, c = grille(side)
+        plate, cloth, R, c, ring = grille(side, split=True)
         mf_obj("grille", plate, mats["plate"], R, c)
+        mf_obj("grille_ring", ring, mats["black"], R, c, smooth=True)
         mf_obj("cloth", cloth, mats["cloth"], R, c)
     if "--no-wheel" not in sys.argv:
         from rex_wheel import cap
