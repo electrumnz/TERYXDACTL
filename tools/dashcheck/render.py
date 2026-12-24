@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, "cad", "sculpt"))
 import camfit                       # noqa: E402
 import rex_sculpt as rx             # noqa: E402
 from rex_trim import grille         # noqa: E402
+import rex_trim                     # noqa: E402
 
 PLY = os.environ.get("PLY_DIR", os.path.join(ROOT, "cad", "dash", "out"))
 
@@ -94,6 +95,10 @@ def build():
         plate, cloth, R, c = grille(side)
         mf_mesh("plate", plate, R, c, CLASSES["plate"])
         mf_mesh("cloth", cloth, R, c, CLASSES["plate"])
+        if hasattr(rex_trim, "BEAD_R"):        # 24 Dec: the ring's red bead lives on the trim piece, not in rex_stitch
+            a = np.linspace(0, 2 * np.pi, 16, endpoint=False)
+            bead = rex_trim._revolve([(rex_trim.BEAD_R + 1.7 * np.cos(t), rex_trim.BEAD_H + 1.7 * np.sin(t)) for t in a])
+            mf_mesh("bead", bead, R, c, CLASSES["piping"])
     w, h, dp = rx.SCR
     Rs = np.column_stack([[0, 0, 1.0], rx.SCR_V, -rx.SCR_M])
     scr = mf.Manifold.cube([w, h, dp], center=True).translate([0, 0, dp / 2])
