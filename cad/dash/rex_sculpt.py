@@ -42,12 +42,12 @@ SCR_TILT = 14.0                                        # deg, glass faces up
 # speakers (Kenwood KFC-2053MRB, 230 frame, 185 cut-out): centre of the mounting face
 SPK_Y, SPK_Z, SPK_X = 912.0, 396.0, 384.0
 BULGE_D = 40.0       # the driver's side of the face swells this far towards the driver (the reference's depth; Sam, 22 Dec: the full 40 mm). The speaker moves out with it
-SPK_Y_PASS = 946.5
-SPK_Z_PASS = 403.5   # traced from the reference: in and up, the ring almost touches the curl
+SPK_Y_PASS = 939.5
+SPK_Z_PASS = 399.5   # traced from the reference: in and up, the ring almost touches the curl
 # (was 914 / 445)                                    # the passenger's speaker sits higher (the reference); the driver's is held low by the steering column
 SPK_UP_D = -4.0         # driver's plate tilts down a little: in the reference it reads wider than tall (checker, 0a9e3d3)
-SPK_UP, SPK_IN = 12.6, 6.0
-SPK_IN_P = 1.3          # passenger plate: the checker's plane fit to the reference's plate, normal (-0.976, 0.218, -0.022)                            # deg, fires up and in at the seats
+SPK_UP, SPK_IN = 4.0, 6.0
+SPK_IN_P = 4.0          # passenger plate: the checker's fit to the reference's ring OUTLINE (8c968b6): normal (-0.995, 0.070, -0.070). Its depth-plane fit (12.6 up) stood the ring upright
 SPK_FRAME_R = 115.0
 
 BEZEL_T = 6.0                                          # GUESS: thickness of the screen's front flange
@@ -586,6 +586,11 @@ def field(x, y, z):
         d[sl] = np.maximum(d[sl], -sock)
         mask[sl] = mask[sl] * sstep(JOINT_T + 0.5, JOINT_T + 4.0, sock)
 
+    # self audit, 24 Dec: the passenger end's top corner is one big round shoulder falling to the speaker (the
+    # reference's end is a rounded lobe; ours was a square corner with a kink where the band met the end wall)
+    END_R = 75.0
+    endc = np.hypot(np.maximum(z - (579.0 - END_R), 0.0), np.maximum(y - (1154.0 - END_R), 0.0)) - END_R
+    d = np.where(z > 400.0, smax(d, endc, 10.0), d)
     # ---- carving
     # speaker socket: everything in front of the mounting face inside the ring
     d = smax(d, -np.maximum(rr - (PLATE_R + 2.0), -pd), 2.0)
