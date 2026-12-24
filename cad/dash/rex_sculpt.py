@@ -262,7 +262,8 @@ def pod_cut_outline(u, v):
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
             (-275, 905), (-208, 945), (-156, 975), (-131.5, 1010), (-131.5, 1072), (-124.5, 1089), (-108, 1095),
             (95, 1095), (113, 1089), (120, 1072), (120, 1012), (120, 991), (168, 974), (211, 960), (225, 938),
-            (219, 912), (180, 888), (130, 871), (40, 853), (-40, 839), (-110, 831), (-150, 812), (-190, 800), (-222, 800)]
+            (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 820), (-103, 804), (-133, 801), (-190, 800), (-222, 800)]
+# (25 Dec, checker e72b879: the reference's line is an S, a flat shelf under the screen's left side then a steep climb)
 # (24 Dec: the last three points run the curl's tail on into the roll's bottom line, as one unbroken sweep like the
 # reference; it used to stop dead under the screen with a second line starting below it)
 # top of the lower roll: black seam (no red) as far as the middle of the screen, then red, waving left
@@ -648,7 +649,7 @@ def field(x, y, z):
         press = np.maximum(press, np.where(where, np.exp(-(off / 3.2) ** 2) * (1.0 + 0.35 * fade), 0.0))
     # 25 Dec: the reference's red band is 25 to 40 px tall from the seat, so the red also takes the top 28 mm of the
     # band's front face (it was only the cap's top, seen edge-on as a 5 px line)
-    oncap = ((x > DECK_X1 + 1.0) & (y > CAP_TOP - 16.0)) | ((x > 400.0 + 0.42 * (y - 1090.0)) & (y > CAP_TOP - (28.0 - 16.0 * np.clip((z + 556.0) / 1123.0, 0.0, 1.0))) & (x < DECK_X1 + 45.0))   # 28 mm at the driver's end to 12 at the passenger's: level from the seat (checker, 9861189)      # the red cap prints red and stays smooth
+    oncap = ((x > DECK_X1 + 1.0) & (y > CAP_TOP - 16.0)) | ((x > 400.0 + 0.42 * (y - 1090.0)) & (y > CAP_TOP - (28.0 - 21.0 * np.clip((z + 556.0) / 1123.0, 0.0, 1.0))) & (x < DECK_X1 + 45.0))   # 28 mm at the driver's end to 12 at the passenger's: level from the seat (checker, 9861189)      # the red cap prints red and stays smooth
     st = np.where(oncap, -5.0, st)
     d = d + 1.1 * press * (mask > 0.5)
     mask = mask * sstep(1.0, 3.5, st)
