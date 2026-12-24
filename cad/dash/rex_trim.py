@@ -25,9 +25,11 @@ def _revolve(prof):
 
 # the padded leather ring round the plate: it covers the speaker's frame and its screws, and prints as part of
 # the trim piece. The plate sits sunk inside its roll; the red piping runs round the roll's outer foot.
-RING_PROF = [(93.0, 23.0), (95.0, 30.0), (98.0, 32.5), (101.0, 33.5), (104.0, 32.5), (107.0, 29.0), (112.0, 25.0),
-             (118.0, 21.0), (118.0, 12.0), (114.0, 12.0), (110.0, 19.0), (104.0, 24.0), (97.0, 24.0), (93.0, 21.0)]
-BEAD_R, BEAD_H = 108.5, 27.6
+# (checker, 81d7e0b: with the bead at R 108.5 the roll's crest hid it from the driver's eye on three quarters of the
+# ring; the reference's red line is the ring's OUTER edge. Lower crest, bead on the outer shoulder.)
+RING_PROF = [(93.0, 23.0), (95.0, 29.5), (98.0, 30.8), (101.0, 31.0), (105.0, 30.0), (110.0, 27.0), (115.0, 23.5),
+             (118.0, 21.0), (118.0, 12.0), (114.0, 12.0), (110.0, 19.0), (104.0, 23.0), (97.0, 23.0), (93.0, 21.0)]
+BEAD_R, BEAD_H = 116.8, 22.6
 
 
 def grille(side, split=False):

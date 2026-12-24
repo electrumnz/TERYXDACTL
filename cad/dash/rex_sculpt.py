@@ -528,6 +528,9 @@ def field(x, y, z):
         fz = (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x)) * front_only
         d = d + fz * (smax(d, y - top_r, 28.0) - d)
         d = d - FRAME_BOOST * sstep(-6.0, 4.0, lo) * (1.0 - sstep(16.0, 84.0, lo)) * front_only * (1.0 - sstep(DECK_X0 - 30.0, DECK_X0 - 12.0, x))
+        # checker, 81d7e0b: on the driver's side the face peaked right beside the frame (26 to 28 mm proud where the
+        # reference has 12 to 17) and fell 21 mm into it: a ridge. 11 mm lower there, nothing by 200 across.
+        d = d + 11.0 * sstep(-200.0, -170.0, u) * (1.0 - sstep(-125.0, -110.0, u)) * sstep(2.0, 14.0, lo) * sstep(-90.0, -40.0, v) * (1.0 - sstep(95.0, 125.0, v)) * front_only
         # checker, a6350a1: the passenger side of the roll and its top right corner read 7 mm low and thin
         d = d - 3.0 * sstep(-5.0, 4.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
 
