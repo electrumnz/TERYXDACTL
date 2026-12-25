@@ -243,7 +243,9 @@ LIP_U, LIP_V = (-131.5, 120.0), (-80.0, 92.0)     # the recess mouth hugs the pi
 def lip_outline(u, v):
     """Mouth of the screen recess, where the red piping runs: a rounded rectangle close round the
     picture, a little wider on the driver's side as in the reference. < 0 inside."""
-    return rbox2(u - (LIP_U[0] + LIP_U[1]) / 2, v - (LIP_V[0] + LIP_V[1]) / 2, (LIP_U[1] - LIP_U[0]) / 2, (LIP_V[1] - LIP_V[0]) / 2, 34.0)      # self audit, 24 Dec: the reference's opening has big round corners
+    cu, cv = (LIP_U[0] + LIP_U[1]) / 2, (LIP_V[0] + LIP_V[1]) / 2
+    r = np.where((np.asarray(u) < cu) & (np.asarray(v) > cv), 52.0, 34.0)     # 25 Dec: the reference's top left corner is a wide sweep
+    return rbox2(u - cu, v - cv, (LIP_U[1] - LIP_U[0]) / 2, (LIP_V[1] - LIP_V[0]) / 2, r)      # self audit, 24 Dec: the reference's opening has big round corners
 
 
 def pod_cut_outline(u, v):
@@ -260,7 +262,7 @@ def pod_cut_outline(u, v):
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
-            (-275, 905), (-208, 945), (-156, 975), (-131.5, 1010), (-131.5, 1072), (-124.5, 1089), (-108, 1095),
+            (-275, 905), (-208, 945), (-156, 975), (-131.5, 1010), (-131.5, 1046), (-127.5, 1066), (-116, 1083), (-99, 1093), (-79, 1095),
             (95, 1095), (113, 1089), (120, 1072), (120, 1012), (120, 991), (168, 974), (211, 960), (225, 938),
             (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 820), (-103, 804), (-133, 801), (-190, 800), (-222, 800)]
 # (25 Dec, checker e72b879: the reference's line is an S, a flat shelf under the screen's left side then a steep climb)
@@ -331,7 +333,7 @@ def lip_lines(z, bot):
     lo = bot - lift + 34.7 - 8.0 * sstep(-110.0, -340.0, z)
     # checker, 15f36f3: where the reference's line lands on the model (driver's end much higher, a dip under the screen)
     lo = np.maximum(lo + np.interp(z, [-417.0, -385.0, -367.0, -348.0, -328.0, -150.0, -109.0, -70.0, -44.0],
-                                   [44.0, 32.0, 20.0, 9.0, 0.0, 0.0, -25.0, -13.0, 0.0]), bot + 3.0)
+                                   [48.0, 36.0, 24.0, 12.0, 0.0, 0.0, -25.0, -13.0, 0.0]), bot + 3.0)
     return up, lo
 
 
@@ -533,7 +535,7 @@ def field(x, y, z):
         d = d - FRAME_BOOST * sstep(-6.0, 4.0, lo) * (1.0 - sstep(16.0, 84.0, lo)) * front_only * (1.0 - sstep(DECK_X0 - 30.0, DECK_X0 - 12.0, x))
         # checker, 81d7e0b: on the driver's side the face peaked right beside the frame (26 to 28 mm proud where the
         # reference has 12 to 17) and fell 21 mm into it: a ridge. 11 mm lower there, nothing by 200 across.
-        d = d + 11.0 * sstep(-200.0, -170.0, u) * (1.0 - sstep(-125.0, -110.0, u)) * sstep(2.0, 14.0, lo) * sstep(-90.0, -40.0, v) * (1.0 - sstep(95.0, 125.0, v)) * front_only
+        d = d + 11.0 * sstep(-235.0, -180.0, u) * (1.0 - sstep(-125.0, -110.0, u)) * sstep(2.0, 14.0, lo) * sstep(-90.0, -40.0, v) * (1.0 - sstep(105.0, 165.0, v)) * front_only      # 25 Dec: longer fades, it ended in a dent at the surround's top left corner
         # checker, a6350a1: the passenger side of the roll and its top right corner read 7 mm low and thin
         d = d - 3.0 * sstep(-5.0, 4.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
 
@@ -550,7 +552,7 @@ def field(x, y, z):
         band = np.maximum((412.0 + 0.42 * (y - 1090.0)) - x, x - (DECK_X1 + 40.0))
         band = np.maximum(band, np.maximum(1070.0 - y, y - (CAP_TOP - 8.0)))      # its top is level with the red cap: no ledge line along the band
         band = smax(band, np.abs(z) - np.where(z > 0, 567.0, 556.0), 16.0) - 8.0          # rounded edges
-        d = smin(d, band, 18.0)
+        d = smin(d, band, 34.0)      # soft into the face below: no ledge either side of the screen
     # passenger end: a full pillow round the speaker, level with the ring, so the plate sits in the face as in
     # the reference (24 Dec: the plate stood out on a drum with the face well behind it)
     if SPK_PILLOW:
@@ -596,7 +598,7 @@ def field(x, y, z):
     # reference's end is a rounded lobe; ours was a square corner with a kink where the band met the end wall)
     END_R = 75.0
     endc = np.hypot(np.maximum(z - (579.0 - END_R), 0.0), np.maximum(y - (1154.0 - END_R), 0.0)) - END_R
-    d = np.where(z > 400.0, smax(d, np.minimum(endc, 462.0 - x), 14.0), d)      # in front of the band only: the band and the red strip run on to the pillar
+    d = d + (smax(d, smin(endc, 462.0 - x, 24.0), 14.0) - d) * sstep(380.0, 440.0, z)      # in front of the band only: the band and the red strip run on to the pillar
     # ---- carving
     # speaker socket: everything in front of the mounting face inside the ring
     d = smax(d, -np.maximum(rr - (PLATE_R + 2.0), -pd), 2.0)
@@ -649,8 +651,11 @@ def field(x, y, z):
         press = np.maximum(press, np.where(where, np.exp(-(off / 3.2) ** 2) * (1.0 + 0.35 * fade), 0.0))
     # 25 Dec: the reference's red band is 25 to 40 px tall from the seat, so the red also takes the top 28 mm of the
     # band's front face (it was only the cap's top, seen edge-on as a 5 px line)
-    oncap = ((x > DECK_X1 + 1.0) & (y > CAP_TOP - 16.0)) | ((x > 400.0 + 0.42 * (y - 1090.0)) & (y > CAP_TOP - (28.0 - 21.0 * np.clip((z + 556.0) / 1123.0, 0.0, 1.0))) & (x < DECK_X1 + 45.0))   # 28 mm at the driver's end to 12 at the passenger's: level from the seat (checker, 9861189)      # the red cap prints red and stays smooth
-    st = np.where(oncap, -5.0, st)
+    # the red is a smooth distance, not a yes/no mask: a mask on the grid gave the band's lower edge saw teeth (25 Dec)
+    capdepth = 28.0 - 21.0 * np.clip((z + 556.0) / 1123.0, 0.0, 1.0)     # 28 mm at the driver's end to 7 at the passenger's: level from the seat
+    cap_top = np.maximum((DECK_X1 + 1.0) - x, (CAP_TOP - 16.0) - y)
+    cap_face = np.maximum(np.maximum((400.0 + 0.42 * (y - 1090.0)) - x, x - (DECK_X1 + 45.0)), (CAP_TOP - capdepth) - y)
+    st = np.minimum(st, np.maximum(np.minimum(cap_top, cap_face), -5.0))
     d = d + 1.1 * press * (mask > 0.5)
     mask = mask * sstep(1.0, 3.5, st)
     return d, mask, st.astype(np.float32)
