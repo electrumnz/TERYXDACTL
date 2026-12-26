@@ -262,8 +262,8 @@ def pod_cut_outline(u, v):
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
-            (-275, 905), (-208, 945), (-156, 975), (-131.5, 1010), (-131.5, 1046), (-127.5, 1066), (-116, 1083), (-99, 1093), (-79, 1095),
-            (86, 1095), (103, 1091), (114, 1081), (120, 1062), (120, 1012), (120, 991), (168, 974), (211, 960), (225, 938),
+            (-275, 905), (-208, 945), (-160, 975), (-138.5, 1010), (-138.5, 1046), (-134.5, 1068), (-122, 1088), (-103, 1100), (-79, 1102),
+            (86, 1102), (106, 1097), (120, 1085), (127, 1064), (127, 1012), (127, 991), (168, 974), (211, 960), (225, 938),
             (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 820), (-103, 804), (-133, 801), (-190, 800), (-222, 800)]
 # (25 Dec, checker e72b879: the reference's line is an S, a flat shelf under the screen's left side then a steep climb)
 # (24 Dec: the last three points run the curl's tail on into the roll's bottom line, as one unbroken sweep like the
@@ -374,7 +374,7 @@ def dash(t, half, pitch=13.0, on=8.5):
     return np.abs(half) - STITCH_R + 0 * t        # the photo has smooth red piping, not dashes
 
 
-STITCH_R = 1.15
+STITCH_R = 1.5
 
 
 def field(x, y, z):
@@ -557,8 +557,18 @@ def field(x, y, z):
         # abrupt ends (measured on the mesh): that stepped the red band's lower edge. Nothing stands in front of the
         # band's face from just under the red upwards.
         capdepth = 28.0 - 21.0 * np.clip((z + 556.0) / 1123.0, 0.0, 1.0)
-        flush = np.maximum(x - (403.0 + 0.42 * (y - 1090.0)), (CAP_TOP - capdepth - 7.0) - y)
-        d = smax(d, -flush, 9.0)
+        edge = CAP_TOP - capdepth
+        # (second go, 26 Dec) a flush cut left the face in plateaus 3.6 mm apart along the dash (measured), which read as
+        # overlapping slabs in the red. From just under the red upwards the face is now ONE ruled surface, the same at
+        # every z: the band's leaning plane rounded over into the cap's top.
+        xp = 407.5 + 0.42 * (y - 1090.0)
+        dz = smax(xp - x, y - CAP_TOP, 10.0)
+        wz = sstep(edge - 14.0, edge - 5.0, y) * (1.0 - sstep(xp + 12.0, xp + 30.0, x)) * (1.0 - sstep(532.0, 552.0, np.abs(z)))
+        d = d + wz * (dz - d)
+        # 26 Dec: the red band's lower edge is a real lip now, like the reference's cowl edge over the scutes. As a colour
+        # change on a flat face it showed saw teeth: the red shell's edge is where two fields cross, which the mesher can
+        # only place to about a voxel, and the taper makes that jump every ~67 mm. The lip's edge is plain geometry.
+        d = d + 2.0 * sstep(edge + 0.2, edge - 1.2, y) * sstep(edge - 30.0, edge - 12.0, y) * (x < DECK_X1 + 45.0)
     # passenger end: a full pillow round the speaker, level with the ring, so the plate sits in the face as in
     # the reference (24 Dec: the plate stood out on a drum with the face well behind it)
     if SPK_PILLOW:
@@ -643,7 +653,7 @@ def field(x, y, z):
     # bead now sits 4.5 mm outside the edge, on the crest of the padded roll, as the reference's does (24 Dec)
     rim = np.abs(line_dist("LINE_RIM", z - SCR_OFF, y, near))
     lo_ = lip_outline(u, v)
-    rim = np.where((lo_ < np.where(v > 20.0, 18.0, 6.0)) & (rim < 27.0) & ~((u > 60.0) & (v < -20.0)) & ~((u < -60.0) & (v < 0.0)), np.abs(lo_ - (4.5 - 1.2 * sstep(80.0, 110.0, u))), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
+    rim = np.where((lo_ < np.where(v > 20.0, 18.0, 11.0)) & (rim < 27.0) & ~((u > 60.0) & (v < -20.0)) & ~((u < -60.0) & (v < 0.0)), np.abs(lo_ - 7.0), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((y - l_lo - 5.0 * sstep(-175.0, -230.0, z), zero, clear & (z < -168.0) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
@@ -660,7 +670,7 @@ def field(x, y, z):
     # the red is a smooth distance, not a yes/no mask: a mask on the grid gave the band's lower edge saw teeth (25 Dec)
     capdepth = 28.0 - 21.0 * np.clip((z + 556.0) / 1123.0, 0.0, 1.0)     # 28 mm at the driver's end to 7 at the passenger's: level from the seat
     cap_top = np.maximum((DECK_X1 + 1.0) - x, (CAP_TOP - 16.0) - y)
-    cap_face = np.maximum(np.maximum((400.0 + 0.42 * (y - 1090.0)) - x, x - (DECK_X1 + 45.0)), (CAP_TOP - capdepth) - y)
+    cap_face = np.maximum(np.maximum((400.0 + 0.42 * (y - 1090.0)) - x, x - (DECK_X1 + 45.0)), (CAP_TOP - capdepth - 0.6) - y)      # the red ends on the lip's underside
     st = np.minimum(st, np.maximum(np.minimum(cap_top, cap_face), -5.0))
     d = d + 1.1 * press * (mask > 0.5)
     mask = mask * sstep(1.0, 3.5, st)
@@ -811,13 +821,13 @@ def build_field(vox=1.25, scales=True, log=print):
     # terrace beside the mouth's top left corner). One blur of the distance field there rounds every fold at once.
     from scipy.ndimage import gaussian_filter
     kz0, kz1 = int((-240.0 - z0) / vox), int((400.0 - z0) / vox)
-    jy0 = int((1030.0 - y0) / vox)
+    jy0 = int((985.0 - y0) / vox)
     sub = D[:, jy0:, kz0:kz1]
     X, Y, Z = np.meshgrid(xs, ys[jy0:], zs[kz0:kz1], indexing="ij")
     u_, v_, _w = scr_local(X, Y, Z)
-    wgt = (sstep(-275.0, -250.0, u_) * (1.0 - sstep(300.0, 335.0, u_)) * sstep(45.0, 72.0, v_)
-           * sstep(6.0, 18.0, lip_outline(u_, v_)) * (1.0 - sstep(455.0, 475.0, X))).astype(np.float32)
-    D[:, jy0:, kz0:kz1] = sub + wgt * (gaussian_filter(sub, 6.0 / vox) - sub)
+    wgt = (sstep(-275.0, -250.0, u_) * (1.0 - sstep(300.0, 335.0, u_)) * sstep(-5.0, 25.0, v_)
+           * sstep(6.0, 18.0, lip_outline(u_, v_)) * (1.0 - sstep(455.0, 475.0, X)) * sstep(140.0, 165.0, np.hypot(u_ - (SPK_Z_PASS - SCR_OFF), v_ + 53.0))).astype(np.float32)   # not the passenger speaker's seat
+    D[:, jy0:, kz0:kz1] = sub + wgt * (gaussian_filter(sub, 9.0 / vox) - sub)
     del X, Y, Z, u_, v_, _w, wgt, sub
     # The piping lines are set out in the (z, y) view, so where the face turns side-on (the wall beside the screen
     # frame) a line smeared into a wide red ribbon. Thin it there so the piping stays one width on the surface.
@@ -825,15 +835,15 @@ def build_field(vox=1.25, scales=True, log=print):
         gx = np.abs(np.gradient(D[:, :, k:k + step], vox, axis=0))
         c = np.clip(gx, 0.8, 1.0)
         s_ = ST[:, :, k:k + step]
-        pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0)                       # leaves the red cap (-5) alone
+        X, Y, Z = np.meshgrid(xs, ys, zs[k:k + step], indexing="ij")
+        # not the red cap: thinning its edge by the local slope stepped it like overlapping slabs (26 Dec)
+        pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0) & ~((Y > CAP_TOP - 36.0) & (X > 392.0 + 0.42 * (Y - 1090.0)))
         s_ = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
         # round the screen's mouth the piping only shows where the roll faces the cab: on the wall falling into the
         # recess it smeared into a thick ragged band at the top right corner (24 Dec)
-        X, Y, Z = np.meshgrid(xs, ys, zs[k:k + step], indexing="ij")
-        u_, v_, _w = scr_local(X, Y, Z)
-        mouth = pip & (lip_outline(u_, v_) < 9.0) & (v_ > -60.0)
-        gxs = gaussian_filter(gx, 1.6)        # smoothed: the raw slope is noisy on the grid and left the wall's red ragged
-        ST[:, :, k:k + step] = np.where(mouth, s_ + 8.0 * sstep(0.44, 0.28, gxs), s_)
+        # (the bead round the mouth sits 7 mm outside the edge now, where the roll faces the cab on every side: measured
+        # on the mesh, 26 Dec. The rule that hid it on the recess wall is gone; it left the top run thin and the sides ragged)
+        ST[:, :, k:k + step] = s_
     log(f"field {D.shape} {time.time() - t0:.0f}s")
     org = np.array([x0, y0, z0])
     if scales and LEATHER:
