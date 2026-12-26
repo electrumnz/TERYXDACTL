@@ -536,10 +536,15 @@ def field(x, y, z):
         # edge onto the shelf, in place of a flat cut with a hard corner
         fz = (1.0 - sstep(DECK_X0 - 16.0, DECK_X0 - 4.0, x)) * front_only
         d = d + fz * (smax(d, y - top_r, 28.0) - d)
-        d = d - FRAME_BOOST * sstep(-6.0, 4.0, lo) * (1.0 - sstep(16.0, 84.0, lo)) * front_only * (1.0 - sstep(DECK_X0 - 30.0, DECK_X0 - 12.0, x))
+        # 26 Dec, checker's depth profiles on b2363bc: beside the screen the reference's crest is a soft 15 to 16 mm
+        # (ours stood 19 to 23), and behind the frame's top the reference drops away fast above up 108 where ours
+        # ramped back gently. So less boost down the sides, and a soft dip behind the top's crest.
+        side_ = sstep(95.0, 118.0, np.abs(u)) * (1.0 - sstep(34.0, 60.0, v))
+        d = d - FRAME_BOOST * (1.0 - 0.65 * side_) * sstep(-6.0, 4.0, lo) * (1.0 - sstep(16.0, 84.0, lo)) * front_only * (1.0 - sstep(DECK_X0 - 30.0, DECK_X0 - 12.0, x))
         # checker, 81d7e0b: on the driver's side the face peaked right beside the frame (26 to 28 mm proud where the
         # reference has 12 to 17) and fell 21 mm into it: a ridge. 11 mm lower there, nothing by 200 across.
         d = d + 11.0 * sstep(-235.0, -180.0, u) * (1.0 - sstep(-125.0, -110.0, u)) * sstep(2.0, 14.0, lo) * sstep(-90.0, -40.0, v) * (1.0 - sstep(105.0, 165.0, v)) * front_only      # 25 Dec: longer fades, it ended in a dent at the surround's top left corner
+        d = d - 8.0 * sstep(-150.0, -225.0, u) * (1.0 - sstep(-330.0, -385.0, u)) * sstep(-50.0, -15.0, v) * (1.0 - sstep(60.0, 92.0, v)) * front_only      # 26 Dec: beyond the wheel the reference's face is 8 mm prouder
         # checker, a6350a1: the passenger side of the roll and its top right corner read 7 mm low and thin
         d = d - 3.0 * sstep(-5.0, 4.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
 
@@ -641,6 +646,8 @@ def field(x, y, z):
     # behind the flap: the pocket the whole screen case slides into from the back
     pocket = rbox3(u, v, w - (SCR_GAP + 70.0), SCR[0] / 2 + 0.75, SCR[1] / 2 + 0.75, 70.0, 3.0)
     d = np.maximum(d, -pocket)
+    # 26 Dec: the soft dip behind the frame's top crest (see FRAME_BOOST), last so nothing fills it back in
+    d = d + 14.0 * sstep(106.0, 124.0, v) * (1.0 - sstep(132.0, 156.0, v)) * (1.0 - sstep(120.0, 155.0, np.abs(u))) * (x < 470.0)
     # column hole
     d = smax(d, -np.where(z < 0, rad - 38.0, 1e3), 3.0)
     mask = mask * (1.0 - sstep(455.0, 475.0, x) * (y < DECK_TOP - 30.0 - DECK_DROOP * droop))      # no grain on the hidden back
@@ -666,7 +673,7 @@ def field(x, y, z):
     if np.any(pz):
         # across counts for less than half: the wall is side-on, so the model's wall can sit a couple of mm left or
         # right of the measured path and the bead must still land on it
-        sc = np.array([0.45, 1.0, 1.0])
+        sc = np.array([0.45, 1.0, 0.7])
         P = np.array(BEAD_PSIDE, float) * sc
         q = np.stack([np.asarray(u)[pz], np.asarray(v)[pz], -np.asarray(w)[pz]], axis=1) * sc
         best = np.full(len(q), 1e9)
@@ -676,7 +683,7 @@ def field(x, y, z):
             best = np.minimum(best, np.linalg.norm(q - (A + t[:, None] * ab), axis=1))
         vv = np.asarray(v)[pz]
         rim = np.array(rim, dtype=float, copy=True)
-        rim[pz] = np.where((vv > -20.0) & (vv < 84.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
+        rim[pz] = np.where((vv > 12.0) & (vv < 84.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((y - l_lo - 5.0 * sstep(-175.0, -230.0, z), zero, clear & (z < -168.0) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
@@ -803,6 +810,9 @@ def _sheet_table(u, v):
     hr = hr + 5.0 * sstep(-66.0, -78.0, v) * (1.0 - sstep(-96.0, -118.0, v)) * (1.0 - sstep(130.0, 170.0, -u)) * (1.0 - sstep(50.0, 100.0, u)) - 6.0 * sstep(-160.0, -178.0, v) * (1.0 - sstep(150.0, 190.0, np.abs(u)))
     hr = hr + 6.0 * sstep(110.0, 150.0, u) * (1.0 - sstep(190.0, 225.0, u)) * sstep(-95.0, -120.0, v) * (1.0 - sstep(-158.0, -180.0, v))
     hr = hr - 7.0 * sstep(70.0, 86.0, v) * (1.0 - sstep(120.0, 160.0, u)) + (7.0 * sstep(150.0, 200.0, u) + 8.0 * sstep(220.0, 290.0, u) * (1.0 - sstep(78.0, 98.0, v))) * sstep(50.0, 80.0, v) + (-35.0 * sstep(215.0, 250.0, u) * (1.0 - sstep(290.0, 335.0, u))) * sstep(78.0, 98.0, v)
+    # 26 Dec, same profiles: further out the reference's face rises again (19 mm at 220 across on the passenger side,
+    # 29 beyond the wheel on the driver's), which is what makes its surround read wide and padded
+    hr = hr + 5.5 * sstep(168.0, 215.0, u) * (1.0 - sstep(255.0, 295.0, u)) * sstep(-50.0, -15.0, v) * (1.0 - sstep(55.0, 82.0, v))
     return hr, wr
 
 
