@@ -653,8 +653,11 @@ def field(x, y, z):
     # the lowest red line with a wavy edge and ripples. In the reference the dash ends just under that line, as a fat
     # roll. So the bottom is cut to follow the line about 20 mm below it and rounded under.
     cutl = np.interp(z, [-150.0, -90.0, -40.0, 0.0, 40.0, 80.0, 120.0, 200.0, 260.0, 300.0, 340.0, 385.0],
-                     [600.0, 760.0, 784.0, 804.0, 820.0, 831.0, 837.0, 838.0, 829.0, 814.0, 799.0, 780.0])
-    d = smax(d, cutl - y, 16.0)
+                     [600.0, 762.0, 790.0, 813.0, 830.0, 841.0, 847.0, 847.0, 838.0, 826.0, 810.0, 788.0])     # checker ef8cc15: was 8 to 15 mm deep still
+    d = smax(d, cutl - y, 24.0)
+    # checker ef8cc15: the fill left the driver's crest a few mm proud (zone 22 against 16), more so high up (measured 29 to 31)
+    # (measured before this: 14 at up 0, 7 to 9 at up -30, 19 to 23 at up 30, 25 to 31 at up 60; the reference is about 14)
+    d = d + np.interp(v, [-75.0, -55.0, -30.0, 0.0, 30.0, 60.0, 85.0, 100.0], [0.0, -2.0, -5.0, 0.0, 2.0, 0.0, 0.0, 0.0]) * sstep(-160.0, -146.0, u) * (1.0 - sstep(-138.0, -132.0, u))      # nothing high up or at the mouth's edge: trimming there opened a hole at the top left corner and ate the bead * (x < 470.0)
     # column hole
     d = smax(d, -np.where(z < 0, rad - 38.0, 1e3), 3.0)
     mask = mask * (1.0 - sstep(455.0, 475.0, x) * (y < DECK_TOP - 30.0 - DECK_DROOP * droop))      # no grain on the hidden back
