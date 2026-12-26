@@ -267,7 +267,7 @@ BEAD_PSIDE = [(104.0, 96.0, 23.5), (112.5, 90.0, 23.5), (119.8, 80.0, 22.8), (12
               (131.2, -16.0, 12.8), (138.8, -28.0, 13.5), (146.0, -36.0, 13.5)]
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
             (-275, 905), (-208, 945), (-160, 975), (-135, 1010), (-135, 1046), (-131.5, 1066), (-120, 1085), (-102, 1096.5), (-79, 1098.5),
-            (86, 1098.5), (105, 1095), (119, 1084), (125, 1068), (123.5, 1040), (123.5, 1012), (123.5, 991), (168, 974), (211, 960), (225, 938),
+            (86, 1098.5), (105, 1095), (119, 1084), (125, 1068), (123.5, 1040), (123.5, 1012), (126, 1001), (131, 990.5), (139.5, 979.5), (168, 974), (211, 960), (225, 938),
             (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 820), (-103, 804), (-133, 801), (-190, 800), (-222, 800)]
 # (25 Dec, checker e72b879: the reference's line is an S, a flat shelf under the screen's left side then a steep climb)
 # (24 Dec: the last three points run the curl's tail on into the roll's bottom line, as one unbroken sweep like the
@@ -545,6 +545,7 @@ def field(x, y, z):
         # reference has 12 to 17) and fell 21 mm into it: a ridge. 11 mm lower there, nothing by 200 across.
         d = d + 11.0 * sstep(-235.0, -180.0, u) * (1.0 - sstep(-125.0, -110.0, u)) * sstep(2.0, 14.0, lo) * sstep(-90.0, -40.0, v) * (1.0 - sstep(105.0, 165.0, v)) * front_only      # 25 Dec: longer fades, it ended in a dent at the surround's top left corner
         d = d - 8.0 * sstep(-150.0, -225.0, u) * (1.0 - sstep(-330.0, -385.0, u)) * sstep(-50.0, -15.0, v) * (1.0 - sstep(60.0, 92.0, v)) * front_only      # 26 Dec: beyond the wheel the reference's face is 8 mm prouder
+        d = d - 4.0 * sstep(-190.0, -225.0, u) * (1.0 - sstep(-330.0, -385.0, u)) * sstep(8.0, 26.0, v) * (1.0 - sstep(60.0, 92.0, v)) * front_only      # checker 307330a: still 4 to 5 low at up 30
         # checker, a6350a1: the passenger side of the roll and its top right corner read 7 mm low and thin
         d = d - 3.0 * sstep(-5.0, 4.0, lo) * (1.0 - sstep(26.0, 50.0, lo)) * sstep(40.0, 100.0, u) * (wr > 0.5) * front_only
 
@@ -647,7 +648,7 @@ def field(x, y, z):
     pocket = rbox3(u, v, w - (SCR_GAP + 70.0), SCR[0] / 2 + 0.75, SCR[1] / 2 + 0.75, 70.0, 3.0)
     d = np.maximum(d, -pocket)
     # 26 Dec: the soft dip behind the frame's top crest (see FRAME_BOOST), last so nothing fills it back in
-    d = d + 14.0 * sstep(106.0, 124.0, v) * (1.0 - sstep(132.0, 156.0, v)) * (1.0 - sstep(120.0, 155.0, np.abs(u))) * (x < 470.0)
+    d = d + 17.0 * sstep(113.0, 127.0, v) * (1.0 - sstep(136.0, 160.0, v)) * (1.0 - sstep(120.0, 155.0, np.abs(u))) * (x < 470.0)
     # column hole
     d = smax(d, -np.where(z < 0, rad - 38.0, 1e3), 3.0)
     mask = mask * (1.0 - sstep(455.0, 475.0, x) * (y < DECK_TOP - 30.0 - DECK_DROOP * droop))      # no grain on the hidden back
@@ -683,7 +684,7 @@ def field(x, y, z):
             best = np.minimum(best, np.linalg.norm(q - (A + t[:, None] * ab), axis=1))
         vv = np.asarray(v)[pz]
         rim = np.array(rim, dtype=float, copy=True)
-        rim[pz] = np.where((vv > 12.0) & (vv < 84.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
+        rim[pz] = np.where((vv > -20.0) & (vv < 84.0), np.minimum(best, np.where(vv < 12.0, rim[pz], 1e9)), np.minimum(best, rim[pz]))      # the old line only at the two ends
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((y - l_lo - 5.0 * sstep(-175.0, -230.0, z), zero, clear & (z < -168.0) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
@@ -813,6 +814,7 @@ def _sheet_table(u, v):
     # 26 Dec, same profiles: further out the reference's face rises again (19 mm at 220 across on the passenger side,
     # 29 beyond the wheel on the driver's), which is what makes its surround read wide and padded
     hr = hr + 5.5 * sstep(168.0, 215.0, u) * (1.0 - sstep(255.0, 295.0, u)) * sstep(-50.0, -15.0, v) * (1.0 - sstep(55.0, 82.0, v))
+    hr = hr + 3.5 * sstep(122.0, 142.0, u) * (1.0 - sstep(255.0, 295.0, u)) * sstep(-40.0, -22.0, v) * (1.0 - sstep(8.0, 24.0, v))     # checker 307330a: 3 to 4 mm low at up 0
     return hr, wr
 
 
