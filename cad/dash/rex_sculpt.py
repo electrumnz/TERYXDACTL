@@ -268,7 +268,7 @@ BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (11
 #  height, was hidden from the reference's camera behind our taller roll: it showed as a gap. If the surface beside
 #  the mouth's passenger side changes, work this path out again from rex_body.ply and ray-test it from REF_CAM's eye)
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
-            (-275, 905), (-208, 945), (-160, 975), (-135, 1010), (-135, 1046), (-131.5, 1066), (-120, 1085), (-102, 1096.5), (-79, 1098.5),
+            (-275, 905), (-208, 945), (-160, 975), (-152, 984), (-145.5, 992), (-140.5, 1000), (-137, 1008), (-135.3, 1016), (-135, 1024), (-135, 1046), (-131.5, 1066), (-120, 1085), (-102, 1096.5), (-79, 1098.5),
             (86, 1098.5), (105, 1095), (119, 1084), (125, 1068), (123.5, 1040), (123.5, 1012), (126, 1001), (131, 990.5), (139.5, 979.5), (168, 974), (211, 960), (225, 938),
             (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 820), (-103, 804), (-133, 801), (-190, 800), (-222, 800)]
 # (25 Dec, checker e72b879: the reference's line is an S, a flat shelf under the screen's left side then a steep climb)
@@ -380,7 +380,7 @@ def dash(t, half, pitch=13.0, on=8.5):
     return np.abs(half) - STITCH_R + 0 * t        # the photo has smooth red piping, not dashes
 
 
-STITCH_R = 1.8
+STITCH_R = 1.45
 
 
 def field(x, y, z):
@@ -676,7 +676,7 @@ def field(x, y, z):
     # bead now sits 4.5 mm outside the edge, on the crest of the padded roll, as the reference's does (24 Dec)
     rim = np.abs(line_dist("LINE_RIM", z - SCR_OFF, y, near))
     lo_ = lip_outline(u, v)
-    rim = np.where((lo_ < np.where(v > 20.0, 18.0, 11.0)) & (rim < 27.0) & ~((u > 60.0) & (v < -20.0)) & ~((u < -60.0) & (v < 4.0)), np.abs(lo_ - 3.5 - 2.0 * sstep(70.0, 115.0, u) * sstep(45.0, 75.0, v)), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
+    rim = np.where((lo_ < np.where(v > 20.0, 18.0, 11.0)) & (rim < 27.0) & ~((u > 60.0) & (v < -20.0)) & ~((u < -60.0) & (v < 16.0)), np.abs(lo_ - 3.5 - 2.0 * sstep(70.0, 115.0, u) * sstep(45.0, 75.0, v)), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
     # 26 Dec: down the passenger side of the mouth the wall faces the reference's camera, and a bead set out in
     # (u, v) only smeared down it (thin under the corner, a fat patch halfway, a gap low). There the bead is a tube
     # along the reference's measured path in (across, up, proud): it slides down the wall from the corner to
@@ -697,7 +697,7 @@ def field(x, y, z):
             best = np.minimum(best, np.linalg.norm(q - (A + t[:, None] * ab), axis=1))
         vv = np.asarray(v)[pz]
         rim = np.array(rim, dtype=float, copy=True)
-        best = np.maximum(best - 0.7, 0.0)                                           # a touch fatter: seen side-on it read thinner than the rest
+        best = np.maximum(best - 1.1, 0.0)                                           # a touch fatter: seen side-on it read thinner than the rest
         rim[pz] = np.where((vv > -26.0) & (vv < 78.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(10.0, 125.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
