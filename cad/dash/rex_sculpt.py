@@ -262,9 +262,11 @@ def pod_cut_outline(u, v):
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
-BEAD_PSIDE = [(104.0, 96.0, 23.5), (112.5, 90.0, 23.5), (119.8, 80.0, 22.8), (120.7, 70.0, 20.8), (120.7, 60.0, 18.8), (118.7, 49.0, 16.3),
-              (118.8, 39.0, 15.2), (119.6, 28.0, 13.3), (120.4, 17.0, 12.4), (122.2, 6.0, 12.3), (125.8, -5.0, 12.3),
-              (131.2, -16.0, 12.8), (138.8, -28.0, 13.5), (146.0, -36.0, 13.5)]
+BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (118.6, 74.0, 29.2), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.8, 26.0, 22.5), (121.8, 22.0, 21.6), (121.8, 18.0, 20.8), (121.8, 14.0, 20.1), (121.8, 10.0, 19.5), (121.8, 6.0, 18.8), (121.8, 2.0, 18.1), (121.8, -1.5, 17.3), (121.8, -2.7, 17.1), (121.8, -3.9, 16.8), (121.8, -5.2, 16.6), (121.8, -6.4, 16.4), (121.8, -6.4, 16.4), (121.8, -7.7, 16.2), (123.0, -8.7, 15.1), (123.1, -9.8, 14.6), (123.6, -10.7, 13.0), (124.1, -11.6, 11.5), (128.0, -13.5, 8.8), (128.0, -13.5, 8.8), (129.2, -14.8, 8.7), (130.5, -16.0, 8.2), (130.5, -17.3, 8.5), (133.1, -18.0, 8.9), (135.5, -22.0, 8.7), (138.1, -26.0, 8.4), (141.0, -30.0, 8.2)]
+# (27 Dec: the bead rides the TOP of the roll beside the mouth (proudest body vertex per 4 mm of up, down to up -10),
+#  then drops to the curl on points snapped to the surface. A path lower on the wall, at the reference's measured
+#  height, was hidden from the reference's camera behind our taller roll: it showed as a gap. If the surface beside
+#  the mouth's passenger side changes, work this path out again from rex_body.ply and ray-test it from REF_CAM's eye)
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
             (-275, 905), (-208, 945), (-160, 975), (-135, 1010), (-135, 1046), (-131.5, 1066), (-120, 1085), (-102, 1096.5), (-79, 1098.5),
             (86, 1098.5), (105, 1095), (119, 1084), (125, 1068), (123.5, 1040), (123.5, 1012), (126, 1001), (131, 990.5), (139.5, 979.5), (168, 974), (211, 960), (225, 938),
@@ -378,7 +380,7 @@ def dash(t, half, pitch=13.0, on=8.5):
     return np.abs(half) - STITCH_R + 0 * t        # the photo has smooth red piping, not dashes
 
 
-STITCH_R = 1.5
+STITCH_R = 1.8
 
 
 def field(x, y, z):
@@ -674,7 +676,7 @@ def field(x, y, z):
     # bead now sits 4.5 mm outside the edge, on the crest of the padded roll, as the reference's does (24 Dec)
     rim = np.abs(line_dist("LINE_RIM", z - SCR_OFF, y, near))
     lo_ = lip_outline(u, v)
-    rim = np.where((lo_ < np.where(v > 20.0, 18.0, 11.0)) & (rim < 27.0) & ~((u > 60.0) & (v < -20.0)) & ~((u < -60.0) & (v < 0.0)), np.abs(lo_ - 3.5 - 2.0 * sstep(70.0, 115.0, u) * sstep(45.0, 75.0, v)), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
+    rim = np.where((lo_ < np.where(v > 20.0, 18.0, 11.0)) & (rim < 27.0) & ~((u > 60.0) & (v < -20.0)) & ~((u < -60.0) & (v < 4.0)), np.abs(lo_ - 3.5 - 2.0 * sstep(70.0, 115.0, u) * sstep(45.0, 75.0, v)), rim)      # not below where the line leaves for the curl; on the passenger side the crest's peak is 2 mm out
     # 26 Dec: down the passenger side of the mouth the wall faces the reference's camera, and a bead set out in
     # (u, v) only smeared down it (thin under the corner, a fat patch halfway, a gap low). There the bead is a tube
     # along the reference's measured path in (across, up, proud): it slides down the wall from the corner to
@@ -683,19 +685,22 @@ def field(x, y, z):
     if np.any(pz):
         # across counts for less than half: the wall is side-on, so the model's wall can sit a couple of mm left or
         # right of the measured path and the bead must still land on it
-        sc = np.array([0.45, 1.0, 0.7])
+        sc = np.array([1.0, 1.0, 1.0])
         P = np.array(BEAD_PSIDE, float) * sc
         q = np.stack([np.asarray(u)[pz], np.asarray(v)[pz], -np.asarray(w)[pz]], axis=1) * sc
         best = np.full(len(q), 1e9)
         for A, B in zip(P[:-1], P[1:]):
             ab = B - A
+            if ab @ ab < 1e-6:                                # two snapped points on one vertex
+                continue
             t = np.clip(((q - A) @ ab) / (ab @ ab), 0.0, 1.0)
             best = np.minimum(best, np.linalg.norm(q - (A + t[:, None] * ab), axis=1))
         vv = np.asarray(v)[pz]
         rim = np.array(rim, dtype=float, copy=True)
-        rim[pz] = np.where((vv > -20.0) & (vv < 84.0), np.minimum(best, np.where(vv < 12.0, rim[pz], 1e9)), np.minimum(best, rim[pz]))      # the old line only at the two ends
+        best = np.maximum(best - 0.7, 0.0)                                           # a touch fatter: seen side-on it read thinner than the rest
+        rim[pz] = np.where((vv > -26.0) & (vv < 78.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
-    seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(-25.0, 40.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
+    seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(10.0, 125.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((y - l_lo - 5.0 * sstep(-175.0, -230.0, z), zero, clear & (z < -168.0) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
     # (the ring round each speaker is the red bead on the trim piece now)
     # seams.append((rr - (PLATE_R + RING_OFF), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
