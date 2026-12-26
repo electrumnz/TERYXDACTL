@@ -543,7 +543,7 @@ def field(x, y, z):
         d = d - FRAME_BOOST * (1.0 - 0.65 * side_) * sstep(-6.0, 4.0, lo) * (1.0 - sstep(16.0, 84.0, lo)) * front_only * (1.0 - sstep(DECK_X0 - 30.0, DECK_X0 - 12.0, x))
         # checker, 81d7e0b: on the driver's side the face peaked right beside the frame (26 to 28 mm proud where the
         # reference has 12 to 17) and fell 21 mm into it: a ridge. 11 mm lower there, nothing by 200 across.
-        d = d + 11.0 * sstep(-235.0, -180.0, u) * (1.0 - sstep(-125.0, -110.0, u)) * sstep(2.0, 14.0, lo) * sstep(-90.0, -40.0, v) * (1.0 - sstep(105.0, 165.0, v)) * front_only      # 25 Dec: longer fades, it ended in a dent at the surround's top left corner
+        d = d + 11.0 * sstep(-235.0, -180.0, u) * sstep(-138.0, -168.0, u) * sstep(2.0, 14.0, lo) * sstep(-90.0, -40.0, v) * (1.0 - sstep(105.0, 165.0, v)) * front_only      # 25 Dec: longer fades, it ended in a dent at the surround's top left corner
         d = d - 8.0 * sstep(-150.0, -225.0, u) * (1.0 - sstep(-330.0, -385.0, u)) * sstep(-50.0, -15.0, v) * (1.0 - sstep(60.0, 92.0, v)) * front_only      # 26 Dec: beyond the wheel the reference's face is 8 mm prouder
         d = d - 4.0 * sstep(-190.0, -225.0, u) * (1.0 - sstep(-330.0, -385.0, u)) * sstep(8.0, 26.0, v) * (1.0 - sstep(60.0, 92.0, v)) * front_only      # checker 307330a: still 4 to 5 low at up 30
         # checker, a6350a1: the passenger side of the roll and its top right corner read 7 mm low and thin
@@ -649,6 +649,12 @@ def field(x, y, z):
     d = np.maximum(d, -pocket)
     # 26 Dec: the soft dip behind the frame's top crest (see FRAME_BOOST), last so nothing fills it back in
     d = d + 17.0 * sstep(113.0, 127.0, v) * (1.0 - sstep(136.0, 160.0, v)) * (1.0 - sstep(120.0, 155.0, np.abs(u))) * (x < 470.0)
+    # 26 Dec (checker 5341966, by eye): under the screen and towards the passenger ring a sheet hung 55 to 90 mm below
+    # the lowest red line with a wavy edge and ripples. In the reference the dash ends just under that line, as a fat
+    # roll. So the bottom is cut to follow the line about 20 mm below it and rounded under.
+    cutl = np.interp(z, [-150.0, -90.0, -40.0, 0.0, 40.0, 80.0, 120.0, 200.0, 260.0, 300.0, 340.0, 385.0],
+                     [600.0, 760.0, 784.0, 804.0, 820.0, 831.0, 837.0, 838.0, 829.0, 814.0, 799.0, 780.0])
+    d = smax(d, cutl - y, 16.0)
     # column hole
     d = smax(d, -np.where(z < 0, rad - 38.0, 1e3), 3.0)
     mask = mask * (1.0 - sstep(455.0, 475.0, x) * (y < DECK_TOP - 30.0 - DECK_DROOP * droop))      # no grain on the hidden back
