@@ -262,9 +262,10 @@ def pod_cut_outline(u, v):
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
-BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (118.6, 74.0, 29.2), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.8, 26.0, 22.5), (121.8, 22.0, 21.6), (121.8, 18.0, 20.8), (121.8, 14.0, 20.1), (121.8, 10.0, 19.5), (121.8, 6.0, 18.8), (121.9, 3.6, 16.1), (122.1, 1.2, 15.8), (122.5, -1.1, 15.4), (123.1, -3.3, 14.9), (123.8, -5.5, 14.1), (124.6, -7.7, 12.7), (125.6, -9.8, 10.7), (126.7, -11.8, 8.6), (128.0, -13.8, 7.3), (129.4, -15.7, 7.0), (130.9, -17.6, 7.2), (132.6, -19.5, 7.4), (134.5, -21.3, 7.1), (136.5, -23.0, 6.8), (138.1, -26.0, 8.4), (141.0, -30.0, 8.2)]
+BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (118.6, 74.0, 29.2), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.8, 26.0, 22.5), (121.8, 22.0, 21.6), (121.8, 20.0, 20.7), (121.8, 17.6, 20.2), (121.8, 15.2, 19.6), (122.0, 12.7, 19.1), (122.1, 10.2, 18.6), (122.4, 7.8, 18.2), (122.7, 5.4, 17.8), (123.0, 2.9, 17.4), (123.5, 0.5, 16.6), (124.0, -1.8, 15.6), (124.6, -4.1, 13.9), (125.3, -6.4, 12.1), (126.1, -8.6, 10.6), (127.0, -10.7, 9.8), (128.0, -12.8, 9.4), (129.1, -14.7, 9.2), (130.4, -16.6, 9.2), (131.7, -18.4, 9.1), (133.2, -20.0, 9.1), (134.8, -21.6, 9.1), (136.5, -23.0, 9.0), (138.1, -26.0, 8.4), (141.0, -30.0, 8.2)]
 # (27 Dec: the bead rides the TOP of the roll beside the mouth (proudest body vertex per 4 mm of up, down to up -10),
-#  then leaves it in one smooth curve (a Bezier in across/up from up 6 to the curl, proud read off the surface: points
+#  then leaves it in one smooth curve (a cubic Bezier in across/up from the crest at up 20 to the curl, starting straight down the crest,
+#  proud read off the body and bead meshes together, since the body alone has the bead's pocket in it: points
 #  snapped one by one zigzagged into a kink). A path lower on the wall, at the reference's measured
 #  height, was hidden from the reference's camera behind our taller roll: it showed as a gap. If the surface beside
 #  the mouth's passenger side changes, work this path out again from rex_body.ply and ray-test it from REF_CAM's eye)
@@ -971,8 +972,11 @@ def build_field(vox=1.25, scales=True, log=print):
         log(f"grain cut {time.time() - t0:.0f}s")
     del M
     # stitches: red thread sits in a shallow pocket, a touch proud of the leather
-    R = np.maximum(np.maximum(ST, D - 1.0), -(D + 1.7))
-    D = np.maximum(D, -np.maximum(ST - 0.1, -(D + 1.7)))
+    # 27 Dec: soft maxima, not hard ones. A hard max leaves a knife edge where the bead's side meets its top and where the
+    # pocket meets the leather, and a 1.25 mm grid can only draw a knife edge as a row of steps: the saw-teeth on the
+    # piping at the mouth's corners. Rounded by about a millimetre the grid follows it, and the bead reads as a cord.
+    R = smax(smax(ST, D - 1.0, 1.0), -(D + 1.7), 1.0)
+    D = smax(D, -smax(ST - 0.1, -(D + 1.7), 1.0), 0.8)
     return D, R, org
 
 
