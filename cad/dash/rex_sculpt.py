@@ -262,9 +262,10 @@ def pod_cut_outline(u, v):
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
-BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (118.6, 74.0, 29.2), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.8, 26.0, 22.5), (121.8, 22.0, 21.6), (121.8, 18.0, 20.8), (121.8, 14.0, 20.1), (121.8, 10.0, 19.5), (121.8, 6.0, 18.8), (121.8, 2.0, 18.1), (121.8, -1.5, 17.3), (121.8, -2.7, 17.1), (121.8, -3.9, 16.8), (121.8, -5.2, 16.6), (121.8, -6.4, 16.4), (121.8, -6.4, 16.4), (121.8, -7.7, 16.2), (123.0, -8.7, 15.1), (123.1, -9.8, 14.6), (123.6, -10.7, 13.0), (124.1, -11.6, 11.5), (128.0, -13.5, 8.8), (128.0, -13.5, 8.8), (129.2, -14.8, 8.7), (130.5, -16.0, 8.2), (130.5, -17.3, 8.5), (133.1, -18.0, 8.9), (135.5, -22.0, 8.7), (138.1, -26.0, 8.4), (141.0, -30.0, 8.2)]
+BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (118.6, 74.0, 29.2), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.8, 26.0, 22.5), (121.8, 22.0, 21.6), (121.8, 18.0, 20.8), (121.8, 14.0, 20.1), (121.8, 10.0, 19.5), (121.8, 6.0, 18.8), (121.9, 3.6, 16.1), (122.1, 1.2, 15.8), (122.5, -1.1, 15.4), (123.1, -3.3, 14.9), (123.8, -5.5, 14.1), (124.6, -7.7, 12.7), (125.6, -9.8, 10.7), (126.7, -11.8, 8.6), (128.0, -13.8, 7.3), (129.4, -15.7, 7.0), (130.9, -17.6, 7.2), (132.6, -19.5, 7.4), (134.5, -21.3, 7.1), (136.5, -23.0, 6.8), (138.1, -26.0, 8.4), (141.0, -30.0, 8.2)]
 # (27 Dec: the bead rides the TOP of the roll beside the mouth (proudest body vertex per 4 mm of up, down to up -10),
-#  then drops to the curl on points snapped to the surface. A path lower on the wall, at the reference's measured
+#  then leaves it in one smooth curve (a Bezier in across/up from up 6 to the curl, proud read off the surface: points
+#  snapped one by one zigzagged into a kink). A path lower on the wall, at the reference's measured
 #  height, was hidden from the reference's camera behind our taller roll: it showed as a gap. If the surface beside
 #  the mouth's passenger side changes, work this path out again from rex_body.ply and ray-test it from REF_CAM's eye)
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
@@ -699,9 +700,11 @@ def field(x, y, z):
         rim = np.array(rim, dtype=float, copy=True)
         best = np.maximum(best - 1.1, 0.0)                                           # a touch fatter: seen side-on it read thinner than the rest
         rim[pz] = np.where((vv > -26.0) & (vv < 78.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
+    # the lowest sweep lies where the roll turns under, so the cab sees it at a grazing angle: thin and dashed. A fatter bead there
+    rim = np.where(y < 885.0, np.maximum(rim - 0.8 * sstep(885.0, 870.0, y), 0.0), rim)
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
-    seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 2.2 * sstep(10.0, 125.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
-    seams.append((y - l_lo - 5.0 * sstep(-175.0, -230.0, z), zero, clear & (z < -168.0) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
+    seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 0.7 * sstep(10.0, 125.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
+    seams.append((np.maximum(np.abs(y - l_lo - 5.0 * sstep(-175.0, -230.0, z)) - 0.8, 0.0), zero, clear & (z < -168.0) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
     # (the ring round each speaker is the red bead on the trim piece now)
     # seams.append((rr - (PLATE_R + RING_OFF), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
     seams.append((s - 540.0 + 14.0 * sstep(-20.0, -100.0, y - spy), zero, (x < 410.0) & ring_out & (y > np.where(z < 0, 712.0, spy - 96.0)) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
@@ -877,6 +880,18 @@ def build_field(vox=1.25, scales=True, log=print):
     wgt = (sstep(-275.0, -250.0, u_) * (1.0 - sstep(300.0, 335.0, u_)) * sstep(-5.0, 25.0, v_)
            * sstep(6.0, 18.0, lip_outline(u_, v_)) * (1.0 - sstep(455.0, 475.0, X)) * sstep(140.0, 165.0, np.hypot(u_ - (SPK_Z_PASS - SCR_OFF), v_ + 53.0))).astype(np.float32)   # not the passenger speaker's seat
     D[:, jy0:, kz0:kz1] = sub + wgt * (gaussian_filter(sub, 9.0 / vox) - sub)
+    del X, Y, Z, u_, v_, _w, wgt, sub
+    # 27 Dec: the same for the face left of the frame and below its bottom left corner, where the driver's crest, the
+    # side fill and the pad's end met in soft ledges (seen in clay; the reference is one padded surface)
+    kz0, kz1 = int((-250.0 - z0) / vox), int((40.0 - z0) / vox)
+    jy0, jy1 = int((860.0 - y0) / vox), int((1040.0 - y0) / vox)
+    sub = D[:, jy0:jy1, kz0:kz1]
+    X, Y, Z = np.meshgrid(xs, ys[jy0:jy1], zs[kz0:kz1], indexing="ij")
+    u_, v_, _w = scr_local(X, Y, Z)
+    wgt = (sstep(-285.0, -260.0, u_) * (1.0 - sstep(-70.0, -25.0, u_)) * sstep(-135.0, -112.0, v_) * (1.0 - sstep(-2.0, 22.0, v_))
+           * sstep(18.0, 36.0, lip_outline(u_, v_)) * (1.0 - sstep(455.0, 475.0, X))).astype(np.float32)    # well clear of the mouth: at 8 to 20 the blur
+    # pulled the recess into the face and left a pocket under the frame's bottom left corner
+    D[:, jy0:jy1, kz0:kz1] = sub + wgt * (gaussian_filter(sub, 8.0 / vox) - sub)
     del X, Y, Z, u_, v_, _w, wgt, sub
     # The piping lines are set out in the (z, y) view, so where the face turns side-on (the wall beside the screen
     # frame) a line smeared into a wide red ribbon. Thin it there so the piping stays one width on the surface.
