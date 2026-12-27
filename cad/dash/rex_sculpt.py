@@ -262,6 +262,7 @@ def pod_cut_outline(u, v):
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
+BACK_FALL = 0.0       # tried 16 (27 Dec): by eye it read as a dent beside the corner, not as the face falling away. Off until the whole shoulder is reshaped
 ROLL_TAPER = 5.0
 BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (119.2, 74.0, 26.5), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.7, 27.5, 21.0), (121.4, 25.3, 20.2), (121.5, 23.1, 19.7), (121.7, 21.0, 19.3), (121.9, 18.8, 18.7), (122.2, 16.7, 17.9), (122.6, 14.6, 16.9), (123.0, 12.4, 15.7), (123.5, 10.3, 14.5), (124.0, 8.2, 13.5), (124.7, 6.1, 12.8), (125.3, 4.1, 12.0), (126.1, 2.0, 11.2), (126.9, 0.0, 10.7), (127.7, -2.0, 10.5), (128.6, -4.0, 10.4), (129.6, -5.9, 10.2), (130.7, -7.9, 10.1), (131.7, -9.8, 10.0), (132.9, -11.6, 9.9), (134.1, -13.4, 9.7), (135.3, -15.2, 9.5), (136.6, -17.0, 9.4), (137.9, -18.7, 9.4), (139.3, -20.4, 9.1), (140.8, -22.0, 8.8), (142.3, -23.6, 8.7), (143.8, -25.1, 8.8), (145.4, -26.6, 8.7), (147.0, -28.1, 8.4), (148.7, -29.4, 8.0), (150.4, -30.8, 7.7), (152.1, -32.0, 7.3), (153.9, -33.3, 6.8), (155.8, -34.4, 6.1), (157.6, -35.5, 5.5), (159.5, -36.5, 4.9), (161.5, -37.5, 4.2), (163.5, -38.4, 3.6), (165.5, -39.2, 3.2)]
 # Its proud values below up 30 are read off the body and bead meshes of a build that already has the bead on this
@@ -640,6 +641,11 @@ def field(x, y, z):
     # into the face from up 26 down. It must come BEFORE the carving: added after it, it thinned the flap over the
     # screen's frame from both sides and opened a slot along the mouth's edge.
     d = d + ROLL_TAPER * sstep(26.0, 2.0, v) * (1.0 - sstep(-45.0, -62.0, v)) * sstep(117.0, 120.0, u) * (1.0 - sstep(122.0, 125.0, u)) * (x < 470.0)      # ends at the roll's outer foot: run on to 127.5 it cut a 2 mm trench in the face beside it
+    # 27 Dec (checker 156125e, photo rows 300 / 315): behind the frame's top right corner the reference's face falls
+    # away towards the spike line (6 mm proud at 160 across, -10 at 177, -22 at 200); ours stayed a flat shoulder at
+    # 5 to 10, which made the corner read boxy. Lowered in a soft-edged patch that ends before the speaker's pillow
+    # and under the top band.
+    d = d + BACK_FALL * sstep(150.0, 192.0, u) * (1.0 - sstep(218.0, 262.0, u)) * sstep(48.0, 78.0, v) * (1.0 - sstep(112.0, 140.0, v)) * (x < 455.0)
     # ---- carving
     # speaker socket: everything in front of the mounting face inside the ring
     d = smax(d, -np.maximum(rr - (PLATE_R + 2.0), -pd), 2.0)
@@ -714,7 +720,9 @@ def field(x, y, z):
         best = np.maximum(best - 0.3 - 1.0 * sstep(-4.0, 6.0, vv), 0.0)      # fatter on the roll, where the cab sees it side-on; plain on the face below, where it faces the cab
         rim[pz] = np.where((vv > -34.0) & (vv < 78.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
     # the lowest sweep lies where the roll turns under, so the cab sees it at a grazing angle: thin and dashed. A fatter bead there
-    rim = np.where(y < 885.0, np.maximum(rim - 0.8 * sstep(885.0, 870.0, y), 0.0), rim)
+    # (27 Dec: measured 2 to 3 px wide left of z -65 and 5 to 6 px right of it, where the face turns to the cab; the
+    # reference's is an even 2 to 3 px, so the extra goes mostly to the grazing stretch)
+    rim = np.where(y < 885.0, np.maximum(rim - (0.3 + 0.8 * sstep(-45.0, -80.0, z)) * sstep(885.0, 870.0, y), 0.0), rim)
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 0.7 * sstep(10.0, 125.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((np.maximum(np.abs(y - l_lo - 5.0 * sstep(-175.0, -230.0, z)) - 0.8, 0.0), zero, clear & (z < -168.0) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
@@ -896,11 +904,20 @@ def build_field(vox=1.25, scales=True, log=print):
     # 27 Dec: a dent with a diagonal crease was left just outside the mouth's top right corner, where the frame's
     # roll, the hump and the band meet. A wider blur on that patch alone, well clear of the flap over the screen.
     wg2 = (sstep(105.0, 135.0, u_) * (1.0 - sstep(215.0, 255.0, u_)) * sstep(55.0, 80.0, v_)
-           * sstep(18.0, 34.0, lip_outline(u_, v_)) * (1.0 - sstep(455.0, 475.0, X))).astype(np.float32)
+           * sstep(26.0, 44.0, lip_outline(u_, v_)) * (1.0 - sstep(455.0, 475.0, X))).astype(np.float32)    # from 26 mm out: at 18 it took 5 mm off the frame's crest at the corner (checker 156125e)
     sub = D[:, jy0:, kz0:kz1]
     D[:, jy0:, kz0:kz1] = sub + wg2 * (gaussian_filter(sub, 15.0 / vox) - sub)
     del wg2
-    del X, Y, Z, u_, v_, _w, wgt, sub
+    # 27 Dec: just under the lowest red line the face stepped forward 14 mm between z -95 and -70, where the fat roll
+    # under the screen meets the driver's side (measured at y 790: x 378 -> 364). It showed as a second edge under
+    # the line and kinked the line itself. One blur of the underside there; the line's own height is untouched.
+    kz0, kz1 = int((-170.0 - z0) / vox), int((0.0 - z0) / vox)
+    jy0, jy1 = max(int((745.0 - y0) / vox), 0), int((815.0 - y0) / vox)
+    sub = D[:, jy0:jy1, kz0:kz1]
+    X, Y, Z = np.meshgrid(xs, ys[jy0:jy1], zs[kz0:kz1], indexing="ij")
+    wg3 = (sstep(-160.0, -130.0, Z) * (1.0 - sstep(-40.0, -15.0, Z)) * sstep(748.0, 758.0, Y) * (1.0 - sstep(797.0, 808.0, Y))).astype(np.float32)
+    D[:, jy0:jy1, kz0:kz1] = sub + wg3 * (gaussian_filter(sub, 9.0 / vox) - sub)
+    del X, Y, Z, u_, v_, _w, wgt, wg3, sub
     # 27 Dec: the same for the face left of the frame and below its bottom left corner, where the driver's crest, the
     # side fill and the pad's end met in soft ledges (seen in clay; the reference is one padded surface)
     kz0, kz1 = int((-250.0 - z0) / vox), int((40.0 - z0) / vox)
