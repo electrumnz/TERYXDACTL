@@ -263,7 +263,7 @@ def pod_cut_outline(u, v):
 # (z here is measured from the screen's centre line)
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
 UNDER_ROLL = 7.0
-LOW_DIP = 14.0
+LOW_DIP = 10.0
 LOW_EXTRA = 8.0
 BACK_FALL = 0.0       # tried 16 (27 Dec): by eye it read as a dent beside the corner, not as the face falling away. Off until the whole shoulder is reshaped
 ROLL_TAPER = 5.0
@@ -281,7 +281,7 @@ BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (11
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
             (-275, 905), (-208, 945), (-160, 975), (-152, 984), (-145.5, 992), (-140.5, 1000), (-137, 1008), (-135.3, 1016), (-135, 1024), (-135, 1046), (-131.5, 1066), (-120, 1085), (-102, 1096.5), (-79, 1098.5),
             (86, 1098.5), (105, 1095), (119, 1084), (125, 1068), (123.5, 1040), (123.5, 1012), (126, 1001), (135.5, 994.2), (139.2, 988.8), (144.9, 983.8), (149.2, 979.0), (153.9, 976.2), (158.3, 973.1), (165.5, 970.0), (175.5, 966.2), (186.8, 962.5), (199.2, 958.8), (209.9, 953.8), (218.2, 948.4), (225, 938),
-            (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 814), (-88, 803), (-100, 796), (-120, 792), (-150, 794.5), (-170, 790.5), (-190, 782.5), (-206, 774), (-222, 766)]      # 27 Dec: under the screen it sat 4 to 19 px above the reference's shelf (checker 2af72b1)
+            (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 814), (-88, 803), (-100, 796), (-120, 792), (-150, 795), (-170, 792), (-190, 788), (-206, 780), (-222, 770.5)]      # 27 Dec: under the screen it sat 4 to 19 px above the reference's shelf (checker 2af72b1)
 # (25 Dec, checker e72b879: the reference's line is an S, a flat shelf under the screen's left side then a steep climb)
 # (24 Dec: the last three points run the curl's tail on into the roll's bottom line, as one unbroken sweep like the
 # reference; it used to stop dead under the screen with a second line starting below it)
@@ -338,13 +338,13 @@ def low_dip(z):
     """28 Dec: how much lower the lowest red line (and the edge under it) runs between the knee and the driver's
     speaker. The model's line met its driver's-end stretch in a corner where the reference has one sagging curve
     (checker f3c53c6: 21 px high at the corner, 12 and 7 px either side)."""
-    return LOW_DIP * sstep(-95.0, -175.0, z) * (1.0 - sstep(-200.0, -295.0, z))
+    return LOW_DIP * sstep(-110.0, -185.0, z) * (1.0 - sstep(-200.0, -295.0, z))
 
 
 def low_extra(z):
     """... and how much further the edge drops than the line there, so a strip of leather shows under the line
     as in the reference: the line used to sit on the very edge, where it broke up and went thin."""
-    return LOW_EXTRA * sstep(-120.0, -180.0, z) * (1.0 - sstep(-300.0, -350.0, z))
+    return LOW_EXTRA * sstep(-80.0, -150.0, z) * (1.0 - sstep(-300.0, -350.0, z))
 
 
 def dash_bottom(z):
