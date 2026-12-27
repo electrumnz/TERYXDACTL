@@ -263,7 +263,7 @@ def pod_cut_outline(u, v):
 # (z here is measured from the screen's centre line)
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
 ROLL_TAPER = 5.0
-BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (119.2, 74.0, 26.5), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.7, 27.5, 21.0), (121.6, 25.0, 20.4), (121.5, 22.5, 19.7), (121.4, 20.0, 19.1), (121.3, 17.5, 18.4), (121.3, 15.0, 17.4), (121.4, 12.5, 16.3), (121.5, 10.0, 15.3), (121.7, 7.5, 14.5), (121.9, 5.0, 13.7), (122.4, 2.5, 12.9), (123.1, 0.0, 12.0), (123.9, -2.5, 11.1), (124.8, -5.0, 10.2), (125.9, -7.5, 9.7), (127.4, -10.0, 9.3), (129.0, -12.5, 9.2), (130.6, -15.0, 9.1), (132.1, -17.5, 9.0), (133.7, -20.0, 8.8), (135.2, -22.5, 8.5), (136.8, -25.0, 8.3), (138.5, -27.5, 7.9), (140.1, -30.0, 7.6), (141.8, -32.5, 7.3)]
+BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (119.2, 74.0, 26.5), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.7, 27.5, 21.0), (121.4, 25.3, 20.2), (121.5, 23.1, 19.7), (121.7, 21.0, 19.3), (121.9, 18.8, 18.7), (122.2, 16.7, 17.9), (122.6, 14.6, 16.9), (123.0, 12.4, 15.7), (123.5, 10.3, 14.5), (124.0, 8.2, 13.5), (124.7, 6.1, 12.8), (125.3, 4.1, 12.0), (126.1, 2.0, 11.2), (126.9, 0.0, 10.7), (127.7, -2.0, 10.5), (128.6, -4.0, 10.4), (129.6, -5.9, 10.2), (130.7, -7.9, 10.1), (131.7, -9.8, 10.0), (132.9, -11.6, 9.9), (134.1, -13.4, 9.7), (135.3, -15.2, 9.5), (136.6, -17.0, 9.4), (137.9, -18.7, 9.4), (139.3, -20.4, 9.1), (140.8, -22.0, 8.8), (142.3, -23.6, 8.7), (143.8, -25.1, 8.8), (145.4, -26.6, 8.7), (147.0, -28.1, 8.4), (148.7, -29.4, 8.0), (150.4, -30.8, 7.7), (152.1, -32.0, 7.3), (153.9, -33.3, 6.8), (155.8, -34.4, 6.1), (157.6, -35.5, 5.5), (159.5, -36.5, 4.9), (161.5, -37.5, 4.2), (163.5, -38.4, 3.6), (165.5, -39.2, 3.2)]
 # Its proud values below up 30 are read off the body and bead meshes of a build that already has the bead on this
 # path (two builds: lay the path, build, read, build again). field() alone is 2 to 3 mm off here, as the feather pass
 # in build_field reshapes this roll afterwards.
@@ -276,7 +276,7 @@ BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (11
 #  the mouth's passenger side changes, work this path out again from rex_body.ply and ray-test it from REF_CAM's eye)
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
             (-275, 905), (-208, 945), (-160, 975), (-152, 984), (-145.5, 992), (-140.5, 1000), (-137, 1008), (-135.3, 1016), (-135, 1024), (-135, 1046), (-131.5, 1066), (-120, 1085), (-102, 1096.5), (-79, 1098.5),
-            (86, 1098.5), (105, 1095), (119, 1084), (125, 1068), (123.5, 1040), (123.5, 1012), (126, 1001), (131, 990.5), (139.5, 979.5), (168, 974), (211, 960), (225, 938),
+            (86, 1098.5), (105, 1095), (119, 1084), (125, 1068), (123.5, 1040), (123.5, 1012), (126, 1001), (135.5, 994.2), (139.2, 988.8), (144.9, 983.8), (149.2, 979.0), (153.9, 976.2), (158.3, 973.1), (165.5, 970.0), (175.5, 966.2), (186.8, 962.5), (199.2, 958.8), (209.9, 953.8), (218.2, 948.4), (225, 938),
             (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 820), (-103, 804), (-133, 801), (-190, 800), (-222, 800)]
 # (25 Dec, checker e72b879: the reference's line is an S, a flat shelf under the screen's left side then a steep climb)
 # (24 Dec: the last three points run the curl's tail on into the roll's bottom line, as one unbroken sweep like the
@@ -694,7 +694,7 @@ def field(x, y, z):
     # (u, v) only smeared down it (thin under the corner, a fat patch halfway, a gap low). There the bead is a tube
     # along the reference's measured path in (across, up, proud): it slides down the wall from the corner to
     # 12.5 mm proud, then turns out into the curl (checker, bead_pside.py on b906e5e).
-    pz = near & (u > 96.0) & (u < 150.0) & (v > -34.0) & (v < 93.0)
+    pz = near & (u > 96.0) & (u < 168.0) & (v > -41.0) & (v < 93.0)      # 27 Dec: runs on round the turn into the curl, so the turn is one curve and not a V
     if np.any(pz):
         # across counts for less than half: the wall is side-on, so the model's wall can sit a couple of mm left or
         # right of the measured path and the bead must still land on it
@@ -712,7 +712,7 @@ def field(x, y, z):
         rim = np.array(rim, dtype=float, copy=True)
         vv = np.asarray(v)[pz]
         best = np.maximum(best - 0.3 - 1.0 * sstep(-4.0, 6.0, vv), 0.0)      # fatter on the roll, where the cab sees it side-on; plain on the face below, where it faces the cab
-        rim[pz] = np.where((vv > -26.0) & (vv < 78.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
+        rim[pz] = np.where((vv > -34.0) & (vv < 78.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
     # the lowest sweep lies where the roll turns under, so the cab sees it at a grazing angle: thin and dashed. A fatter bead there
     rim = np.where(y < 885.0, np.maximum(rim - 0.8 * sstep(885.0, 870.0, y), 0.0), rim)
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
@@ -891,8 +891,15 @@ def build_field(vox=1.25, scales=True, log=print):
     X, Y, Z = np.meshgrid(xs, ys[jy0:], zs[kz0:kz1], indexing="ij")
     u_, v_, _w = scr_local(X, Y, Z)
     wgt = (sstep(-275.0, -250.0, u_) * (1.0 - sstep(300.0, 335.0, u_)) * sstep(-5.0, 25.0, v_)
-           * sstep(6.0, 18.0, lip_outline(u_, v_)) * (1.0 - sstep(455.0, 475.0, X)) * sstep(140.0, 165.0, np.hypot(u_ - (SPK_Z_PASS - SCR_OFF), v_ + 53.0))).astype(np.float32)   # not the passenger speaker's seat
+           * sstep(6.0, 18.0, lip_outline(u_, v_)) * (1.0 - sstep(455.0, 475.0, X)) * sstep(128.0, 190.0, np.hypot(u_ - (SPK_Z_PASS - SCR_OFF), v_ + 53.0))).astype(np.float32)   # not the passenger speaker's seat; a long fade (27 Dec): the old 140..165 edge stood as a ridge arching over the speaker
     D[:, jy0:, kz0:kz1] = sub + wgt * (gaussian_filter(sub, 9.0 / vox) - sub)
+    # 27 Dec: a dent with a diagonal crease was left just outside the mouth's top right corner, where the frame's
+    # roll, the hump and the band meet. A wider blur on that patch alone, well clear of the flap over the screen.
+    wg2 = (sstep(105.0, 135.0, u_) * (1.0 - sstep(215.0, 255.0, u_)) * sstep(55.0, 80.0, v_)
+           * sstep(18.0, 34.0, lip_outline(u_, v_)) * (1.0 - sstep(455.0, 475.0, X))).astype(np.float32)
+    sub = D[:, jy0:, kz0:kz1]
+    D[:, jy0:, kz0:kz1] = sub + wg2 * (gaussian_filter(sub, 15.0 / vox) - sub)
+    del wg2
     del X, Y, Z, u_, v_, _w, wgt, sub
     # 27 Dec: the same for the face left of the frame and below its bottom left corner, where the driver's crest, the
     # side fill and the pad's end met in soft ledges (seen in clay; the reference is one padded surface)
