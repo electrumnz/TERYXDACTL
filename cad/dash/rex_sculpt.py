@@ -262,6 +262,7 @@ def pod_cut_outline(u, v):
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
+UNDER_ROLL = 7.0
 BACK_FALL = 0.0       # tried 16 (27 Dec): by eye it read as a dent beside the corner, not as the face falling away. Off until the whole shoulder is reshaped
 ROLL_TAPER = 5.0
 BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (119.2, 74.0, 26.5), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.7, 27.5, 21.0), (121.4, 25.3, 20.2), (121.5, 23.1, 19.7), (121.7, 21.0, 19.3), (121.9, 18.8, 18.7), (122.2, 16.7, 17.9), (122.6, 14.6, 16.9), (123.0, 12.4, 15.7), (123.5, 10.3, 14.5), (124.0, 8.2, 13.5), (124.7, 6.1, 12.8), (125.3, 4.1, 12.0), (126.1, 2.0, 11.2), (126.9, 0.0, 10.7), (127.7, -2.0, 10.5), (128.6, -4.0, 10.4), (129.6, -5.9, 10.2), (130.7, -7.9, 10.1), (131.7, -9.8, 10.0), (132.9, -11.6, 9.9), (134.1, -13.4, 9.7), (135.3, -15.2, 9.5), (136.6, -17.0, 9.4), (137.9, -18.7, 9.4), (139.3, -20.4, 9.1), (140.8, -22.0, 8.8), (142.3, -23.6, 8.7), (143.8, -25.1, 8.8), (145.4, -26.6, 8.7), (147.0, -28.1, 8.4), (148.7, -29.4, 8.0), (150.4, -30.8, 7.7), (152.1, -32.0, 7.3), (153.9, -33.3, 6.8), (155.8, -34.4, 6.1), (157.6, -35.5, 5.5), (159.5, -36.5, 4.9), (161.5, -37.5, 4.2), (163.5, -38.4, 3.6), (165.5, -39.2, 3.2)]
@@ -278,7 +279,7 @@ BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (11
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
             (-275, 905), (-208, 945), (-160, 975), (-152, 984), (-145.5, 992), (-140.5, 1000), (-137, 1008), (-135.3, 1016), (-135, 1024), (-135, 1046), (-131.5, 1066), (-120, 1085), (-102, 1096.5), (-79, 1098.5),
             (86, 1098.5), (105, 1095), (119, 1084), (125, 1068), (123.5, 1040), (123.5, 1012), (126, 1001), (135.5, 994.2), (139.2, 988.8), (144.9, 983.8), (149.2, 979.0), (153.9, 976.2), (158.3, 973.1), (165.5, 970.0), (175.5, 966.2), (186.8, 962.5), (199.2, 958.8), (209.9, 953.8), (218.2, 948.4), (225, 938),
-            (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 836), (-73, 806), (-88, 796), (-100, 789), (-120, 786), (-150, 790), (-190, 791), (-222, 792)]      # 27 Dec: under the screen it sat 4 to 19 px above the reference's shelf (checker 2af72b1)
+            (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 814), (-88, 803), (-100, 796), (-120, 792), (-150, 795), (-190, 789), (-222, 782)]      # 27 Dec: under the screen it sat 4 to 19 px above the reference's shelf (checker 2af72b1)
 # (25 Dec, checker e72b879: the reference's line is an S, a flat shelf under the screen's left side then a steep climb)
 # (24 Dec: the last three points run the curl's tail on into the roll's bottom line, as one unbroken sweep like the
 # reference; it used to stop dead under the screen with a second line starting below it)
@@ -346,8 +347,8 @@ def lip_lines(z, bot):
     lift = 14.0 * np.where(z < 0, 1.0 - sstep(-70.0, -340.0, z), 1.0 - sstep(150.0, 284.0, z))
     lo = bot - lift + 34.7 - 8.0 * sstep(-110.0, -340.0, z)
     # checker, 15f36f3: where the reference's line lands on the model (driver's end much higher, a dip under the screen)
-    lo = np.maximum(lo + np.interp(z, [-417.0, -385.0, -367.0, -348.0, -328.0, -150.0, -109.0, -70.0, -44.0],
-                                   [48.0, 36.0, 24.0, 12.0, 0.0, 0.0, -25.0, -13.0, 0.0]), bot + 3.0)
+    lo = np.maximum(lo + np.interp(z, [-417.0, -385.0, -367.0, -348.0, -328.0, -260.0, -210.0, -150.0, -109.0, -70.0, -44.0],
+                                   [48.0, 36.0, 24.0, 12.0, 0.0, -12.0, -17.0, -7.0, -25.0, -13.0, 0.0]), bot + 3.0)      # 27 Dec: the reference's line falls away faster left of the knee (checker 60c835e)
     return up, lo
 
 
@@ -646,6 +647,12 @@ def field(x, y, z):
     # 5 to 10, which made the corner read boxy. Lowered in a soft-edged patch that ends before the speaker's pillow
     # and under the top band.
     d = d + BACK_FALL * sstep(150.0, 192.0, u) * (1.0 - sstep(218.0, 262.0, u)) * sstep(48.0, 78.0, v) * (1.0 - sstep(112.0, 140.0, v)) * (x < 455.0)
+    # 27 Dec (checker 60c835e): under the screen the reference shows a strip of roll below the lowest line that faces
+    # the cab. Ours curled under and away, so nothing showed below the line from the seat. The strip just under the
+    # line stands forward now.
+    _t = np.array(LINE_RIM[-9:], float)[::-1]
+    _ly = np.interp(z - SCR_OFF, _t[:, 0], _t[:, 1])
+    d = d - UNDER_ROLL * sstep(_ly - 1.0, _ly - 8.0, y) * (1.0 - sstep(_ly - 15.0, _ly - 27.0, y)) * sstep(-270.0, -200.0, z) * (1.0 - sstep(-30.0, 10.0, z)) * (x < 455.0)      # long fades: a short patch read as a lump under the line
     # ---- carving
     # speaker socket: everything in front of the mounting face inside the ring
     d = smax(d, -np.maximum(rr - (PLATE_R + 2.0), -pd), 2.0)
