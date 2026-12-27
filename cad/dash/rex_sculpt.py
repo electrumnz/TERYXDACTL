@@ -262,9 +262,14 @@ def pod_cut_outline(u, v):
 #   away to the driver's speaker ring.
 # (z here is measured from the screen's centre line)
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
-BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (118.6, 74.0, 29.2), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.8, 26.0, 22.5), (121.8, 22.0, 21.6), (121.8, 20.0, 20.7), (121.8, 17.6, 20.2), (121.8, 15.2, 19.6), (122.0, 12.7, 19.1), (122.1, 10.2, 18.6), (122.4, 7.8, 18.2), (122.7, 5.4, 17.8), (123.0, 2.9, 17.4), (123.5, 0.5, 16.6), (124.0, -1.8, 15.6), (124.6, -4.1, 13.9), (125.3, -6.4, 12.1), (126.1, -8.6, 10.6), (127.0, -10.7, 9.8), (128.0, -12.8, 9.4), (129.1, -14.7, 9.2), (130.4, -16.6, 9.2), (131.7, -18.4, 9.1), (133.2, -20.0, 9.1), (134.8, -21.6, 9.1), (136.5, -23.0, 9.0), (138.1, -26.0, 8.4), (141.0, -30.0, 8.2)]
+ROLL_TAPER = 5.0
+BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (118.6, 74.0, 29.2), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.7, 27.5, 21.0), (121.6, 25.0, 20.3), (121.5, 22.5, 19.8), (121.4, 20.0, 19.2), (121.3, 17.5, 18.4), (121.3, 15.0, 17.4), (121.4, 12.5, 16.3), (121.5, 10.0, 15.2), (121.7, 7.5, 14.3), (121.9, 5.0, 13.2), (122.4, 2.5, 12.2), (123.1, 0.0, 11.2), (123.9, -2.5, 9.9), (124.8, -5.0, 9.0), (125.9, -7.5, 8.8), (127.4, -10.0, 9.1), (129.0, -12.5, 9.3), (130.6, -15.0, 9.2), (132.1, -17.5, 9.0), (133.7, -20.0, 8.8), (135.2, -22.5, 8.6), (136.8, -25.0, 8.3), (138.5, -27.5, 8.0), (140.1, -30.0, 7.7), (141.8, -32.5, 7.3)]
+# Its proud values below up 30 are read off the body and bead meshes of a build that already has the bead on this
+# path (two builds: lay the path, build, read, build again). field() alone is 2 to 3 mm off here, as the feather pass
+# in build_field reshapes this roll afterwards.
 # (27 Dec: the bead rides the TOP of the roll beside the mouth (proudest body vertex per 4 mm of up, down to up -10),
-#  then leaves it in one smooth curve (a cubic Bezier in across/up from the crest at up 20 to the curl, starting straight down the crest,
+#  now only down to up 30. Below that the roll tapers into the face (ROLL_TAPER in field()) and the bead follows the
+#  lip, then the reference's own path in across/up, proud read off the new surface. Older note: then leaves it in one smooth curve (a cubic Bezier in across/up from the crest at up 20 to the curl, starting straight down the crest,
 #  proud read off the body and bead meshes together, since the body alone has the bead's pocket in it: points
 #  snapped one by one zigzagged into a kink). A path lower on the wall, at the reference's measured
 #  height, was hidden from the reference's camera behind our taller roll: it showed as a gap. If the surface beside
@@ -629,6 +634,12 @@ def field(x, y, z):
     END_R = 75.0
     endc = np.hypot(np.maximum(z - (579.0 - END_R), 0.0), np.maximum(y - (1154.0 - END_R), 0.0)) - END_R
     d = d + (smax(d, smin(endc, 462.0 - x, 24.0), 14.0) - d) * sstep(380.0, 440.0, z)      # in front of the band only: the band and the red strip run on to the pillar
+    # 27 Dec: where the bead leaves the frame on the passenger side the reference has no roll left: its face rises
+    # smoothly outward (proud 6.7 at 118 across, 13.0 at 126, 14.2 at 134, at up 0). Ours kept a 5 to 7 mm roll with
+    # a wall on its outer side all the way down, and the bead crossing that wall thinned to nothing. The roll tapers
+    # into the face from up 26 down. It must come BEFORE the carving: added after it, it thinned the flap over the
+    # screen's frame from both sides and opened a slot along the mouth's edge.
+    d = d + ROLL_TAPER * sstep(26.0, 2.0, v) * (1.0 - sstep(-45.0, -62.0, v)) * sstep(117.0, 120.0, u) * (1.0 - sstep(123.5, 127.5, u)) * (x < 470.0)
     # ---- carving
     # speaker socket: everything in front of the mounting face inside the ring
     d = smax(d, -np.maximum(rr - (PLATE_R + 2.0), -pd), 2.0)
@@ -683,7 +694,7 @@ def field(x, y, z):
     # (u, v) only smeared down it (thin under the corner, a fat patch halfway, a gap low). There the bead is a tube
     # along the reference's measured path in (across, up, proud): it slides down the wall from the corner to
     # 12.5 mm proud, then turns out into the curl (checker, bead_pside.py on b906e5e).
-    pz = near & (u > 96.0) & (u < 150.0) & (v > -30.0) & (v < 93.0)
+    pz = near & (u > 96.0) & (u < 150.0) & (v > -34.0) & (v < 93.0)
     if np.any(pz):
         # across counts for less than half: the wall is side-on, so the model's wall can sit a couple of mm left or
         # right of the measured path and the bead must still land on it
@@ -699,7 +710,8 @@ def field(x, y, z):
             best = np.minimum(best, np.linalg.norm(q - (A + t[:, None] * ab), axis=1))
         vv = np.asarray(v)[pz]
         rim = np.array(rim, dtype=float, copy=True)
-        best = np.maximum(best - 1.1, 0.0)                                           # a touch fatter: seen side-on it read thinner than the rest
+        vv = np.asarray(v)[pz]
+        best = np.maximum(best - 0.3 - 1.0 * sstep(-4.0, 6.0, vv), 0.0)      # fatter on the roll, where the cab sees it side-on; plain on the face below, where it faces the cab
         rim[pz] = np.where((vv > -26.0) & (vv < 78.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
     # the lowest sweep lies where the roll turns under, so the cab sees it at a grazing angle: thin and dashed. A fatter bead there
     rim = np.where(y < 885.0, np.maximum(rim - 0.8 * sstep(885.0, 870.0, y), 0.0), rim)
