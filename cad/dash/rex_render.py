@@ -139,6 +139,12 @@ def load_vehicle():
             bpy.data.objects.remove(ob)            # a clear look at the driver's side of the dash
 
 
+def _best(name):
+    """The mesh with the fine patch round the screen when the sculpt wrote one (rex_sculpt.py --fine), else the plain one."""
+    f = os.path.join(OUT, name + "_fine.ply")
+    return f if os.path.exists(f) else os.path.join(OUT, name + ".ply")
+
+
 def read_ply(path):
     t = trimesh.load(path, process=False)
     return np.asarray(t.vertices), np.asarray(t.faces)
@@ -162,12 +168,12 @@ def build(clay):
                     plate=mat("plate", (0.012, 0.012, 0.013), 0.5),
                     cloth=mat("cloth", (0.28, 0.008, 0.008), 0.9))
         load_vehicle()
-    V, F = read_ply(os.path.join(OUT, "rex_body.ply"))
+    V, F = read_ply(_best("rex_body"))
     mesh_obj("rex_body", V, F, mats["black"])
     if "--no-teeth" not in sys.argv:        # shape-only pictures (Sam, 23 Dec: shape and stitch lines first)
         V, F = read_ply(os.path.join(OUT, "rex_teeth.ply"))
         mesh_obj("rex_teeth", V, F, mats["red"])
-    V, F = read_ply(os.path.join(OUT, "rex_stitch.ply"))
+    V, F = read_ply(_best("rex_stitch"))
     mesh_obj("rex_stitch", V, F, mats["thread"])
     for side in (-1, 1):
         c, n, r, u = rx.spk_frame(side)

@@ -263,6 +263,8 @@ def pod_cut_outline(u, v):
 # (z here is measured from the screen's centre line)
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
 UNDER_ROLL = 7.0
+LOW_DIP = 14.0
+LOW_EXTRA = 8.0
 BACK_FALL = 0.0       # tried 16 (27 Dec): by eye it read as a dent beside the corner, not as the face falling away. Off until the whole shoulder is reshaped
 ROLL_TAPER = 5.0
 BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (119.2, 74.0, 26.5), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.7, 27.5, 21.0), (121.4, 25.3, 20.2), (121.5, 23.1, 19.7), (121.7, 21.0, 19.3), (121.9, 18.8, 18.7), (122.2, 16.7, 17.9), (122.6, 14.6, 16.9), (123.0, 12.4, 15.7), (123.5, 10.3, 14.5), (124.0, 8.2, 13.5), (124.7, 6.1, 12.8), (125.3, 4.1, 12.0), (126.1, 2.0, 11.2), (126.9, 0.0, 10.7), (127.7, -2.0, 10.5), (128.6, -4.0, 10.4), (129.6, -5.9, 10.2), (130.7, -7.9, 10.1), (131.7, -9.8, 10.0), (132.9, -11.6, 9.9), (134.1, -13.4, 9.7), (135.3, -15.2, 9.5), (136.6, -17.0, 9.4), (137.9, -18.7, 9.4), (139.3, -20.4, 9.1), (140.8, -22.0, 8.8), (142.3, -23.6, 8.7), (143.8, -25.1, 8.8), (145.4, -26.6, 8.7), (147.0, -28.1, 8.4), (148.7, -29.4, 8.0), (150.4, -30.8, 7.7), (152.1, -32.0, 7.3), (153.9, -33.3, 6.8), (155.8, -34.4, 6.1), (157.6, -35.5, 5.5), (159.5, -36.5, 4.9), (161.5, -37.5, 4.2), (163.5, -38.4, 3.6), (165.5, -39.2, 3.2)]
@@ -279,7 +281,7 @@ BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (11
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
             (-275, 905), (-208, 945), (-160, 975), (-152, 984), (-145.5, 992), (-140.5, 1000), (-137, 1008), (-135.3, 1016), (-135, 1024), (-135, 1046), (-131.5, 1066), (-120, 1085), (-102, 1096.5), (-79, 1098.5),
             (86, 1098.5), (105, 1095), (119, 1084), (125, 1068), (123.5, 1040), (123.5, 1012), (126, 1001), (135.5, 994.2), (139.2, 988.8), (144.9, 983.8), (149.2, 979.0), (153.9, 976.2), (158.3, 973.1), (165.5, 970.0), (175.5, 966.2), (186.8, 962.5), (199.2, 958.8), (209.9, 953.8), (218.2, 948.4), (225, 938),
-            (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 814), (-88, 803), (-100, 796), (-120, 792), (-150, 795), (-190, 789), (-222, 782)]      # 27 Dec: under the screen it sat 4 to 19 px above the reference's shelf (checker 2af72b1)
+            (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 814), (-88, 803), (-100, 796), (-120, 792), (-150, 794.5), (-170, 790.5), (-190, 782.5), (-206, 774), (-222, 766)]      # 27 Dec: under the screen it sat 4 to 19 px above the reference's shelf (checker 2af72b1)
 # (25 Dec, checker e72b879: the reference's line is an S, a flat shelf under the screen's left side then a steep climb)
 # (24 Dec: the last three points run the curl's tail on into the roll's bottom line, as one unbroken sweep like the
 # reference; it used to stop dead under the screen with a second line starting below it)
@@ -332,10 +334,23 @@ def line_dist(name, z, y, where):
     return out
 
 
+def low_dip(z):
+    """28 Dec: how much lower the lowest red line (and the edge under it) runs between the knee and the driver's
+    speaker. The model's line met its driver's-end stretch in a corner where the reference has one sagging curve
+    (checker f3c53c6: 21 px high at the corner, 12 and 7 px either side)."""
+    return LOW_DIP * sstep(-95.0, -175.0, z) * (1.0 - sstep(-200.0, -295.0, z))
+
+
+def low_extra(z):
+    """... and how much further the edge drops than the line there, so a strip of leather shows under the line
+    as in the reference: the line used to sit on the very edge, where it broke up and went thin."""
+    return LOW_EXTRA * sstep(-120.0, -180.0, z) * (1.0 - sstep(-300.0, -350.0, z))
+
+
 def dash_bottom(z):
     """Bottom edge of the dash at z. The driver's side hangs lower (the reference: the roll and its two red
     lines sweep under the driver's speaker). GUESS: knee room there is not measured."""
-    return np.where(z < 0, BOT_C - (BOT_C - BOT_D) * sstep(-70.0, -340.0, z), BOT_C - (BOT_C - BOT_P) * sstep(150.0, 284.0, z))
+    return np.where(z < 0, smax(BOT_C - (BOT_C - BOT_D) * sstep(-70.0, -340.0, z) - low_dip(z) - low_extra(z), BOT_D, 8.0), BOT_C - (BOT_C - BOT_P) * sstep(150.0, 284.0, z))
 
 
 def lip_lines(z, bot):
@@ -345,7 +360,9 @@ def lip_lines(z, bot):
     up = np.interp(z - SCR_OFF, R[:, 0], R[:, 1])
     # the line stays where the reference has it: the middle of the bottom edge was raised 14 mm (22 Dec), the line was not
     lift = 14.0 * np.where(z < 0, 1.0 - sstep(-70.0, -340.0, z), 1.0 - sstep(150.0, 284.0, z))
-    lo = bot - lift + 34.7 - 8.0 * sstep(-110.0, -340.0, z)
+    # the line is set out from the edge as it was before the edge was dropped under it (28 Dec), less the sag
+    b0 = np.where(z < 0, BOT_C - (BOT_C - BOT_D) * sstep(-70.0, -340.0, z) - low_dip(z), bot)
+    lo = b0 - lift + 34.7 - 8.0 * sstep(-110.0, -340.0, z)
     # checker, 15f36f3: where the reference's line lands on the model (driver's end much higher, a dip under the screen)
     lo = np.maximum(lo + np.interp(z, [-417.0, -385.0, -367.0, -348.0, -328.0, -260.0, -210.0, -150.0, -109.0, -70.0, -44.0],
                                    [48.0, 36.0, 24.0, 12.0, 0.0, -12.0, -17.0, -7.0, -25.0, -13.0, 0.0]), bot + 3.0)      # 27 Dec: the reference's line falls away faster left of the knee (checker 60c835e)
@@ -652,7 +669,8 @@ def field(x, y, z):
     # line stands forward now.
     _t = np.array(LINE_RIM[-9:], float)[::-1]
     _ly = np.interp(z - SCR_OFF, _t[:, 0], _t[:, 1])
-    d = d - UNDER_ROLL * sstep(_ly - 1.0, _ly - 8.0, y) * (1.0 - sstep(_ly - 15.0, _ly - 27.0, y)) * sstep(-270.0, -200.0, z) * (1.0 - sstep(-30.0, 10.0, z)) * (x < 455.0)      # long fades: a short patch read as a lump under the line
+    _ly = np.where(z < -170.0, lip_lines(z, dash_bottom(z))[1] + 5.0 * sstep(-175.0, -230.0, z), _ly)      # left of the join the line is the roll's bottom line: the roll under it follows that, not the tail's last height (that left a lump)
+    d = d - UNDER_ROLL * sstep(_ly - 1.0, _ly - 8.0, y) * (1.0 - sstep(_ly - 15.0, _ly - 27.0, y)) * sstep(-310.0, -250.0, z) * (1.0 - sstep(-30.0, 10.0, z)) * (x < 455.0)      # long fades: a short patch read as a lump under the line
     # ---- carving
     # speaker socket: everything in front of the mounting face inside the ring
     d = smax(d, -np.maximum(rr - (PLATE_R + 2.0), -pd), 2.0)
@@ -882,8 +900,24 @@ def ref_face(u, v):
     return h, wt
 
 
-def build_field(vox=1.25, scales=True, log=print):
-    """The finished sculpt as grids: (D, R, origin). D < 0 inside the black leather, R < 0 inside the red stitches."""
+FINE_BOX = (306.0, 500.0, 880.0, 1130.0, -130.0, 230.0)       # round the screen: x0, x1, y0, y1, z0, z1
+
+
+def _up2(a):
+    """Twice the samples along every axis, straight-line between the old ones."""
+    for ax in range(3):
+        a = np.moveaxis(a, ax, 0)
+        o = np.empty((2 * a.shape[0] - 1,) + a.shape[1:], np.float32)
+        o[::2] = a; o[1::2] = 0.5 * (a[:-1] + a[1:])
+        a = np.moveaxis(o, 0, ax)
+    return a
+
+
+def build_field(vox=1.25, scales=True, log=print, fine=None):
+    """The finished sculpt as grids: (D, R, origin). D < 0 inside the black leather, R < 0 inside the red stitches.
+    fine: an empty dict to fill with the same thing at half the grid step inside FINE_BOX (D, R, org, vox), for the
+    pictures: the piping is a 1.45 mm cord and the mouth of the screen recess a sharp edge, and a 1.25 mm grid draws
+    both as rows of steps (the saw-teeth at the screen's corners, 27 Dec)."""
     from skimage import measure
     from scipy.spatial import cKDTree
     t0 = time.time()
@@ -897,6 +931,11 @@ def build_field(vox=1.25, scales=True, log=print):
     for k in range(0, len(zs), step):
         X, Y, Z = np.meshgrid(xs, ys, zs[k:k + step], indexing="ij")
         D[:, :, k:k + step], M[:, :, k:k + step], ST[:, :, k:k + step] = field(X, Y, Z)
+    if fine is not None:
+        bi = [int(round((FINE_BOX[0] - x0) / vox)), int(round((FINE_BOX[1] - x0) / vox)) + 1,
+              int(round((FINE_BOX[2] - y0) / vox)), int(round((FINE_BOX[3] - y0) / vox)) + 1,
+              int(round((FINE_BOX[4] - z0) / vox)), int(round((FINE_BOX[5] - z0) / vox)) + 1]
+        Draw = D[bi[0]:bi[1], bi[2]:bi[3], bi[4]:bi[5]].copy()
     # Feathering (26 Dec; Sam: "needs a lot of feathering and smoothing"): across the top either side of and above the
     # screen the hump, the band, the frame's roll and the side fills met in folds and terraces (measured: a flat 9 mm
     # terrace beside the mouth's top left corner). One blur of the distance field there rounds every fold at once.
@@ -955,6 +994,30 @@ def build_field(vox=1.25, scales=True, log=print):
         ST[:, :, k:k + step] = s_
     log(f"field {D.shape} {time.time() - t0:.0f}s")
     org = np.array([x0, y0, z0])
+    if fine is not None:
+        # the same field at half the step: the raw field worked out afresh, plus what the feathering did (a smooth
+        # change, so the coarse grid's copy of it is good enough)
+        fv = 0.5 * vox
+        dl = _up2(D[bi[0]:bi[1], bi[2]:bi[3], bi[4]:bi[5]] - Draw)
+        del Draw
+        fo = np.array([x0 + bi[0] * vox, y0 + bi[2] * vox, z0 + bi[4] * vox])
+        fx = (fo[0] + fv * np.arange(dl.shape[0])).astype(np.float32)
+        fy = (fo[1] + fv * np.arange(dl.shape[1])).astype(np.float32)
+        fz = (fo[2] + fv * np.arange(dl.shape[2])).astype(np.float32)
+        Df = np.empty(dl.shape, np.float32); Sf = np.empty(dl.shape, np.float32)
+        for k in range(0, len(fz), 24):
+            X, Y, Z = np.meshgrid(fx, fy, fz[k:k + 24], indexing="ij")
+            d_, _m, s_ = field(X, Y, Z)
+            d_ = d_ + dl[:, :, k:k + 24]
+            c = np.clip(np.abs(np.gradient(d_, fv, axis=0)), 0.8, 1.0)
+            pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0) & ~((Y > CAP_TOP - 36.0) & (X > 392.0 + 0.42 * (Y - 1090.0)))
+            Df[:, :, k:k + 24] = d_
+            Sf[:, :, k:k + 24] = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
+        del dl, X, Y, Z
+        fine.update(R=smax(smax(Sf, Df - 1.0, 1.0), -(Df + 1.7), 1.0), org=fo, vox=fv)
+        fine["D"] = smax(Df, -smax(Sf - 0.1, -(Df + 1.7), 1.0), 0.8)
+        del Df, Sf
+        log(f"fine field {fine['D'].shape} {time.time() - t0:.0f}s")
     if scales and LEATHER:
         rng = np.random.default_rng(SEED + 3)
         st = max(1, int(round(2.5 / vox)))
@@ -1076,11 +1139,24 @@ def main():
     LEATHER = LEATHER or "--leather" in args
     vox = float(args[args.index("--vox") + 1]) if "--vox" in args else 1.25
     os.makedirs(OUT, exist_ok=True)
-    D, R, org = build_field(vox, scales="--plain" not in args)
+    fine = {} if "--fine" in args else None
+    D, R, org = build_field(vox, scales="--plain" not in args, fine=fine)
     V, F = mesh_of(D, org, vox)
     write_ply(os.path.join(OUT, "rex_body.ply"), V, F)
     Vs, Fs = mesh_of(R, org, vox)
     write_ply(os.path.join(OUT, "rex_stitch.ply"), Vs, Fs)
+    for nm in ("rex_body_fine.ply", "rex_stitch_fine.ply"):
+        if os.path.exists(os.path.join(OUT, nm)):
+            os.remove(os.path.join(OUT, nm))
+    if fine:
+        # for the pictures only: the coarse mesh with the box round the screen swapped for the fine one. The two
+        # overlap by a couple of mm so no gap shows; the print pieces and the phone viewer keep the plain mesh.
+        lo = np.array(FINE_BOX[0::2]) + 2.0; hi = np.array(FINE_BOX[1::2]) - 2.0
+        for nm, (cv, cf), g in (("rex_body_fine.ply", (V, F), fine["D"]), ("rex_stitch_fine.ply", (Vs, Fs), fine["R"])):
+            c = cv[cf].mean(1)
+            cf2 = cf[~np.all((c > lo) & (c < hi), axis=1)]
+            fv_, ff_ = mesh_of(g, fine["org"], fine["vox"])
+            write_ply(os.path.join(OUT, nm), np.vstack([cv, fv_]), np.vstack([cf2, ff_ + len(cv)]))
     tv, tf, o = [], [], 0
     for t in TEETH:
         v, f = tooth_mesh(t)
