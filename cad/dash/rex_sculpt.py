@@ -278,7 +278,7 @@ BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (11
 LINE_RIM = [(-628, 708), (-563, 708), (-493, 708), (-438, 716), (-388, 750), (-343, 785), (-326, 815), (-330, 850),
             (-275, 905), (-208, 945), (-160, 975), (-152, 984), (-145.5, 992), (-140.5, 1000), (-137, 1008), (-135.3, 1016), (-135, 1024), (-135, 1046), (-131.5, 1066), (-120, 1085), (-102, 1096.5), (-79, 1098.5),
             (86, 1098.5), (105, 1095), (119, 1084), (125, 1068), (123.5, 1040), (123.5, 1012), (126, 1001), (135.5, 994.2), (139.2, 988.8), (144.9, 983.8), (149.2, 979.0), (153.9, 976.2), (158.3, 973.1), (165.5, 970.0), (175.5, 966.2), (186.8, 962.5), (199.2, 958.8), (209.9, 953.8), (218.2, 948.4), (225, 938),
-            (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 839), (-73, 820), (-103, 804), (-133, 801), (-190, 800), (-222, 800)]
+            (219, 912), (180, 888), (130, 871), (40, 864), (-3, 854), (-38, 836), (-73, 806), (-88, 796), (-100, 789), (-120, 786), (-150, 790), (-190, 797), (-222, 800)]      # 27 Dec: under the screen it sat 4 to 19 px above the reference's shelf (checker 2af72b1)
 # (25 Dec, checker e72b879: the reference's line is an S, a flat shelf under the screen's left side then a steep climb)
 # (24 Dec: the last three points run the curl's tail on into the roll's bottom line, as one unbroken sweep like the
 # reference; it used to stop dead under the screen with a second line starting below it)
@@ -674,7 +674,7 @@ def field(x, y, z):
     # the lowest red line with a wavy edge and ripples. In the reference the dash ends just under that line, as a fat
     # roll. So the bottom is cut to follow the line about 20 mm below it and rounded under.
     cutl = np.interp(z, [-150.0, -90.0, -40.0, 0.0, 40.0, 80.0, 120.0, 200.0, 260.0, 300.0, 340.0, 385.0],
-                     [600.0, 762.0, 790.0, 813.0, 830.0, 841.0, 847.0, 847.0, 838.0, 826.0, 810.0, 788.0])     # checker ef8cc15: was 8 to 15 mm deep still
+                     [600.0, 752.0, 774.0, 806.0, 830.0, 841.0, 847.0, 847.0, 838.0, 826.0, 810.0, 788.0])     # checker ef8cc15: was 8 to 15 mm deep still
     d = smax(d, cutl - y, 24.0)
     # checker ef8cc15: the fill left the driver's crest a few mm proud (zone 22 against 16), more so high up (measured 29 to 31)
     # (measured before this: 14 at up 0, 7 to 9 at up -30, 19 to 23 at up 30, 25 to 31 at up 60; the reference is about 14)
@@ -722,7 +722,7 @@ def field(x, y, z):
     # the lowest sweep lies where the roll turns under, so the cab sees it at a grazing angle: thin and dashed. A fatter bead there
     # (27 Dec: measured 2 to 3 px wide left of z -65 and 5 to 6 px right of it, where the face turns to the cab; the
     # reference's is an even 2 to 3 px, so the extra goes mostly to the grazing stretch)
-    rim = np.where(y < 885.0, np.maximum(rim - (0.3 + 0.8 * sstep(-45.0, -80.0, z)) * sstep(885.0, 870.0, y), 0.0), rim)
+    rim = np.where(y < 885.0, np.maximum(rim - (0.3 + 0.8 * sstep(-45.0, -80.0, z) + 0.7 * sstep(799.0, 791.0, y)) * sstep(885.0, 870.0, y), 0.0), rim)      # + more at its lowest, where it sits furthest under the roll
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 0.7 * sstep(10.0, 125.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((np.maximum(np.abs(y - l_lo - 5.0 * sstep(-175.0, -230.0, z)) - 0.8, 0.0), zero, clear & (z < -168.0) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
@@ -912,10 +912,10 @@ def build_field(vox=1.25, scales=True, log=print):
     # under the screen meets the driver's side (measured at y 790: x 378 -> 364). It showed as a second edge under
     # the line and kinked the line itself. One blur of the underside there; the line's own height is untouched.
     kz0, kz1 = int((-170.0 - z0) / vox), int((0.0 - z0) / vox)
-    jy0, jy1 = max(int((745.0 - y0) / vox), 0), int((815.0 - y0) / vox)
+    jy0, jy1 = max(int((735.0 - y0) / vox), 0), int((815.0 - y0) / vox)
     sub = D[:, jy0:jy1, kz0:kz1]
     X, Y, Z = np.meshgrid(xs, ys[jy0:jy1], zs[kz0:kz1], indexing="ij")
-    wg3 = (sstep(-160.0, -130.0, Z) * (1.0 - sstep(-40.0, -15.0, Z)) * sstep(748.0, 758.0, Y) * (1.0 - sstep(797.0, 808.0, Y))).astype(np.float32)
+    wg3 = (sstep(-160.0, -130.0, Z) * (1.0 - sstep(-40.0, -15.0, Z)) * sstep(740.0, 750.0, Y) * (1.0 - sstep(797.0, 808.0, Y))).astype(np.float32)
     D[:, jy0:jy1, kz0:kz1] = sub + wg3 * (gaussian_filter(sub, 9.0 / vox) - sub)
     del X, Y, Z, u_, v_, _w, wgt, wg3, sub
     # 27 Dec: the same for the face left of the frame and below its bottom left corner, where the driver's crest, the
