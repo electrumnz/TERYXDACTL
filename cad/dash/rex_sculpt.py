@@ -263,7 +263,7 @@ def pod_cut_outline(u, v):
 # (z here is measured from the screen's centre line)
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
 ROLL_TAPER = 5.0
-BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (118.6, 74.0, 29.2), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.7, 27.5, 21.0), (121.6, 25.0, 20.3), (121.5, 22.5, 19.8), (121.4, 20.0, 19.2), (121.3, 17.5, 18.4), (121.3, 15.0, 17.4), (121.4, 12.5, 16.3), (121.5, 10.0, 15.2), (121.7, 7.5, 14.3), (121.9, 5.0, 13.2), (122.4, 2.5, 12.2), (123.1, 0.0, 11.2), (123.9, -2.5, 9.9), (124.8, -5.0, 9.0), (125.9, -7.5, 8.8), (127.4, -10.0, 9.1), (129.0, -12.5, 9.3), (130.6, -15.0, 9.2), (132.1, -17.5, 9.0), (133.7, -20.0, 8.8), (135.2, -22.5, 8.6), (136.8, -25.0, 8.3), (138.5, -27.5, 8.0), (140.1, -30.0, 7.7), (141.8, -32.5, 7.3)]
+BEAD_PSIDE = [(100.5, 94.0, 24.6), (104.2, 90.0, 26.4), (108.6, 86.0, 27.1), (113.6, 82.0, 27.5), (117.1, 78.0, 28.3), (119.2, 74.0, 26.5), (120.2, 70.0, 29.5), (121.8, 66.0, 29.2), (122.7, 62.0, 28.6), (123.0, 58.0, 28.3), (123.0, 54.0, 27.9), (123.0, 50.0, 27.1), (123.0, 46.0, 26.1), (122.7, 42.0, 25.2), (122.1, 38.0, 24.6), (121.8, 34.0, 24.0), (121.8, 30.0, 23.4), (121.7, 27.5, 21.0), (121.6, 25.0, 20.4), (121.5, 22.5, 19.7), (121.4, 20.0, 19.1), (121.3, 17.5, 18.4), (121.3, 15.0, 17.4), (121.4, 12.5, 16.3), (121.5, 10.0, 15.3), (121.7, 7.5, 14.5), (121.9, 5.0, 13.7), (122.4, 2.5, 12.9), (123.1, 0.0, 12.0), (123.9, -2.5, 11.1), (124.8, -5.0, 10.2), (125.9, -7.5, 9.7), (127.4, -10.0, 9.3), (129.0, -12.5, 9.2), (130.6, -15.0, 9.1), (132.1, -17.5, 9.0), (133.7, -20.0, 8.8), (135.2, -22.5, 8.5), (136.8, -25.0, 8.3), (138.5, -27.5, 7.9), (140.1, -30.0, 7.6), (141.8, -32.5, 7.3)]
 # Its proud values below up 30 are read off the body and bead meshes of a build that already has the bead on this
 # path (two builds: lay the path, build, read, build again). field() alone is 2 to 3 mm off here, as the feather pass
 # in build_field reshapes this roll afterwards.
@@ -639,7 +639,7 @@ def field(x, y, z):
     # a wall on its outer side all the way down, and the bead crossing that wall thinned to nothing. The roll tapers
     # into the face from up 26 down. It must come BEFORE the carving: added after it, it thinned the flap over the
     # screen's frame from both sides and opened a slot along the mouth's edge.
-    d = d + ROLL_TAPER * sstep(26.0, 2.0, v) * (1.0 - sstep(-45.0, -62.0, v)) * sstep(117.0, 120.0, u) * (1.0 - sstep(123.5, 127.5, u)) * (x < 470.0)
+    d = d + ROLL_TAPER * sstep(26.0, 2.0, v) * (1.0 - sstep(-45.0, -62.0, v)) * sstep(117.0, 120.0, u) * (1.0 - sstep(122.0, 125.0, u)) * (x < 470.0)      # ends at the roll's outer foot: run on to 127.5 it cut a 2 mm trench in the face beside it
     # ---- carving
     # speaker socket: everything in front of the mounting face inside the ring
     d = smax(d, -np.maximum(rr - (PLATE_R + 2.0), -pd), 2.0)
