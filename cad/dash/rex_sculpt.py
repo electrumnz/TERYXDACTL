@@ -264,6 +264,7 @@ def pod_cut_outline(u, v):
 # passenger side of the mouth: the reference's bead as (across, up, proud of the glass), from the photo's depth
 UNDER_ROLL = 7.0
 LOW_DIP = 10.0
+CURL_FILL = 10.0
 LOW_EXTRA = 8.0
 BACK_FALL = 0.0       # tried 16 (27 Dec): by eye it read as a dent beside the corner, not as the face falling away. Off until the whole shoulder is reshaped
 ROLL_TAPER = 5.0
@@ -332,6 +333,13 @@ def line_dist(name, z, y, where):
     if len(zz):
         out[where] = np.minimum(_TREES[name].query(np.column_stack([zz, yy]), workers=-1)[0], 60.0)
     return out
+
+
+def curl_fill(u, v):
+    """28 Dec: the face above the piping where it turns out into the curl (passenger side, under the screen's
+    corner) was a hollow, 10 mm low against the reference, which is full and flat right down to the piping and
+    then rolls off (checker 621c47c, fold83.py). The hollow turned the line into a corner."""
+    return CURL_FILL * np.exp(-0.5 * ((u - 180.0) / 22.0) ** 2 - 0.5 * ((v + 40.0) / 13.0) ** 2)
 
 
 def low_dip(z):
@@ -667,6 +675,7 @@ def field(x, y, z):
     # 27 Dec (checker 60c835e): under the screen the reference shows a strip of roll below the lowest line that faces
     # the cab. Ours curled under and away, so nothing showed below the line from the seat. The strip just under the
     # line stands forward now.
+    d = d - curl_fill(u, v) * (x < 455.0)
     _t = np.array(LINE_RIM[-9:], float)[::-1]
     _ly = np.interp(z - SCR_OFF, _t[:, 0], _t[:, 1])
     _ly = np.where(z < -170.0, lip_lines(z, dash_bottom(z))[1] + 5.0 * sstep(-175.0, -230.0, z), _ly)      # left of the join the line is the roll's bottom line: the roll under it follows that, not the tail's last height (that left a lump)
@@ -730,7 +739,9 @@ def field(x, y, z):
         # across counts for less than half: the wall is side-on, so the model's wall can sit a couple of mm left or
         # right of the measured path and the bead must still land on it
         sc = np.array([1.0, 1.0, 1.0])
-        P = np.array(BEAD_PSIDE, float) * sc
+        P = np.array(BEAD_PSIDE, float)
+        P[:, 2] += curl_fill(P[:, 0], P[:, 1])               # the tube rides the filled face
+        P = P * sc
         q = np.stack([np.asarray(u)[pz], np.asarray(v)[pz], -np.asarray(w)[pz]], axis=1) * sc
         best = np.full(len(q), 1e9)
         for A, B in zip(P[:-1], P[1:]):
