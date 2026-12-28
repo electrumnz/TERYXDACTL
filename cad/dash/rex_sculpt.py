@@ -742,15 +742,15 @@ def field(x, y, z):
         vv = np.asarray(v)[pz]
         rim = np.array(rim, dtype=float, copy=True)
         vv = np.asarray(v)[pz]
-        best = np.maximum(best - 0.3 - 1.0 * sstep(-4.0, 6.0, vv), 0.0)      # fatter on the roll, where the cab sees it side-on; plain on the face below, where it faces the cab
-        rim[pz] = np.where((vv > -34.0) & (vv < 78.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
+        best = np.maximum(best - 0.5 - 0.6 * sstep(-30.0, 40.0, vv), 0.0)      # 28 Dec: the width changes over 70 mm, not 10 (it read as a jog)      # fatter on the roll, where the cab sees it side-on; plain on the face below, where it faces the cab
+        rim[pz] = np.where((vv > -39.0) & (vv < 78.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
     # the lowest sweep lies where the roll turns under, so the cab sees it at a grazing angle: thin and dashed. A fatter bead there
     # (27 Dec: measured 2 to 3 px wide left of z -65 and 5 to 6 px right of it, where the face turns to the cab; the
     # reference's is an even 2 to 3 px, so the extra goes mostly to the grazing stretch)
     rim = np.where(y < 885.0, np.maximum(rim - (0.3 + 0.8 * sstep(-45.0, -80.0, z) + 0.7 * sstep(799.0, 791.0, y)) * sstep(885.0, 870.0, y), 0.0), rim)      # + more at its lowest, where it sits furthest under the roll
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 0.7 * sstep(10.0, 125.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
-    seams.append((np.maximum(np.abs(y - l_lo - 5.0 * sstep(-175.0, -230.0, z)) - 0.8, 0.0), zero, clear & (z < -168.0) & (z > -290.0)))                                  # the roll's bottom line carries on under the driver's speaker
+    seams.append((np.maximum(np.abs(y - l_lo - 5.0 * sstep(-175.0, -230.0, z)) - 1.8, 0.0), zero, clear & (z < -168.0) & (z > -298.0)))      # 28 Dec: as fat as the tail it joins (it stepped from thick to thin there)                                  # the roll's bottom line carries on under the driver's speaker
     # (the ring round each speaker is the red bead on the trim piece now)
     # seams.append((rr - (PLATE_R + RING_OFF), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
     seams.append((s - 540.0 + 14.0 * sstep(-20.0, -100.0, y - spy), zero, (x < 410.0) & ring_out & (y > np.where(z < 0, 712.0, spy - 96.0)) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
@@ -900,7 +900,8 @@ def ref_face(u, v):
     return h, wt
 
 
-FINE_BOX = (306.0, 500.0, 880.0, 1130.0, -130.0, 230.0)       # round the screen: x0, x1, y0, y1, z0, z1
+FINE_BOXES = [(306.0, 500.0, 880.0, 1130.0, -130.0, 230.0),       # round the screen: x0, x1, y0, y1, z0, z1
+              (306.0, 470.0, 740.0, 900.0, -340.0, -130.0)]      # the red lines sweeping to the driver's speaker
 
 
 def _up2(a):
@@ -915,7 +916,7 @@ def _up2(a):
 
 def build_field(vox=1.25, scales=True, log=print, fine=None):
     """The finished sculpt as grids: (D, R, origin). D < 0 inside the black leather, R < 0 inside the red stitches.
-    fine: an empty dict to fill with the same thing at half the grid step inside FINE_BOX (D, R, org, vox), for the
+    fine: an empty dict to fill with the same thing at half the grid step inside each of FINE_BOXES (fine["boxes"]: D, R, org, vox), for the
     pictures: the piping is a 1.45 mm cord and the mouth of the screen recess a sharp edge, and a 1.25 mm grid draws
     both as rows of steps (the saw-teeth at the screen's corners, 27 Dec)."""
     from skimage import measure
@@ -932,10 +933,9 @@ def build_field(vox=1.25, scales=True, log=print, fine=None):
         X, Y, Z = np.meshgrid(xs, ys, zs[k:k + step], indexing="ij")
         D[:, :, k:k + step], M[:, :, k:k + step], ST[:, :, k:k + step] = field(X, Y, Z)
     if fine is not None:
-        bi = [int(round((FINE_BOX[0] - x0) / vox)), int(round((FINE_BOX[1] - x0) / vox)) + 1,
-              int(round((FINE_BOX[2] - y0) / vox)), int(round((FINE_BOX[3] - y0) / vox)) + 1,
-              int(round((FINE_BOX[4] - z0) / vox)), int(round((FINE_BOX[5] - z0) / vox)) + 1]
-        Draw = D[bi[0]:bi[1], bi[2]:bi[3], bi[4]:bi[5]].copy()
+        bis = [[int(round((B[0] - x0) / vox)), int(round((B[1] - x0) / vox)) + 1, int(round((B[2] - y0) / vox)), int(round((B[3] - y0) / vox)) + 1,
+                int(round((B[4] - z0) / vox)), int(round((B[5] - z0) / vox)) + 1] for B in FINE_BOXES]
+        Draws = [D[bi[0]:bi[1], bi[2]:bi[3], bi[4]:bi[5]].copy() for bi in bis]
     # Feathering (26 Dec; Sam: "needs a lot of feathering and smoothing"): across the top either side of and above the
     # screen the hump, the band, the frame's roll and the side fills met in folds and terraces (measured: a flat 9 mm
     # terrace beside the mouth's top left corner). One blur of the distance field there rounds every fold at once.
@@ -981,9 +981,9 @@ def build_field(vox=1.25, scales=True, log=print, fine=None):
     # frame) a line smeared into a wide red ribbon. Thin it there so the piping stays one width on the surface.
     for k in range(0, len(zs), step):
         gx = np.abs(np.gradient(D[:, :, k:k + step], vox, axis=0))
-        c = np.clip(gx, 0.8, 1.0)
         s_ = ST[:, :, k:k + step]
         X, Y, Z = np.meshgrid(xs, ys, zs[k:k + step], indexing="ij")
+        c = np.clip(gx, np.where(Z < -330.0, 0.45, 0.8), 1.0)      # 28 Dec: the seam down the driver's end smeared wide beside the speaker
         # not the red cap: thinning its edge by the local slope stepped it like overlapping slabs (26 Dec)
         pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0) & ~((Y > CAP_TOP - 36.0) & (X > 392.0 + 0.42 * (Y - 1090.0)))
         s_ = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
@@ -998,26 +998,27 @@ def build_field(vox=1.25, scales=True, log=print, fine=None):
         # the same field at half the step: the raw field worked out afresh, plus what the feathering did (a smooth
         # change, so the coarse grid's copy of it is good enough)
         fv = 0.5 * vox
-        dl = _up2(D[bi[0]:bi[1], bi[2]:bi[3], bi[4]:bi[5]] - Draw)
-        del Draw
-        fo = np.array([x0 + bi[0] * vox, y0 + bi[2] * vox, z0 + bi[4] * vox])
-        fx = (fo[0] + fv * np.arange(dl.shape[0])).astype(np.float32)
-        fy = (fo[1] + fv * np.arange(dl.shape[1])).astype(np.float32)
-        fz = (fo[2] + fv * np.arange(dl.shape[2])).astype(np.float32)
-        Df = np.empty(dl.shape, np.float32); Sf = np.empty(dl.shape, np.float32)
-        for k in range(0, len(fz), 24):
-            X, Y, Z = np.meshgrid(fx, fy, fz[k:k + 24], indexing="ij")
-            d_, _m, s_ = field(X, Y, Z)
-            d_ = d_ + dl[:, :, k:k + 24]
-            c = np.clip(np.abs(np.gradient(d_, fv, axis=0)), 0.8, 1.0)
-            pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0) & ~((Y > CAP_TOP - 36.0) & (X > 392.0 + 0.42 * (Y - 1090.0)))
-            Df[:, :, k:k + 24] = d_
-            Sf[:, :, k:k + 24] = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
-        del dl, X, Y, Z
-        fine.update(R=smax(smax(Sf, Df - 1.0, 1.0), -(Df + 1.7), 1.0), org=fo, vox=fv)
-        fine["D"] = smax(Df, -smax(Sf - 0.1, -(Df + 1.7), 1.0), 0.8)
-        del Df, Sf
-        log(f"fine field {fine['D'].shape} {time.time() - t0:.0f}s")
+        fine["boxes"] = []
+        for bi, Draw in zip(bis, Draws):
+            dl = _up2(D[bi[0]:bi[1], bi[2]:bi[3], bi[4]:bi[5]] - Draw)
+            fo = np.array([x0 + bi[0] * vox, y0 + bi[2] * vox, z0 + bi[4] * vox])
+            fx = (fo[0] + fv * np.arange(dl.shape[0])).astype(np.float32)
+            fy = (fo[1] + fv * np.arange(dl.shape[1])).astype(np.float32)
+            fz = (fo[2] + fv * np.arange(dl.shape[2])).astype(np.float32)
+            Df = np.empty(dl.shape, np.float32); Sf = np.empty(dl.shape, np.float32)
+            for k in range(0, len(fz), 24):
+                X, Y, Z = np.meshgrid(fx, fy, fz[k:k + 24], indexing="ij")
+                d_, _m, s_ = field(X, Y, Z)
+                d_ = d_ + dl[:, :, k:k + 24]
+                c = np.clip(np.abs(np.gradient(d_, fv, axis=0)), np.where(Z < -330.0, 0.45, 0.8), 1.0)
+                pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0) & ~((Y > CAP_TOP - 36.0) & (X > 392.0 + 0.42 * (Y - 1090.0)))
+                Df[:, :, k:k + 24] = d_
+                Sf[:, :, k:k + 24] = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
+            del dl, X, Y, Z
+            fine["boxes"].append(dict(R=smax(smax(Sf, Df - 1.0, 1.0), -(Df + 1.7), 1.0), D=smax(Df, -smax(Sf - 0.1, -(Df + 1.7), 1.0), 0.8), org=fo, vox=fv))
+            del Df, Sf
+        del Draws
+        log(f"fine fields {[b['D'].shape for b in fine['boxes']]} {time.time() - t0:.0f}s")
     if scales and LEATHER:
         rng = np.random.default_rng(SEED + 3)
         st = max(1, int(round(2.5 / vox)))
@@ -1151,12 +1152,15 @@ def main():
     if fine:
         # for the pictures only: the coarse mesh with the box round the screen swapped for the fine one. The two
         # overlap by a couple of mm so no gap shows; the print pieces and the phone viewer keep the plain mesh.
-        lo = np.array(FINE_BOX[0::2]) + 2.0; hi = np.array(FINE_BOX[1::2]) - 2.0
-        for nm, (cv, cf), g in (("rex_body_fine.ply", (V, F), fine["D"]), ("rex_stitch_fine.ply", (Vs, Fs), fine["R"])):
+        for nm, (cv, cf), key in (("rex_body_fine.ply", (V, F), "D"), ("rex_stitch_fine.ply", (Vs, Fs), "R")):
             c = cv[cf].mean(1)
-            cf2 = cf[~np.all((c > lo) & (c < hi), axis=1)]
-            fv_, ff_ = mesh_of(g, fine["org"], fine["vox"])
-            write_ply(os.path.join(OUT, nm), np.vstack([cv, fv_]), np.vstack([cf2, ff_ + len(cv)]))
+            keep = np.ones(len(cf), bool)
+            vs, fs, o = [cv], [], len(cv)
+            for B, g in zip(FINE_BOXES, fine["boxes"]):
+                keep &= ~np.all((c > np.array(B[0::2]) + 2.0) & (c < np.array(B[1::2]) - 2.0), axis=1)
+                fv_, ff_ = mesh_of(g[key], g["org"], g["vox"])
+                vs.append(fv_); fs.append(ff_ + o); o += len(fv_)
+            write_ply(os.path.join(OUT, nm), np.vstack(vs), np.vstack([cf[keep]] + fs))
     tv, tf, o = [], [], 0
     for t in TEETH:
         v, f = tooth_mesh(t)
