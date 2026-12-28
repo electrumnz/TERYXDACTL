@@ -755,7 +755,7 @@ def field(x, y, z):
         vv = np.asarray(v)[pz]
         rim = np.array(rim, dtype=float, copy=True)
         vv = np.asarray(v)[pz]
-        best = np.maximum(best - 0.5 - 0.6 * sstep(-30.0, 40.0, vv), 0.0)      # 28 Dec: the width changes over 70 mm, not 10 (it read as a jog)      # fatter on the roll, where the cab sees it side-on; plain on the face below, where it faces the cab
+        best = np.maximum(best - 0.5 - 0.6 * sstep(-30.0, 40.0, vv) - 1.0 * sstep(0.0, 25.0, vv) * (1.0 - sstep(60.0, 80.0, vv)), 0.0)      # 29 Dec: fatter down the wall, which the cab sees edge-on (it went thin there)      # 28 Dec: the width changes over 70 mm, not 10 (it read as a jog)      # fatter on the roll, where the cab sees it side-on; plain on the face below, where it faces the cab
         rim[pz] = np.where((vv > -39.0) & (vv < 78.0), best, np.minimum(best, rim[pz]))      # the old line only at the two ends
     # the lowest sweep lies where the roll turns under, so the cab sees it at a grazing angle: thin and dashed. A fatter bead there
     # (27 Dec: measured 2 to 3 px wide left of z -65 and 5 to 6 px right of it, where the face turns to the cab; the
@@ -766,7 +766,8 @@ def field(x, y, z):
     seams.append((np.maximum(np.abs(y - l_lo - 5.0 * sstep(-175.0, -230.0, z)) - 1.8, 0.0), zero, clear & (z < -168.0) & (z > -298.0)))      # 28 Dec: as fat as the tail it joins (it stepped from thick to thin there)                                  # the roll's bottom line carries on under the driver's speaker
     # (the ring round each speaker is the red bead on the trim piece now)
     # seams.append((rr - (PLATE_R + RING_OFF), zero, (pd > -25.0) & (o > 12.0)))                              # round each speaker
-    seams.append((s - 540.0 + 14.0 * sstep(-20.0, -100.0, y - spy), zero, (x < 410.0) & ring_out & (y > np.where(z < 0, 712.0, spy - 96.0)) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
+    seams.append(((s - 540.0 + 14.0 * sstep(-20.0, -100.0, y - spy)) * np.where(z < 0, 1.0 + 0.9 * sstep(880.0, 820.0, y), 1.0), zero,      # 29 Dec: thinner low on the driver's end, which is nearest the cab and read as a wide band
+    (x < 410.0) & ring_out & (y > np.where(z < 0, 712.0, spy - 96.0)) & (y < SHOULDER_Y - 26.0 - droop)))   # down each end
     st = np.full_like(d, 60.0)
     press = np.zeros_like(d)
     for off, fade, where in seams:                       # fade > 0: the red thins out to nothing, the seam's groove stays
@@ -978,6 +979,15 @@ def build_field(vox=1.25, scales=True, log=print, fine=None):
     wg3 = (sstep(-160.0, -130.0, Z) * (1.0 - sstep(-40.0, -15.0, Z)) * sstep(740.0, 750.0, Y) * (1.0 - sstep(797.0, 808.0, Y))).astype(np.float32)
     D[:, jy0:jy1, kz0:kz1] = sub + wg3 * (gaussian_filter(sub, 9.0 / vox) - sub)
     del X, Y, Z, u_, v_, _w, wgt, wg3, sub
+    # 29 Dec: soft folds above the passenger speaker, where the reference is one roll
+    kz0, kz1 = int((300.0 - z0) / vox), int((575.0 - z0) / vox)
+    jy0, jy1 = int((985.0 - y0) / vox), int((1120.0 - y0) / vox)
+    sub = D[:, jy0:jy1, kz0:kz1]
+    X, Y, Z = np.meshgrid(xs, ys[jy0:jy1], zs[kz0:kz1], indexing="ij")
+    wg4 = (sstep(315.0, 345.0, Z) * (1.0 - sstep(535.0, 560.0, Z)) * sstep(1000.0, 1020.0, Y) * (1.0 - sstep(1085.0, 1105.0, Y)) * (1.0 - sstep(440.0, 460.0, X))
+           * sstep(PLATE_R + 22.0, PLATE_R + 50.0, np.hypot(Z - SPK_Z_PASS, Y - SPK_Y_PASS))).astype(np.float32)      # not the speaker's seat or its ring
+    D[:, jy0:jy1, kz0:kz1] = sub + wg4 * (gaussian_filter(sub, 12.0 / vox) - sub)
+    del X, Y, Z, wg4, sub
     # 27 Dec: the same for the face left of the frame and below its bottom left corner, where the driver's crest, the
     # side fill and the pad's end met in soft ledges (seen in clay; the reference is one padded surface)
     kz0, kz1 = int((-250.0 - z0) / vox), int((40.0 - z0) / vox)
@@ -997,6 +1007,9 @@ def build_field(vox=1.25, scales=True, log=print, fine=None):
         s_ = ST[:, :, k:k + step]
         X, Y, Z = np.meshgrid(xs, ys, zs[k:k + step], indexing="ij")
         c = np.clip(gx, np.where(Z < -330.0, 0.45, 0.8), 1.0)      # 28 Dec: the seam down the driver's end smeared wide beside the speaker
+        # 29 Dec: the seams down each end are set out across z, so they smear where the face turns towards z
+        gz = np.gradient(D[:, :, max(k - 1, 0):k + step + 1], vox, axis=2)[:, :, (1 if k > 0 else 0):][:, :, :s_.shape[2]]
+        c = c * np.where(np.abs(Z) > 500.0, np.clip(np.sqrt(np.clip(1.0 - gz * gz, 0.0, 1.0)), 0.35, 1.0), 1.0)
         # not the red cap: thinning its edge by the local slope stepped it like overlapping slabs (26 Dec)
         pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0) & ~((Y > CAP_TOP - 36.0) & (X > 392.0 + 0.42 * (Y - 1090.0)))
         s_ = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
