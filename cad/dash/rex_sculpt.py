@@ -682,6 +682,14 @@ def field(x, y, z):
     _ly = np.interp(z - SCR_OFF, _t[:, 0], _t[:, 1])
     _ly = np.where(z < -170.0, lip_lines(z, dash_bottom(z))[1] + 5.0 * sstep(-175.0, -230.0, z), _ly)      # left of the join the line is the roll's bottom line: the roll under it follows that, not the tail's last height (that left a lump)
     d = d - UNDER_ROLL * sstep(_ly - 1.0, _ly - 8.0, y) * (1.0 - sstep(_ly - 15.0, _ly - 27.0, y)) * sstep(-310.0, -250.0, z) * (1.0 - sstep(-30.0, 10.0, z)) * (x < 455.0)      # long fades: a short patch read as a lump under the line
+    # 29 Dec (checker 834305e, crest86.py): on the driver's side of the frame the model climbed into a narrow ridge
+    # right beside the rim (22 mm proud at up 39, 28 to 30 at up 52 to 65) where the reference is a broad shoulder
+    # at 14 to 17. So the shoulder comes down as a whole and the ridge by the rim comes off. Before the carving,
+    # so the mouth's edge and the bead stay whole.
+    _lo = lip_outline(u, v)
+    _dn = (np.interp(v, [0.0, 20.0, 39.0, 52.0, 65.0, 80.0], [0.0, 1.5, 4.5, 7.0, 6.0, 0.0]) * sstep(-4.0, 6.0, _lo) * (1.0 - sstep(28.0, 70.0, _lo))
+           + np.interp(v, [20.0, 39.0, 52.0, 65.0, 80.0], [0.0, 1.5, 6.0, 5.0, 0.0]) * np.exp(-((_lo - 6.0) / 8.0) ** 2))
+    d = d + _dn * sstep(-60.0, -110.0, u) * front_only * (x < 455.0)
     # ---- carving
     # speaker socket: everything in front of the mounting face inside the ring
     d = smax(d, -np.maximum(rr - (PLATE_R + 2.0), -pd), 2.0)
