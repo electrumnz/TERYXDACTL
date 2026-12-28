@@ -339,7 +339,9 @@ def curl_fill(u, v):
     """28 Dec: the face above the piping where it turns out into the curl (passenger side, under the screen's
     corner) was a hollow, 10 mm low against the reference, which is full and flat right down to the piping and
     then rolls off (checker 621c47c, fold83.py). The hollow turned the line into a corner."""
-    return CURL_FILL * np.exp(-0.5 * ((u - 180.0) / 22.0) ** 2 - 0.5 * ((v + 40.0) / 13.0) ** 2)
+    # wider on the side away from the screen and tighter below the piping (checker 06ad5fb: 5 to 7 mm short out at
+    # across 215 to 230, 2 mm too full just under the bead)
+    return CURL_FILL * np.exp(-0.5 * ((u - 180.0) / np.where(u > 180.0, 36.0, 22.0)) ** 2 - 0.5 * ((v + 40.0) / np.where(v < -40.0, 10.0, 13.0)) ** 2)
 
 
 def low_dip(z):
