@@ -760,7 +760,7 @@ def field(x, y, z):
     # the lowest sweep lies where the roll turns under, so the cab sees it at a grazing angle: thin and dashed. A fatter bead there
     # (27 Dec: measured 2 to 3 px wide left of z -65 and 5 to 6 px right of it, where the face turns to the cab; the
     # reference's is an even 2 to 3 px, so the extra goes mostly to the grazing stretch)
-    rim = np.where(y < 885.0, np.maximum(rim - (0.3 + 0.8 * sstep(-45.0, -80.0, z) + 0.7 * sstep(799.0, 791.0, y)) * sstep(885.0, 870.0, y), 0.0), rim)      # + more at its lowest, where it sits furthest under the roll
+    rim = np.where(y < 885.0, np.maximum(rim - (0.3 + 0.8 * sstep(-45.0, -80.0, z) + 0.7 * sstep(799.0, 791.0, y)) * sstep(885.0, 870.0, y) * sstep(-262.0, -232.0, z), 0.0), rim)      # 29 Dec: not where this line starts at the driver's speaker: the extra made a wide flat band of it there      # + more at its lowest, where it sits furthest under the roll
     seams.append((rim, zero, near & (ring_out | (z > SCR_OFF))))                # round the screen, the curl, the roll's bottom
     seams.append((line_dist("LINE_ROLL", z - SCR_OFF, y, near), 0.7 * sstep(10.0, 125.0, z - SCR_OFF), near & ring_out))    # top of the roll: red, then a black seam
     seams.append((np.maximum(np.abs(y - l_lo - 5.0 * sstep(-175.0, -230.0, z)) - 1.8, 0.0), zero, clear & (z < -168.0) & (z > -298.0)))      # 28 Dec: as fat as the tail it joins (it stepped from thick to thin there)                                  # the roll's bottom line carries on under the driver's speaker
@@ -1009,7 +1009,9 @@ def build_field(vox=1.25, scales=True, log=print, fine=None):
         c = np.clip(gx, np.where(Z < -330.0, 0.45, 0.8), 1.0)      # 28 Dec: the seam down the driver's end smeared wide beside the speaker
         # 29 Dec: the seams down each end are set out across z, so they smear where the face turns towards z
         gz = np.gradient(D[:, :, max(k - 1, 0):k + step + 1], vox, axis=2)[:, :, (1 if k > 0 else 0):][:, :, :s_.shape[2]]
-        c = c * np.where(np.abs(Z) > 500.0, np.clip(np.sqrt(np.clip(1.0 - gz * gz, 0.0, 1.0)), 0.35, 1.0), 1.0)
+        # ... and so does the long line where it starts at the driver's speaker (z -330 to -250, below y 870): it runs
+        # nearly straight down a face that turns towards z, and read as a wide flat band (measured on the mesh, 29 Dec)
+        c = c * np.where((np.abs(Z) > 500.0) | ((Z > -335.0) & (Z < -250.0) & (Y < 870.0)), np.clip(np.sqrt(np.clip(1.0 - gz * gz, 0.0, 1.0)), 0.35, 1.0), 1.0)
         # not the red cap: thinning its edge by the local slope stepped it like overlapping slabs (26 Dec)
         pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0) & ~((Y > CAP_TOP - 36.0) & (X > 392.0 + 0.42 * (Y - 1090.0)))
         s_ = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
@@ -1037,6 +1039,8 @@ def build_field(vox=1.25, scales=True, log=print, fine=None):
                 d_, _m, s_ = field(X, Y, Z)
                 d_ = d_ + dl[:, :, k:k + 24]
                 c = np.clip(np.abs(np.gradient(d_, fv, axis=0)), np.where(Z < -330.0, 0.45, 0.8), 1.0)
+                gz = np.gradient(d_, fv, axis=2) if d_.shape[2] > 1 else np.zeros_like(d_)
+                c = c * np.where((Z > -335.0) & (Z < -250.0) & (Y < 870.0), np.clip(np.sqrt(np.clip(1.0 - gz * gz, 0.0, 1.0)), 0.35, 1.0), 1.0)
                 pip = (s_ > -STITCH_R - 0.01) & (s_ < 8.0) & ~((Y > CAP_TOP - 36.0) & (X > 392.0 + 0.42 * (Y - 1090.0)))
                 Df[:, :, k:k + 24] = d_
                 Sf[:, :, k:k + 24] = np.where(pip, (s_ + STITCH_R) / c - STITCH_R, s_)
