@@ -687,8 +687,8 @@ def field(x, y, z):
     # at 14 to 17. So the shoulder comes down as a whole and the ridge by the rim comes off. Before the carving,
     # so the mouth's edge and the bead stay whole.
     _lo = lip_outline(u, v)
-    _dn = (np.interp(v, [0.0, 20.0, 39.0, 52.0, 65.0, 80.0], [0.0, 1.5, 4.5, 7.0, 6.0, 0.0]) * sstep(-4.0, 6.0, _lo) * (1.0 - sstep(28.0, 70.0, _lo))
-           + np.interp(v, [20.0, 39.0, 52.0, 65.0, 80.0], [0.0, 1.5, 6.0, 5.0, 0.0]) * np.exp(-((_lo - 6.0) / 8.0) ** 2))
+    _dn = (np.interp(v, [0.0, 20.0, 39.0, 52.0, 65.0, 80.0], [0.0, 1.5, 4.5, 7.0, 6.0, 0.0]) * sstep(3.0, 10.0, _lo) * (1.0 - sstep(28.0, 70.0, _lo))      # from 3 mm outside the mouth: the bead (3.5 out) keeps its height, or it slides off its line from the reference's eye (checker c80bdef)
+           + np.interp(v, [20.0, 39.0, 52.0, 65.0, 80.0], [0.0, 0.9, 3.6, 3.0, 0.0]) * np.exp(-((_lo - 10.0) / 5.0) ** 2))
     d = d + _dn * sstep(-60.0, -110.0, u) * front_only * (x < 455.0)
     # ---- carving
     # speaker socket: everything in front of the mounting face inside the ring
